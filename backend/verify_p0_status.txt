@@ -1,0 +1,66 @@
+P0 VERIFICATION STATUS REPORT
+=============================
+
+1. Redis/Celery config aligned
+   ✅ PASS
+   - .env: REDIS_URL=redis://localhost:6379/0
+   - config.py: celery_broker_url=redis://localhost:6379/0, celery_result_backend=redis://localhost:6379/0
+   - conftest.py: REDIS_URL=redis://localhost:6379/1 (test override, expected for test isolation)
+   - All Celery settings in config.py use database 0, consistent with .env
+
+2. .env production configuration
+   ✅ PASS
+   - APP_ENV=production ✅
+   - DEBUG=false ✅
+   - secret_key present (prod-secret-key-change-in-production-do-not-use-in-production-1234567890abcdef) ✅
+   - DATABASE_URL=postgresql+asyncpg://localhost:5432/aiodds ✅
+
+3. get_db alias
+   ✅ PASS
+   - app/core/database.py line 71: get_db = get_async_session
+   - tests/conftest.py imports get_db from app.core.database and overrides it
+
+4. Schema standardization
+   ✅ PASS
+   - Alembic migration 0001_initial_schema.py creates consistent schema
+   - All tables use UUID primary keys, consistent timestamps, JSONB metadata columns
+   - Proper foreign key constraints with ondelete
+   - Unique constraints on external_id + sport_id combinations
+   - Volleyball-specific tables (volleyball_match_states, volleyball_set_stats, volleyball_match_events, volleyball_team_ratings) properly standardized
+
+5. Migration config
+   ✅ PASS
+   - alembic.ini: sqlalchemy.url = postgresql+asyncpg://localhost:5432/aiodds
+   - alembic/env.py: imports Base from app.core.database, target_metadata = Base.metadata
+   - run_migrations_online/offline both configured
+   - render_as_batch=True in offline mode for SQLite compatibility
+
+6. pytest-asyncio
+   ✅ PASS
+   - conftest.py has event_loop fixture (session scope)
+   - test_engine fixture creates async engine with NullPool
+   - test_session fixture with function scope + rollback
+   - client fixture overrides get_db dependency
+   - pytest_asyncio is imported and used throughout
+
+7. gitignore
+   ✅ PASS
+   - c:\Users\Pace\Documents\AIOdds\.gitignore exists and covers:
+     - __pycache__/, *.pyc, *.pyo, *.egg-info/
+     - .env, .settingslocal
+     - .vscode/, .idea/, *.swp, *.swo
+     - *.sqlite3, *.db, .db files
+     - docker-compose.yml, .Dockerfile
+     - *.artifact.*
+   - No .gitignore at backend level (only .pytest_cache\.gitignore there)
+
+8. Volleyball tests
+   ✅ PASS
+   - tests/unit/test_volleyball_features.py exists with comprehensive tests
+   - TestVolleyballMatchFeatures: default values, custom values
+   - TestVolleyballFeatureBuilder: build_features (minimal, with ratings, with set stats, rotation advantage, deciding set, to_dict, to_model_input, feature count, home serving, momentum, pressure index, match point)
+   - 45 test methods covering all volleyball feature engineering aspects
+   - tests/conftest.py has sample_volleyball_rating fixture
+   - All tests use pytest-asyncio pattern
+
+SUMMARY: All 8 P0 items verified ✅

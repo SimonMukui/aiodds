@@ -1,0 +1,40 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.egg-info/
+.dist/
+.coverage
+.tox/
+.venv/
+env/
+venv/
+ENV/
+envlib/
+
+# Environment variables
+.env
+.settingslocal
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Data and caches
+*.sqlite3
+*.db
+.sqldump
+.DS_Store
+/uploads/
+/static/
+.media/
+
+# Docker
+docker-compose.yml
+.Dockerfile
+
+# Artifacts
+*.artifact.*

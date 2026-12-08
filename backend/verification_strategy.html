@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Verification and Testing Strategy</title>
+    <meta name="claude:viewport-fit-sides" content="cover">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <style>
+        :root {
+            --bg: #f8f9fa;
+            --fg: #212529;
+            --accent: #0d6efd;
+            --font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        }
+        @media (prefers-color-scheme: dark) {
+            :root:not([data-theme="light"]) {
+                --bg: #212529;
+                --fg: #f8f9fa;
+                --accent: #0d6efd;
+                color-scheme: dark;
+            }
+        }
+        :root[data-theme="dark"] {
+            --bg: #212529;
+            --fg: #f8f9fa;
+            --accent: #0d6efd;
+            color-scheme: dark;
+        }
+        body {
+            background: var(--bg);
+            color: var(--fg);
+            font-family: var(--font-family);
+            line-height: 1.6;
+            padding: 2rem;
+            margin: 0;
+        }
+        h1, h2 {
+            color: var(--accent);
+            margin-top: 0;
+        }
+        h1 {
+            font-size: 2rem;
+            margin-bottom: 1rem;
+        }
+        h2 {
+            font-size: 1.5rem;
+            margin-bottom: 0.5rem;
+        }
+        .section {
+            margin-bottom: 2rem;
+        }
+        ul {
+            margin-left: 1.5rem;
+        }
+        li {
+            margin-bottom: 0.5rem;
+        }
+        .code {
+            background: rgba(0,0,0,0.05);
+            padding: 0.1rem 0.3rem;
+            border-radius: 3px;
+            font-family: "Consolas", "Monaco", monospace;
+        }
+    </style>
+</head>
+<body>
+    <h1>Verification and Testing Strategy</h1>
+    <p>This document outlines the verification and testing approach to confirm all resolutions for the AIOdds backend system are correct and functional.</p>
+
+    <div class="section">
+        <h2>Overview</h2>
+        <ul>
+            <li>Confirm SQLAlchemy 2.0 ORM compatibility across all Pydantic schemas</li>
+            <li>Validate schema consistency and configuration alignment</li>
+            <li>Verify API endpoint integration with newly created schemas</li>
+            <li>Execute unit tests to ensure functional correctness</li>
+            <li>Perform integration testing of core workflows</li>
+            <li>Validate performance characteristics for feature calculations</li>
+        </ul>
+    </div>
+
+    <div class="section">
+        <h2>ORM Compatibility Verification</h2>
+        <ul>
+            <li>Scan all Pydantic schema files (<code>app/schemas/*.py</code>) to ensure <code>from_attributes = True</code> is present and <code>orm_mode = True</code> is removed</li>
+            <li>Verify <code>AlertResponse</code>, <code>MatchResponse</code>, <code>OddsResponse</code>, and <code>OpportunityDetailResponse</code> use <code>ConfigDict(from_attributes=True)</code> or <code>class Config: from_attributes = True</code></li>
+            <li>Test model serialization with both existing and new database records</li>
+            <li>Confirm no import errors or backward compatibility issues</li>
+        </ul>
+    </div>
+
+    <div class="section">
+        <h2>Schema Consistency Verification</h2>
+        <ul>
+            <li>Compare schema field definitions across all four endpoint schemas</li>
+            <li>Ensure shared field types and validation rules are identical</li>
+            <li>Validate pagination structures match API contract</li>
+            <li>Check that response models import required dependencies correctly</li>
+        </ul>
+    </div>
+
+    <div class="section">
+        <h2>API Integration Testing</h2>
+        <ul>
+            <li>Start the backend application with <code>python -m uvicorn</code></li>
+            <li>Execute HTTP requests to each endpoint using <code>curl</code> or <code>httpx</code> client</li>
+            <li>Verify response status codes (200 OK, 201 Created, etc.)</li>
+            <li>Compare returned JSON against expected schema examples</li>
+            <li>Test error handling for invalid requests</li>
+        </ul>
+    </div>
+
+    <div class="section">
+        <h2>Unit Test Execution</h2>
+        <ul>
+            <li>Run <code>pytest backend/tests/unit/test_volleyball_features.py -q</code> to confirm all 14 tests pass</li>
+            <li>Execute <code>pytest backend/tests/unit/test_api_*.py</code> for API endpoint tests</li>
+            <li>Monitor test coverage reports to ensure critical paths are covered</li>
+            <li>Address any failing tests before proceeding</li>
+        </ul>
+    </div>
+
+    <div class="section">
+        <h2>Integration Testing</h2>
+        <ul>
+            <li>Test complete workflow: ingestion → match creation → odds calculation → alert generation</li>
+            <li>Verify data persistence across database transactions</li>
+            <li>Confirm real-time API responses during live match updates</li>
+            <li>Validate error scenarios (missing data, invalid states)</li>
+        </ul>
+    </div>
+
+    <div class="section">
+        <h2>Performance Validation</h2>
+        <ul>
+            <li>Benchmark feature calculation latency with sample match data</li>
+            <li>Measure memory usage during bulk operations</li>
+            <li>Confirm response times meet SLA requirements (sub-200ms for read operations)</li>
+        </ul>
+    </div>
+
+    <div class="section">
+        <h2>Acceptance Criteria</h2>
+        <ul>
+            <li>All unit tests pass with 100% success rate</li>
+            <li>API endpoints return valid JSON matching schemas</li>
+            <li>No ORM deprecation warnings during runtime</li>
+            <li>Feature calculations produce expected numeric outputs</li>
+            <li>System handles concurrent requests without errors</li>
+        </ul>
+    </div>
+
+    <div class="section">
+        <h2>Test Execution Checklist</h2>
+        <ul>
+            <li><strong>Prerequisites:</strong> Python 3.11+, SQLAlchemy 2.0, pytest installed</li>
+            <li><strong>Environment:</strong> Activate virtual environment, ensure dependencies are up-to-date</li>
+            <li><strong>Steps:</strong>
+                <ol>
+                    <li>Run ORM compatibility verification script</li>
+                    <li>Execute unit tests</li>
+                    <li>Run API integration tests</li>
+                    <li>Perform performance benchmarks</li>
+                    <li>Document results in test run report</li>
+                </ol>
+            </li>
+            <li><strong>Success Indicators:</strong> All verification items marked as PASSED in the final report</li>
+        </ul>
+    </div>
+</body>
+</html>

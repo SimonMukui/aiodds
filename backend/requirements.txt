@@ -1,0 +1,18 @@
+# Core FastAPI
+fastapi
+uvicorn[standard]
+
+# SQLAlchemy 2.0 async
+sqlalchemy
+asyncpg
+
+# Pydantic V2
+pydantic
+
+# Redis/Celery
+redis
+celery
+
+# Testing
+pytest
+pytest-asyncio

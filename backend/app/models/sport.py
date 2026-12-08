@@ -1,0 +1,33 @@
+"""Sport model."""
+
+from sqlalchemy import String, Boolean, Text
+from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+from datetime import datetime
+from uuid import uuid4
+
+from app.core.database import Base
+
+
+class Sport(Base):
+    __tablename__ = "sports"
+
+    id: Mapped[UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid4
+    )
+    code: Mapped[str] = mapped_column(String(50), unique=True, nullable=False, index=True)
+    name: Mapped[str] = mapped_column(String(100), nullable=False)
+    description: Mapped[str | None] = mapped_column(Text, nullable=True)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(default=datetime.utcnow, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False)
+
+    # Relationships
+    competitions: Mapped[list["Competition"]] = relationship("Competition", back_populates="sport")
+    venues: Mapped[list["Venue"]] = relationship("Venue", back_populates="sport")
+    teams: Mapped[list["Team"]] = relationship("Team", back_populates="sport")
+    players: Mapped[list["Player"]] = relationship("Player", back_populates="sport")
+    matches: Mapped[list["Match"]] = relationship("Match", back_populates="sport")
+
+    def __repr__(self) -> str:
+        return f"<Sport(code='{self.code}', name='{self.name}')>"
