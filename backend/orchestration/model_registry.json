@@ -33,7 +33,7 @@
       "evidence_commit": "wf_baseline_v1"
     },
     "created_at": "2026-12-18T23:35:19.311641+00:00",
-    "artifact_path": "backend/app/sports/basketball/models/basketball_baseline_logistic/v1.pkl",
+    "artifact_path": "artifacts/models/basketball_baseline_logistic/v1.pkl",
     "lifecycle_status": "PROD_READY",
     "checksum": "fdd9ac1f0e4ede249079996503df6ce17cc9d7cf062942b8268312875e94326e"
   },
@@ -55,8 +55,8 @@
     "verification_status": "ARTIFACT_VERIFIED",
     "sport_separation": {
       "sport": "cricket",
-      "includes_cricket_format_split": false,
-      "format_subgroups": null
+      "includes_cricket_format_split": true,
+      "format_subgroups": ["test", "t20", "odi"]
     },
     "evidence_references": [
       {
@@ -71,7 +71,7 @@
       "evidence_commit": "wf_baseline_v1"
     },
     "created_at": "2026-12-18T23:35:19.313642+00:00",
-    "artifact_path": "backend/app/sports/cricket/models/cricket_baseline_logistic/v1.pkl",
+    "artifact_path": "artifacts/models/cricket_baseline_logistic/v1.pkl",
     "lifecycle_status": "PROD_READY",
     "checksum": "54e6c3eed450cf03af3d1602790f6dafcb79bb142876a1a7da7dcfacebe7b1cd"
   },
@@ -109,7 +109,7 @@
       "evidence_commit": "wf_baseline_v1"
     },
     "created_at": "2026-12-18T23:35:19.317150+00:00",
-    "artifact_path": "backend/app/sports/volleyball/models/volleyball_baseline_logistic/v1.pkl",
+    "artifact_path": "artifacts/models/volleyball_baseline_logistic/v1.pkl",
     "lifecycle_status": "PROD_READY",
     "checksum": "5f00bee82240ef0d9265ce2c748e24d72d3fb4a4a2721330b15bd8275a7a4764"
   }
