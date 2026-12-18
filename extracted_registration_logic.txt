@@ -1,0 +1,41 @@
+Provider Registration Logic from unified_provider.py
+
+==================================================
+
+1. register_volleyball_provider(provider: VolleyballProvider) -> None
+   - Registers a volleyball provider with the sport-specific registry
+   - Appends provider to _sport_providers[SportCode.VOLLEYBALL]
+   - Registers with global manager at priority=10
+   - Line numbers: 23-26
+
+2. register_basketball_provider(provider: BasketballProvider) -> None
+   - Registers a basketball provider with the sport-specific registry
+   - Appends provider to _sport_providers[SportCode.BASKETBALL]
+   - Registers with global manager at priority=20
+   - Line numbers: 28-31
+
+3. register_cricket_provider(provider: CricketProvider) -> None
+   - Registers a cricket provider with the sport-specific registry
+   - Appends provider to _sport_providers[SportCode.CRICKET]
+   - Registers with global manager at priority=30
+   - Line numbers: 33-36
+
+4. register_all_mock_providers() -> None
+   - Registers all mock providers for development/validation
+   - Calls register_mock_providers() from mock_provider module
+   - Returns: (historical, live, odds) tuples
+   - Registers 3 volleyball providers (historical, live, odds) at priority=10
+   - Registers 3 basketball providers (historical, live, odds) at priority=20
+   - Registers 3 cricket providers (historical, live, odds) at priority=30
+   - Line numbers: 38-55
+
+Priority System:
+- Volleyball: priority 10
+- Basketball: priority 20
+- Cricket: priority 30
+- Lower priority number = higher priority in fallback chain
+
+Sport Registration Mapping:
+- VOLLEYBALL: 3 mock providers (historical, live, odds)
+- BASKETBALL: 3 mock providers (historical, live, odds)
+- CRICKET: 3 mock providers (historical, live, odds)

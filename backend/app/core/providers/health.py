@@ -9,7 +9,8 @@ import asyncio
 import logging
 import time
 
-from app.core.providers import BaseProvider, ProviderManager, HistoricalProvider, LiveProvider, OddsProvider
+from app.core.providers.base_provider import SportProvider
+from app.core.providers import ProviderManager, HistoricalProvider, LiveProvider, OddsProvider
 from app.core.sport_registry import SportCode
 
 logger = logging.getLogger(__name__)

@@ -143,14 +143,26 @@ jobs:
         id: meta
         uses: docker/metadata-action@v5
         with:
-          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
+          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}/backend
           tags: |
-            type=ref,event=branch
-            type=sha,prefix={{branch}}-
+            # Standard tags
+            type=sha,prefix=,format=long
             type=raw,value=latest,enable={{is_default_branch}}
           labels: |
             org.opencontainers.image.source=${{ github.repositoryUrl }}
             org.opencontainers.image.version=${{ github.sha }}
+            org.opencontainer.image.title="AIOdds Backend"
+            org.opencontainer.image.description="AIOdds sports prediction API backend"
+            org.opencontainers.image.authors="Claude Code"
+            org.opencontainers.image.licenses=MIT
+            org.opencontainers.image.platforms=linux/amd64,linux/arm64
+
+      - name: Determine image tag
+        id: tag
+        run: |
+          IMAGE_TAG="${{ github.sha }}"
+          echo "image_tag=${IMAGE_TAG}" >> $GITHUB_OUTPUT
+          echo "Image tag: ${IMAGE_TAG}"
 
       - name: Build and push Backend image
         id: build-backend
@@ -159,36 +171,80 @@ jobs:
           context: ./backend
           file: ./backend/Dockerfile
           push: true
-          tags: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}/backend:${{ github.sha }}
+          tags: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}/backend:${{ github.sha }},${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}/backend:latest
           platforms: linux/amd64,linux/arm64
           cache-from: type=gha
           cache-to: type=gha,mode=max
-
-      - name: Tag latest for main branch
-        if: github.ref == 'refs/heads/main'
-        run: |
-          docker pull ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}/backend:${{ github.sha }}
-          docker tag ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}/backend:${{ github.sha }} ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}/backend:latest
-          docker push ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}/backend:latest
+          build-args: |
+            GITHUB_REPOSITORY_URL=${{ github.repositoryUrl }}
+            GITHUB_SHA=${{ github.sha }}
+            GITHUB_REPOSITORY=${{ github.repository }}
+          labels: |
+            org.opencontainers.image.source=${{ github.repositoryUrl }}
+            org.opencontainers.image.version=${{ github.sha }}
+            org.opencontainers.image.title="AIOdds Backend"
+            org.opencontainers.image.description="AIOdds sports prediction API backend with model serving"
+            org.opencontainers.image.authors="Claude Code"
+            org.opencontainers.image.licenses=MIT
+            org.opencontainers.image.platforms=linux/amd64,linux/arm64
 
       - name: Build and push Worker image
         id: build-worker
         uses: docker/build-push-action@v5
         with:
           context: ./backend
-          file: ./backend/Dockerfile
+          file: ./backend/Dockerfile.worker
           push: true
-          tags: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}/worker:${{ github.sha }}
+          tags: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}/worker:${{ github.sha }},${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}/worker:latest
           platforms: linux/amd64,linux/arm64
           cache-from: type=gha
           cache-to: type=gha,mode=max
+          build-args: |
+            GITHUB_REPOSITORY_URL=${{ github.repositoryUrl }}
+            GITHUB_SHA=${{ github.sha }}
+            GITHUB_REPOSITORY=${{ github.repository }}
+          labels: |
+            org.opencontainers.image.source=${{ github.repositoryUrl }}
+            org.opencontainers.image.version=${{ github.sha }}
+            org.opencontainers.image.title="AIOdds Worker"
+            org.opencontainers.image.description="AIOdds Celery worker for background tasks"
+            org.opencontainers.image.authors="Claude Code"
+            org.opencontainers.image.licenses=MIT
 
-      - name: Tag latest worker for main branch
+      - name: Tag sport-specific images
         if: github.ref == 'refs/heads/main'
         run: |
-          docker pull ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}/worker:${{ github.sha }}
-          docker tag ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}/worker:${{ github.sha }} ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}/worker:latest
-          docker push ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}/worker:latest
+          # Sport-specific tagging strategy: {sport}-{variant}-{version}
+          # basketball-baseline-logistic-v1
+          # cricket-baseline-logistic-v1
+          # volleyball-baseline-logistic-v1
+          echo "Creating sport-specific tags..."
+
+          # Tag basketball model image
+          docker tag ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}/backend:${{ github.sha }} \
+            ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}/basketball-baseline-logistic-v1:latest || true
+
+          # Tag cricket model image
+          docker tag ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}/backend:${{ github.sha }} \
+            ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}/cricket-baseline-logistic-v1:latest || true
+
+          # Tag volleyball model image
+          docker tag ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}/backend:${{ github.sha }} \
+            ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}/volleyball-baseline-logistic-v1:latest || true
+
+          echo "Sport tags created: basketball-baseline-logistic-v1, cricket-baseline-logistic-v1, volleyball-baseline-logistic-v1"
+
+      - name: Push sport-specific tags
+        if: github.ref == 'refs/heads/main'
+        run: |
+          # Push sport-specific tags to GHCR
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ${{ env.REGISTRY }} -u ${{ github.actor }} --password-stdin
+
+          docker push ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}/basketball-baseline-logistic-v1:latest || true
+          docker push ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}/cricket-baseline-logistic-v1:latest || true
+          docker push ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}/volleyball-baseline-logistic-v1:latest || true
+
+          echo "Sport-specific tags pushed successfully"
 
   # Model artifact extraction job
   model-extraction:

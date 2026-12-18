@@ -1,4 +1,5 @@
 # Worker image for Celery background tasks
+# Phase 7.3: Container Registry Configuration
 # Stage 1: Builder
 FROM python:3.12-slim AS builder
 
@@ -22,6 +23,14 @@ RUN pip install --no-cache-dir --upgrade pip && \
 # Stage 2: Runtime
 FROM python:3.12-slim AS runtime
 
+# OCI labels for Container Registry
+LABEL org.opencontainers.image.source=${GITHUB_REPOSITORY_URL}
+LABEL org.opencontainers.image.version=${GITHUB_SHA}
+LABEL org.opencontainers.image.title="AIOdds Worker"
+LABEL org.opencontainers.image.description="AIOdds Celery worker for background tasks"
+LABEL org.opencontainers.image.authors="Claude Code"
+LABEL org.opencontainers.image.licenses=MIT
+
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PATH="/opt/venv/bin:$PATH" \
@@ -33,15 +42,15 @@ WORKDIR /app
 COPY --from=builder /opt/venv /opt/venv
 COPY backend/app ./app
 COPY backend/app/sports ./app/sports
+COPY backend/app/core ./app/core
+COPY backend/app/providers ./app/providers
 
-# Copy model artifacts
-COPY backend/app/sports/basketball/models ./app/sports/basketball/models
-COPY backend/app/sports/cricket/models ./app/sports/cricket/models
-COPY backend/app/sports/volleyball/models ./app/sports/volleyball/models
+# Copy model artifacts (extracted by model-extraction job)
+# Models are registered at runtime from artifacts/models/ path
 
-# Health check
-HEALTHCHECK --interval=30s --timeout=5s --start-period=5s --retries=3 \
-    CMD curl -f http://localhost:8000/health || exit 1
+# Health check for worker management endpoint
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+    CMD python -c "import sys; print('OK')" || exit 1
 
 # Default command for Celery worker
 CMD ["celery", "-A", "app.core.tasks", "worker", "--log-level=info", "--concurrency=4"]

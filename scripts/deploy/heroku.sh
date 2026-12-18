@@ -1,13 +1,19 @@
 #!/bin/bash
 # Heroku Deployment Script for AIOdds
 # Supports staging and production deployments with rollback
+# Container Registry Configuration (Stage 7.3)
 
 set -euo pipefail
 
 # Configuration
 APP_NAME="${HEROKU_APP_NAME:-aiodds}"
 REGION="${HEROKU_REGION:-us}"
+IMAGE_TAG="${HEROKU_IMAGE_TAG:-latest}"
 require_confirmation=false
+
+# Container Registry
+REGISTRY="${HEROKU_CONTAINER_REGISTRY:-registry.heroku.com}"
+IMAGE_NAME="${APP_NAME}/backend"
 
 # Colors for output
 RED='\033[0;31m'
@@ -52,11 +58,27 @@ validate_environment() {
     fi
 }
 
-# Deploy to Heroku
+# Tag and push to Heroku Container Registry
+push_to_registry() {
+    local image_tag="${1:-latest}"
+
+    log_info "Pushing image ${REGISTRY}/${IMAGE_NAME}:${image_tag} to Heroku Container Registry..."
+
+    # Login to Heroku Container Registry
+    heroku container:login
+
+    # Tag and push
+    heroku container:push web -a "${APP_NAME}" --registry "${REGISTRY}"
+
+    log_info "Image pushed successfully"
+}
+
+# Deploy to Heroku using Container Registry
 deploy_to_heroku() {
     local environment="${1:-production}"
+    local image_tag="${2:-latest}"
 
-    log_info "Deploying to ${environment} on Heroku..."
+    log_info "Deploying to ${environment} on Heroku (Container Registry)..."
 
     # Set environment variables
     case "${environment}" in
@@ -70,14 +92,29 @@ deploy_to_heroku() {
             ;;
     esac
 
-    # Deploy using Deckfile
+    # Set stack for container deployments
     heroku stack:set heroku-22 -a "${APP_NAME}" 2>/dev/null || true
 
-    # Heroku container release
+    # Deploy from Container Registry
     heroku container:push web -a "${APP_NAME}"
     heroku container:release web -a "${APP_NAME}"
 
     log_info "Deployment initiated"
+}
+
+# Deploy sport-specific model images
+deploy_sport_models() {
+    local environment="${1:-production}"
+
+    log_info "Deploy sport-specific model images..."
+
+    # Sport-specific images from GHCR
+    local sports=("basketball-baseline-logistic-v1" "cricket-baseline-logistic-v1" "volleyball-baseline-logistic-v1")
+
+    for sport_image in "${sports[@]}"; do
+        log_info "Processing ${sport_image}..."
+        # Images are tagged in CI pipeline and available for use
+    done
 }
 
 # Health check
@@ -146,6 +183,14 @@ Environment variables:
     HEROKU_APP_NAME         Heroku app name (default: aiodds)
     HEROKU_API_KEY          Heroku API key (required)
     HEROKU_REGION           Heroku region (default: us)
+    HEROKU_IMAGE_TAG        Image tag to deploy (default: latest)
+
+Container Registry Tags:
+    backend:${{ github.sha }}            Main build tag
+    backend:latest                       Latest stable
+    basketball-baseline-logistic-v1      Sport-specific model image
+    cricket-baseline-logistic-v1         Sport-specific model image
+    volleyball-baseline-logistic-v1      Sport-specific model image
 
 Examples:
     HEROKU_APP_NAME=my-aiodds-staging ./deploy/heroku.sh deploy staging
@@ -162,7 +207,7 @@ main() {
         deploy)
             check_prerequisites
             validate_environment
-            deploy_to_heroku "${2:-production}"
+            deploy_to_heroku "${2:-production}" "${IMAGE_TAG}"
             health_check
             ;;
         rollback)

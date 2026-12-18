@@ -1,0 +1,72 @@
+# Railway.toml - Railway deployment configuration for AIOdds
+# Phase 7.3: Container Registry Configuration
+# https://docs.railway.app/reference/toml
+
+[build]
+  # Dockerfile location in backend directory
+  dockerfile_path = "Dockerfile"
+
+[deploy]
+  # Environment variables for Railway deployment
+  [deploy.env]
+    APP_ENV = "production"
+    APP_NAME = "aiodds"
+    LOG_LEVEL = "INFO"
+
+[services]
+  # Main API service
+  [services.backend]
+    # Build from Dockerfile
+    build = "Dockerfile"
+    dockerfile_path = "Dockerfile"
+
+    # Port configuration
+    [services.backend.ports]
+      http = 8000
+
+    # Health check
+    [services.backend.healthcheck]
+      http_path = "/health"
+      initial_delay = "10s"
+      interval = "30s"
+      timeout = "5s"
+      max_retries = 3
+
+  # Worker service for Celery
+  [services.worker]
+    build = "Dockerfile"
+    dockerfile_path = "Dockerfile"
+
+    [services.worker.ports]
+      # Workers don't expose HTTP ports
+
+    [services.worker.command]
+      # Override default command for worker
+      start = "celery -A app.core.tasks worker --log-level=info --concurrency=4"
+
+[variables]
+  # Default environment variables
+  # Override these via Railway dashboard for secrets
+  [variables.default]
+    APP_ENV = "production"
+    APP_NAME = "aiodds"
+    LOG_LEVEL = "INFO"
+
+  [variables.production]
+    APP_ENV = "production"
+    DATABASE_POOL_SIZE = "20"
+    DATABASE_MAX_OVERFLOW = "10"
+    LOG_LEVEL = "INFO"
+
+  [variables.staging]
+    APP_ENV = "staging"
+    DEBUG = "true"
+    LOG_LEVEL = "DEBUG"
+
+[postgresql]
+  # Neon PostgreSQL connection (managed by Railway)
+  plugin = "NeonPostgres"
+
+[redis]
+  # Redis for Celery broker (Railway managed)
+  plugin = "Redis"

@@ -1,0 +1,113 @@
+# fly.toml - Fly.io deployment configuration for AIOdds
+# Phase 7.3: Container Registry Configuration
+# https://fly.io/docs/reference/
+
+app = "aiodds"
+
+# Primary region - Frankfurt for European deployments
+primary_region = "fra"
+
+# Build configuration for multi-platform images
+[build]
+  # Dockerfile in backend directory
+  dockerfile_path = "backend/Dockerfile"
+  # Build for multiple platforms
+  buildpacks = []
+
+# Environment configuration
+[env]
+  APP_ENV = "production"
+  APP_NAME = "aiodds"
+  LOG_LEVEL = "INFO"
+  PYTHONPATH = "/app"
+
+# Experimental features
+[experimental]
+  auto_rollback_tls = true
+
+# HTTP service configuration
+[[services]]
+  protocol = "tcp"
+  internal_port = 8000
+  processes = ["app"]
+
+  [[services.ports]]
+    port = 80
+    handlers = ["http"]
+
+  [[services.ports]]
+    port = 443
+    handlers = ["tls", "http"]
+
+  [[services.checks]]
+    type = "http"
+    interval = "30s"
+    timeout = "5s"
+    grace_period = "10s"
+    method = "GET"
+    path = "/health"
+    protocol = "http"
+    reinspect = 0
+
+  # Restart on failure
+  restart_limit = 5
+  restart_interval = "60s"
+
+# TCP health checks
+[[services.tcp_checks]]
+  grace_period = "10s"
+  interval = "30s"
+  restart_limit = 5
+  timeout = "2s"
+
+# Machine and scaling configuration
+[machine]
+  [[machine.instances]]
+    # Primary API instance
+    count = 1
+    cpu_kind = "shared"
+    cpu_shares = 1024
+    memory_bytes = 1073741824  # 1GB
+
+  [[machine.instances.config]]
+    # Worker instances
+    count = 1
+    cpu_kind = "shared"
+    cpu_shares = 512
+    memory_bytes = 536870912   # 512MB
+
+# Volume for model artifacts and data persistence
+[mounts]
+  source = "aiodds-data"
+  destination = "/data"
+
+# Deployment settings
+[deploy]
+  strategy = "immediate"
+  pre_release_command = "curl -f http://localhost:8000/health || exit 1"
+
+# Logging configuration
+[logging]
+  format = "json"
+  level = "info"
+
+# Metrics
+[measures]
+  [[measures.http_requests]]
+    type = "http"
+    path = "/health"
+    interval = "30s"
+    timeout = "5s"
+
+# Process definitions
+[processes]
+  app = "uvicorn app.main:app --host 0.0.0.0 --port 8000"
+  worker = "celery -A app.core.tasks worker --loglevel=info --concurrency=4"
+  flower = "celery -A app.core.tasks flower --port=5555 --basic_auth=${FLOWER_USER}:${FLOWER_PASS}"
+
+# Image tags for deployment
+# Backend image: ghcr.io/aiodds/backend:${GITHUB_SHA}
+# Sport-specific images:
+#   - ghcr.io/aiodds/basketball-baseline-logistic-v1:latest
+#   - ghcr.io/aiodds/cricket-baseline-logistic-v1:latest
+#   - ghcr.io/aiodds/volleyball-baseline-logistic-v1:latest

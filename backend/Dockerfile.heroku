@@ -1,0 +1,66 @@
+# Heroku Deckfile for AIOdds Backend
+# Used for Heroku Container Registry deployments
+# Build with: heroku container:push web && heroku container:release web
+# Phase 7.3: Container Registry Configuration
+
+# Build stage
+FROM python:3.12-slim AS builder
+
+ARG BUILD_VERSION="v0.1.0"
+ARG BUILD_DATE=""
+ARG GITHUB_REPOSITORY_URL=""
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PATH="/opt/venv/bin:$PATH"
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    curl \
+    git \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN python -m venv /opt/venv
+
+COPY requirements.txt /tmp/
+RUN pip install --no-cache-dir --upgrade pip && \
+    pip install --no-cache-dir -r /tmp/requirements.txt
+
+# Runtime stage
+FROM python:3.12-slim AS runtime
+
+# OCI labels for Container Registry and Heroku metadata
+LABEL org.opencontainers.image.source=${GITHUB_REPOSITORY_URL}
+LABEL org.opencontainers.image.version=${BUILD_VERSION}
+LABEL org.opencontainers.image.title="AIOdds Backend"
+LABEL org.opencontainers.image.description="AIOdds sports prediction API backend"
+LABEL org.opencontainers.image.authors="Claude Code"
+LABEL org.opencontainers.image.licenses=MIT
+LABEL org.opencontainers.image.platforms=linux/amd64,linux/arm64
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PATH="/opt/venv/bin:$PATH" \
+    PYTHONPATH="/app"
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    curl \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+
+COPY --from=builder /opt/venv /opt/venv
+
+# Copy application
+COPY app ./app
+COPY app/sports ./app/sports
+COPY app/core ./app/core
+COPY app/providers ./app/providers
+
+# Health check for Heroku
+HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
+    CMD curl -f http://localhost:8000/health || exit 1
+
+EXPOSE 8000
+
+# Heroku expects web process
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]

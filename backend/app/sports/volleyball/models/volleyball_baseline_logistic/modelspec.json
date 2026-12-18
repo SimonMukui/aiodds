@@ -1,0 +1,25 @@
+{
+  "model_id": "volleyball_baseline_logistic",
+  "sport": "volleyball",
+  "version": "v1",
+  "feature_schema_version": "56-feature-v1",
+  "training_record_count": 3,
+  "test_record_count": 2,
+  "prediction_task": "match_winner",
+  "hyperparameters": {
+    "epochs": 150,
+    "learning_rate": 0.0005,
+    "batch_size": 32
+  },
+  "metrics_summary": {
+    "accuracy": 0.5,
+    "roc_auc": 0.5,
+    "log_loss": 0.693
+  },
+  "model_type": "LogisticRegression",
+  "feature_columns": "56 volleyball match features",
+  "target_column": "label (home_team_win)",
+  "training_timestamp": "2026-12-09T16:50:31.506357+00:00",
+  "framework": "scikit-learn",
+  "artifact_type": "model"
+}
