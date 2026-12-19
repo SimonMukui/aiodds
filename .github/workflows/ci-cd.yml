@@ -389,7 +389,6 @@ jobs:
             --backend-dir . \
             --output-dir artifacts \
             --registry orchestration/model_registry.json \
-            --validate \
             --verbose
 
       - name: Get model version

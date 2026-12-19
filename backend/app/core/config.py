@@ -75,7 +75,7 @@ class Settings(BaseSettings):
     vapid_subject: str = "mailto:admin@aiodds.local"
 
     # Model Configuration
-    model_registry_path: str = "./data/models"
+    model_registry_path: str = "./orchestration/model_registry.json"
     model_version: str = "1.0.0"
     default_confidence_threshold: float = 0.6
     min_data_quality_score: float = 0.5
