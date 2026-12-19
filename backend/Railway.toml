@@ -89,3 +89,4 @@
 [redis]
   # Redis for Celery broker (Railway managed)
   plugin = "Redis"
+

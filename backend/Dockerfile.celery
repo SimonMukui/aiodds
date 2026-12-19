@@ -56,3 +56,4 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
 
 # Default command for Celery worker
 CMD ["celery", "-A", "app.workers.celery", "worker", "--log-level=info", "--concurrency=4"]
+

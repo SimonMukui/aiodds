@@ -162,11 +162,11 @@ jobs:
       - name: Validate Backend Dockerfile
         working-directory: ./backend
         run: |
-          docker build --target builder -t test-backend:builder --progress=plain . 2>&1 | head -50 || true
+          docker build --target builder -t test-backend:builder --progress=plain . 2>&1 | head -50
       - name: Validate Frontend Dockerfile
         working-directory: ./frontend
         run: |
-          docker build --target builder -t test-frontend:builder --progress=plain . 2>&1 | head -50 || true
+          docker build --target builder -t test-frontend:builder --progress=plain . 2>&1 | head -50
 
   # Build Docker images
   build:
