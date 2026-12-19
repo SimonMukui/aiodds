@@ -1,16 +1,16 @@
 """Unit tests for volleyball feature engineering."""
 
-import pytest
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
-from app.sports.volleyball.features import (
-    VolleyballMatchFeatures,
-    VolleyballFeatureBuilder,
-)
+import pytest
+
 from app.models.match import Match
-from app.models.team import Team
 from app.models.volleyball import VolleyballMatchState, VolleyballSetStats, VolleyballTeamRating
+from app.sports.volleyball.features import (
+    VolleyballFeatureBuilder,
+    VolleyballMatchFeatures,
+)
 
 
 class TestVolleyballMatchFeatures:
@@ -97,8 +97,8 @@ class TestVolleyballFeatureBuilder:
             away_team_id=uuid4(),
             status="live",
             match_format="best_of_5",
-            scheduled_start=datetime.utcnow() - timedelta(hours=1),
-            actual_start=datetime.utcnow() - timedelta(minutes=50),
+            scheduled_start=datetime.now(UTC) - timedelta(hours=1),
+            actual_start=datetime.now(UTC) - timedelta(minutes=50),
             current_period=2,
             home_score=45,
             away_score=42,

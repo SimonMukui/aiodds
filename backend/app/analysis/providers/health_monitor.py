@@ -1,10 +1,8 @@
 """Provider health monitoring system for data source reliability."""
-from dataclasses import dataclass, field
-from datetime import datetime, timedelta
-from typing import Dict, List, Optional, Callable
-import asyncio
 import logging
-import json
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from datetime import datetime
 from enum import Enum as PyEnum
 
 logger = logging.getLogger(__name__)
@@ -24,11 +22,11 @@ class HealthCheckResult:
     provider_name: str
     status: ProviderStatus
     latency_ms: float
-    last_success: Optional[datetime]
+    last_success: datetime | None
     consecutive_failures: int
     total_checks: int
     success_rate: float
-    error_message: Optional[str] = None
+    error_message: str | None = None
     checked_at: datetime = field(default_factory=datetime.utcnow)
 
     def to_dict(self) -> dict:
@@ -57,23 +55,23 @@ class ProviderHealthConfig:
     latency_threshold_ms: float = 5000  # 5 seconds
     max_consecutive_failures: int = 5
     auto_disable_after_failures: int = 10
-    notification_email: Optional[str] = None
+    notification_email: str | None = None
 
 
 class ProviderHealthMonitor:
     """Monitors health of data providers with configurable thresholds."""
 
-    def __init__(self, config: Optional[ProviderHealthConfig] = None):
+    def __init__(self, config: ProviderHealthConfig | None = None):
         self.config = config or ProviderHealthConfig(provider_name="default")
         self._status = ProviderStatus.HEALTHY
-        self._last_check: Optional[datetime] = None
-        self._last_success: Optional[datetime] = None
+        self._last_check: datetime | None = None
+        self._last_success: datetime | None = None
         self._consecutive_failures = 0
         self._total_checks = 0
         self._successful_checks = 0
-        self._errors: List[str] = []
+        self._errors: list[str] = []
         self._last_latency_ms = 0.0
-        self._check_callbacks: List[Callable[[HealthCheckResult], None]] = []
+        self._check_callbacks: list[Callable[[HealthCheckResult], None]] = []
 
     @property
     def status(self) -> ProviderStatus:
@@ -81,11 +79,11 @@ class ProviderHealthMonitor:
         return self._status
 
     @property
-    def last_check(self) -> Optional[datetime]:
+    def last_check(self) -> datetime | None:
         return self._last_check
 
     @property
-    def last_success(self) -> Optional[datetime]:
+    def last_success(self) -> datetime | None:
         return self._last_success
 
     @property
@@ -139,8 +137,7 @@ class ProviderHealthMonitor:
         self._last_latency_ms = latency_ms
         self._errors.clear()
 
-        result = self._create_result()
-        return result
+        return self._create_result()
 
     def record_failure(self, error_message: str) -> HealthCheckResult:
         """Record a failed check."""
@@ -151,8 +148,7 @@ class ProviderHealthMonitor:
         if len(self._errors) > 100:
             self._errors = self._errors[-100:]  # Keep last 100 errors
 
-        result = self._create_result()
-        return result
+        return self._create_result()
 
     def _create_result(self) -> HealthCheckResult:
         """Create health check result."""
@@ -171,7 +167,7 @@ class ProviderHealthMonitor:
                 try:
                     callback(self._get_current_result())
                 except Exception as e:
-                    logger.error(f"Error in health check callback: {e}")
+                    logger.exception(f"Error in health check callback: {e}")
 
         return self._get_current_result()
 
@@ -218,37 +214,37 @@ class HealthMonitorRegistry:
     """Registry for all provider health monitors."""
 
     def __init__(self):
-        self._monitors: Dict[str, ProviderHealthMonitor] = {}
-        self._global_checks: Dict[str, datetime] = {}
+        self._monitors: dict[str, ProviderHealthMonitor] = {}
+        self._global_checks: dict[str, datetime] = {}
 
     def register(self, monitor: ProviderHealthMonitor) -> None:
         """Register a health monitor."""
         self._monitors[monitor.config.provider_name] = monitor
         logger.info(f"Registered health monitor for {monitor.config.provider_name}")
 
-    def get_monitor(self, provider_name: str) -> Optional[ProviderHealthMonitor]:
+    def get_monitor(self, provider_name: str) -> ProviderHealthMonitor | None:
         """Get health monitor for a provider."""
         return self._monitors.get(provider_name)
 
-    def get_all_monitors(self) -> List[ProviderHealthMonitor]:
+    def get_all_monitors(self) -> list[ProviderHealthMonitor]:
         """Get all registered monitors."""
         return list(self._monitors.values())
 
-    def get_healthy_providers(self) -> List[str]:
+    def get_healthy_providers(self) -> list[str]:
         """Get list of healthy provider names."""
         return [
             name for name, monitor in self._monitors.items()
             if monitor.status == ProviderStatus.HEALTHY
         ]
 
-    def get_available_providers(self) -> List[str]:
+    def get_available_providers(self) -> list[str]:
         """Get list of available provider names (healthy or degraded)."""
         return [
             name for name, monitor in self._monitors.items()
             if monitor.is_available
         ]
 
-    def get_unhealthy_providers(self) -> List[str]:
+    def get_unhealthy_providers(self) -> list[str]:
         """Get list of unhealthy provider names."""
         return [
             name for name, monitor in self._monitors.items()
@@ -260,8 +256,8 @@ class HealthMonitorRegistry:
         if provider_name not in self._global_checks:
             return True
 
-        last_check = self._global_checks.get(provider_name)
-        with open("/dev/null", "w") as f:  # Placeholder for actual timing
+        self._global_checks.get(provider_name)
+        with open("/dev/null", "w"):  # Placeholder for actual timing
             pass
         return True  # Always check for simplicity in this implementation
 
@@ -311,7 +307,7 @@ def get_health_registry() -> HealthMonitorRegistry:
 
 
 # Provider health check decorator
-def health_check(monitor_name: Optional[str] = None):
+def health_check(monitor_name: str | None = None):
     """
     Decorator to automatically track provider health for a function.
 
@@ -351,7 +347,7 @@ class ProviderHealthTracker:
     Used by data provider implementations.
     """
 
-    def __init__(self, provider_name: str, config: Optional[ProviderHealthConfig] = None):
+    def __init__(self, provider_name: str, config: ProviderHealthConfig | None = None):
         self.monitor = ProviderHealthMonitor(
             config or ProviderHealthConfig(provider_name=provider_name)
         )
@@ -363,12 +359,9 @@ class ProviderHealthTracker:
             return True
 
         # Degraded providers can still be used but with lower priority
-        if self.monitor.status == ProviderStatus.DEGRADED and priority > 0:
-            return True
+        return bool(self.monitor.status == ProviderStatus.DEGRADED and priority > 0)
 
-        return False
-
-    def get_healthy_providers(self, providers: List) -> List:
+    def get_healthy_providers(self, providers: list) -> list:
         """Filter list of providers to only healthy ones."""
         return [
             p for p in providers
@@ -387,7 +380,6 @@ class ProviderHealthTracker:
 
         if monitor.status == ProviderStatus.HEALTHY:
             return 0
-        elif monitor.status == ProviderStatus.DEGRADED:
+        if monitor.status == ProviderStatus.DEGRADED:
             return 10
-        else:
-            return 100  # Don't use
+        return 100  # Don't use

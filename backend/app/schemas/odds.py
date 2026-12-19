@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Pydantic schemas for odds endpoints.
 
 Defines response models used by app/api/v1/odds.py.
@@ -7,7 +6,6 @@ Defines response models used by app/api/v1/odds.py.
 from __future__ import annotations
 
 from datetime import datetime
-from typing import List, Dict, Optional
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict
@@ -25,17 +23,17 @@ class OddsResponse(BaseModel):
     market_type: str
     selection: str
     odds: float
-    handicap: Optional[float] = None
+    handicap: float | None = None
     timestamp: datetime
-    sample_size: Optional[int] = None
-    margin: Optional[float] = None
-    raw_data: Optional[Dict] = None
+    sample_size: int | None = None
+    margin: float | None = None
+    raw_data: dict | None = None
     created_at: datetime
     implied_probability: float
     overround: float
 
     @classmethod
-    def from_odds(cls, odds: Odds) -> "OddsResponse":
+    def from_odds(cls, odds: Odds) -> OddsResponse:
         """Create response model from SQLAlchemy Odds instance."""
         return cls(
             id=odds.id,
@@ -65,11 +63,11 @@ class Pagination(BaseModel):
 
 class OddsListResponse(BaseModel):
     """Response model for list of odds with pagination."""
-    data: List[OddsResponse]
+    data: list[OddsResponse]
     pagination: Pagination
 
     @classmethod
-    def from_odds_list(cls, odds_list: List[Odds], total: int, page: int, limit: int) -> "OddsListResponse":
+    def from_odds_list(cls, odds_list: list[Odds], total: int, page: int, limit: int) -> OddsListResponse:
         """Create response model from list of odds and pagination info."""
         total_pages = (total + limit - 1) // limit
         pagination = Pagination(

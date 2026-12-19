@@ -6,10 +6,9 @@ and evidence requirements per 72a6 specifications.
 
 from __future__ import annotations
 
-from typing import Any, Dict, List, Optional, Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field, validator
-
 
 # ---------------------------------------------------------------------------
 # Status definitions (72a6 Section 3)
@@ -77,7 +76,7 @@ class SportSeparation(BaseModel):
         default=False,
         description="True when cricket results include T20/ODI/Test format distinctions",
     )
-    format_subgroups: Optional[List[str]] = Field(
+    format_subgroups: list[str] | None = Field(
         default=None,
         description="Cricket format subgroups: ['T20', 'ODI', 'Test'] when format-stratified",
     )
@@ -87,11 +86,11 @@ class MetricResult(BaseModel):
     """Individual metric result with integrity rules."""
 
     name: str = Field(..., description="Metric name (accuracy, precision, recall, f1, roc_auc, log_loss, brier_score)")
-    value: Optional[float] = Field(
+    value: float | None = Field(
         default=None,
         description="Metric value; None/Null when undefined with reason documented",
     )
-    reason: Optional[str] = Field(
+    reason: str | None = Field(
         default=None,
         description="Why metric is undefined (single-class dataset, no probability outputs, empty dataset, etc.)",
     )
@@ -115,15 +114,15 @@ class BaselineEvaluation(BaseModel):
     training_data_provenance: DataProvenance
     training_record_count: int = Field(..., description="Number of training records")
     test_record_count: int = Field(..., description="Number of test records used for evaluation")
-    predictions: List[float] = Field(
+    predictions: list[float] = Field(
         default_factory=list,
         description="Predicted probabilities for the positive/winning class",
     )
-    ground_truth: List[int] = Field(
+    ground_truth: list[int] = Field(
         default_factory=list,
         description="Ground-truth labels (0 or 1 for binary)",
     )
-    metrics: Dict[str, MetricResult] = Field(
+    metrics: dict[str, MetricResult] = Field(
         default_factory=dict,
         description="Per-metric results with integrity rules",
     )
@@ -132,11 +131,11 @@ class BaselineEvaluation(BaseModel):
         description="Must be SOFTWARE_VERIFICATION_ONLY when using 15 mock-provider records",
     )
     sport_separation: SportSeparation = Field(default_factory=SportSeparation)
-    evaluation_warnings: List[str] = Field(
+    evaluation_warnings: list[str] = Field(
         default_factory=list,
         description="Warnings about data limitations, single-class datasets, etc.",
     )
-    reproducibility_metadata: Dict[str, Any] = Field(
+    reproducibility_metadata: dict[str, Any] = Field(
         default_factory=dict,
         description="Seed, config, split strategy, and other reproducibility information",
     )
@@ -151,28 +150,28 @@ class CalibrationComparison(BaseModel):
     """Cross-method calibration comparison result."""
 
     sport: str = Field(..., description="Basketball, cricket, or volleyball")
-    format: Optional[str] = Field(
+    format: str | None = Field(
         default=None,
         description="Cricket format: T20, ODI, or Test when format-stratified",
     )
     calibration_method: str = Field(..., description="Isotonic, sigmoid, or other method")
-    ece: Optional[float] = Field(
+    ece: float | None = Field(
         default=None,
         description="Expected Calibration Error; None with reason when undefined",
     )
-    ece_reason: Optional[str] = Field(
+    ece_reason: str | None = Field(
         default=None,
         description="Why ECE is undefined (empty dataset, single class, etc.)",
     )
-    brier_score: Optional[float] = Field(
+    brier_score: float | None = Field(
         default=None,
         description="Brier score for the calibration method",
     )
-    roc_auc: Optional[float] = Field(
+    roc_auc: float | None = Field(
         default=None,
         description="ROC AUC after calibration; None if undefined",
     )
-    roc_auc_note: Optional[str] = Field(
+    roc_auc_note: str | None = Field(
         default=None,
         description="Note when ROC AUC is not reported as 0.5 (e.g., single-class explanation)",
     )
@@ -192,23 +191,23 @@ class PhaseReport(BaseModel):
         default="SOFTWARE_VERIFICATION_ONLY",
         description="Verification status — SOFTWARE_VERIFICATION_ONLY for mock-data results",
     )
-    completed_sections: List[str] = Field(
+    completed_sections: list[str] = Field(
         default_factory=list,
         description="Which sub-sections of the phase are complete",
     )
-    blocking_issues: List[str] = Field(
+    blocking_issues: list[str] = Field(
         default_factory=list,
         description="Issues blocking progression to next phase",
     )
-    sport_separation: Optional[SportSeparation] = Field(
+    sport_separation: SportSeparation | None = Field(
         default=None,
         description="Sport separation enforcement for this phase",
     )
-    evidence_references: List[EvidenceReference] = Field(
+    evidence_references: list[EvidenceReference] = Field(
         default_factory=list,
         description="Evidence references for completion claims",
     )
-    next_actionable_step: Optional[str] = Field(
+    next_actionable_step: str | None = Field(
         default=None,
         description="Next concrete step to advance the phase",
     )
@@ -227,7 +226,7 @@ class ExecutionReport(BaseModel):
         default="SOFTWARE_VERIFICATION_ONLY",
         description="Overall verification status — SOFTWARE_VERIFICATION_ONLY for mock-data-dependent work",
     )
-    phase_reports: Dict[str, PhaseReport] = Field(
+    phase_reports: dict[str, PhaseReport] = Field(
         default_factory=dict,
         description="Per-phase reports keyed by phase ID",
     )
@@ -235,27 +234,27 @@ class ExecutionReport(BaseModel):
         default_factory=SportSeparation,
         description="Enforces basketball/cricket/volleyball separation at top level",
     )
-    baseline_evaluations: Dict[str, BaselineEvaluation] = Field(
+    baseline_evaluations: dict[str, BaselineEvaluation] = Field(
         default_factory=dict,
         description="Per-sport baseline evaluations keyed by sport",
     )
-    calibration_comparisons: Dict[str, CalibrationComparison] = Field(
+    calibration_comparisons: dict[str, CalibrationComparison] = Field(
         default_factory=dict,
         description="Per-sport calibration comparisons keyed by sport",
     )
-    blocker_risks: List[Dict[str, Any]] = Field(
+    blocker_risks: list[dict[str, Any]] = Field(
         default_factory=list,
         description="Blocker risk assessments per 72a6 Section 6.7",
     )
-    evidence_summary: List[EvidenceReference] = Field(
+    evidence_summary: list[EvidenceReference] = Field(
         default_factory=list,
         description="Consolidated evidence references across all phases",
     )
-    model_artifacts: Dict[str, str] = Field(
+    model_artifacts: dict[str, str] = Field(
         default_factory=dict,
         description="Model artifact paths and their persistence status",
     )
-    metadata: Dict[str, Any] = Field(
+    metadata: dict[str, Any] = Field(
         default_factory=dict,
         description="Additional metadata (seeds, configs, split strategies, etc.)",
     )

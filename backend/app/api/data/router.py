@@ -1,14 +1,14 @@
 """Data ingestion API endpoints."""
 from datetime import datetime, timedelta
-from typing import List, Optional
-from fastapi import APIRouter, Depends, HTTPException, Query, BackgroundTasks
+
+from fastapi import APIRouter, BackgroundTasks, Query
 from pydantic import BaseModel, Field, field_validator
 
-from app.data.ingestion.historical import HistoricalIngestionPipeline, IngestionResult
-from app.data.ingestion.live import LiveIngestionPipeline, LiveUpdate
-from app.data.ingestion.odds import OddsIngestionPipeline, OddsSnapshot
-from app.core.sport_registry import SportCode
 from app.core.providers import provider_manager
+from app.core.sport_registry import SportCode
+from app.data.ingestion.historical import HistoricalIngestionPipeline, IngestionResult
+from app.data.ingestion.live import LiveIngestionPipeline
+from app.data.ingestion.odds import OddsIngestionPipeline
 
 router = APIRouter(prefix="/data", tags=["data"])
 
@@ -18,7 +18,7 @@ class HistoricalIngestionRequest(BaseModel):
     start_date: datetime
     end_date: datetime
     batch_size: int = Field(default=100, ge=1, le=1000)
-    provider_name: Optional[str] = None
+    provider_name: str | None = None
 
     @field_validator("end_date")
     @classmethod
@@ -39,13 +39,13 @@ class HistoricalIngestionResponse(BaseModel):
     matches_updated: int
     events_processed: int
     players_processed: int
-    errors: List[str]
+    errors: list[str]
     duration_seconds: float
 
 
 class OddsIngestionRequest(BaseModel):
     """Request body for odds ingestion."""
-    match_ids: Optional[List[str]] = None
+    match_ids: list[str] | None = None
     days_ahead: int = Field(default=7, ge=1, le=30)
 
 
@@ -55,7 +55,7 @@ class OddsIngestionResponse(BaseModel):
     matches_processed: int
     odds_stored: int
     opportunities_detected: int
-    errors: List[str]
+    errors: list[str]
     duration_seconds: float
 
 
@@ -68,7 +68,7 @@ async def run_historical_ingestion(
     sport: SportCode,
     request: HistoricalIngestionRequest,
     background_tasks: BackgroundTasks,
-    provider_name: Optional[str] = Query(None, description="Specific provider to use")
+    provider_name: str | None = Query(None, description="Specific provider to use")
 ):
     """Run historical data ingestion for a sport."""
     pipeline = HistoricalIngestionPipeline(sport)
@@ -98,7 +98,7 @@ async def run_historical_ingestion(
 async def run_odds_ingestion(
     sport: SportCode,
     request: OddsIngestionRequest,
-    provider_name: Optional[str] = Query(None, description="Specific provider to use")
+    provider_name: str | None = Query(None, description="Specific provider to use")
 ):
     """Run odds ingestion for a sport."""
     pipeline = OddsIngestionPipeline(sport)
@@ -122,7 +122,7 @@ async def run_odds_ingestion(
 )
 async def start_live_ingestion(
     sport: SportCode,
-    match_ids: Optional[List[str]] = Query(None, description="Specific match IDs to monitor"),
+    match_ids: list[str] | None = Query(None, description="Specific match IDs to monitor"),
     interval_seconds: int = Query(default=5, ge=1, le=60, description="Update interval in seconds"),
 ):
     """Start live data ingestion for a sport."""
@@ -144,7 +144,7 @@ async def stop_live_ingestion(sport: SportCode):
 
 @router.get(
     "/odds/history/{match_external_id}",
-    response_model=List[dict],
+    response_model=list[dict],
     summary="Get odds history for a match"
 )
 async def get_odds_history(
@@ -160,7 +160,7 @@ async def get_odds_history(
     "/providers/health",
     summary="Get provider health overview"
 )
-async def get_provider_health(sport: Optional[SportCode] = None):
+async def get_provider_health(sport: SportCode | None = None):
     """Get health status of all providers."""
     from app.core.providers.health import get_health_checker
 

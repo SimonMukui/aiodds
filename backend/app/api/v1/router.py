@@ -2,13 +2,8 @@
 
 from fastapi import APIRouter
 
-from app.api.v1 import health
-from app.api.v1 import matches
-from app.api.v1 import odds
-from app.api.v1 import opportunities
-from app.api.v1 import alerts
 from app.api import websocket
-
+from app.api.v1 import alerts, health, matches, odds, opportunities
 
 api_router = APIRouter()
 

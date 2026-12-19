@@ -13,7 +13,7 @@ Adapts the standard 5-section structure per 72a6 Section 5 formatting rules:
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import datetime
 
 
 def format_execution_status(status: str, report_id: str, generated_at: str) -> str:
@@ -220,17 +220,17 @@ def suppress_empty_sections(content: str, section_names: list = None) -> str:
 
     if section_names is None:
         # Collapse 3+ consecutive blank lines to 1
-        content = re.sub(r'\n{3,}', '\n\n', content)
+        content = re.sub(r"\n{3,}", "\n\n", content)
         return content
 
     # Remove empty sections by name
     for section in section_names:
         # Pattern to match section header followed by content (or nothing)
-        pattern = rf'## {section}\n(\s*\n)*'
-        content = re.sub(pattern, '', content, flags=re.IGNORECASE)
+        pattern = rf"## {section}\n(\s*\n)*"
+        content = re.sub(pattern, "", content, flags=re.IGNORECASE)
 
     # Collapse 3+ consecutive blank lines to 1
-    content = re.sub(r'\n{3,}', '\n\n', content)
+    content = re.sub(r"\n{3,}", "\n\n", content)
 
     return content
 
@@ -257,7 +257,7 @@ def validate_markdown_structure(markdown_text: str) -> list:
     import re
 
     # <analysis> tags
-    if re.search(r'<analysis>', markdown_text, re.IGNORECASE):
+    if re.search(r"<analysis>", markdown_text, re.IGNORECASE):
         violations.append({
             "type": "internal_reasoning_tag",
             "severity": "high",
@@ -267,7 +267,7 @@ def validate_markdown_structure(markdown_text: str) -> list:
         })
 
     # <summary> tags
-    if re.search(r'<summary>', markdown_text, re.IGNORECASE):
+    if re.search(r"<summary>", markdown_text, re.IGNORECASE):
         violations.append({
             "type": "internal_reasoning_tag",
             "severity": "high",
@@ -277,7 +277,7 @@ def validate_markdown_structure(markdown_text: str) -> list:
         })
 
     # Chain-of-thought patterns
-    if re.search(r'thought:|chain.of.thought|reasoning:', markdown_text, re.IGNORECASE):
+    if re.search(r"thought:|chain.of.thought|reasoning:", markdown_text, re.IGNORECASE):
         violations.append({
             "type": "chain_of_thought",
             "severity": "medium",
@@ -288,7 +288,7 @@ def validate_markdown_structure(markdown_text: str) -> list:
 
     # Check for empty headings (heading with no following content)
     # A heading followed only by blank lines or end of text
-    empty_heading_pattern = r'## [^\n#]+\n\s*\n(?:#+\s|$)'
+    empty_heading_pattern = r"## [^\n#]+\n\s*\n(?:#+\s|$)"
     empty_heading_matches = re.findall(empty_heading_pattern, markdown_text)
     if empty_heading_matches:
         violations.append({
@@ -300,7 +300,7 @@ def validate_markdown_structure(markdown_text: str) -> list:
         })
 
     # Check for empty numbered lists (no items or only placeholder items)
-    empty_numbered_list = re.search(r'^\d+\. \s*$', markdown_text, re.MULTILINE | re.IGNORECASE)
+    empty_numbered_list = re.search(r"^\d+\. \s*$", markdown_text, re.MULTILINE | re.IGNORECASE)
     if empty_numbered_list:
         violations.append({
             "type": "empty_numbered_list",
@@ -311,7 +311,7 @@ def validate_markdown_structure(markdown_text: str) -> list:
         })
 
     # Check for empty bullet lists
-    empty_bullet_list = re.search(r'^\s*[-*+] \s*$', markdown_text, re.MULTILINE)
+    empty_bullet_list = re.search(r"^\s*[-*+] \s*$", markdown_text, re.MULTILINE)
     if empty_bullet_list:
         violations.append({
             "type": "empty_bullet_list",
@@ -324,9 +324,9 @@ def validate_markdown_structure(markdown_text: str) -> list:
     # Check for excessive consecutive blank lines (3+)
     blank_line_count = 0
     max_blank = 0
-    lines = markdown_text.split('\n')
+    lines = markdown_text.split("\n")
     for line in lines:
-        if line.strip() == '':
+        if line.strip() == "":
             blank_line_count += 1
             max_blank = max(max_blank, blank_line_count)
         else:
@@ -346,7 +346,7 @@ def validate_markdown_structure(markdown_text: str) -> list:
     status_values = ["PLANNED", "IN_PROGRESS", "IMPLEMENTED", "TESTED", "VERIFIED", "COMPLETED", "BLOCKED"]
     status_counts = {}
     for status in status_values:
-        count = len(re.findall(rf'\*\*Status:\*\*\s*{status}', markdown_text, re.IGNORECASE))
+        count = len(re.findall(rf"\*\*Status:\*\*\s*{status}", markdown_text, re.IGNORECASE))
         if count > 1:
             status_counts[status] = count
 
@@ -362,13 +362,13 @@ def validate_markdown_structure(markdown_text: str) -> list:
     # Check for missing mandatory metadata
     missing_metadata = []
 
-    if not re.search(r'verification_status', markdown_text, re.IGNORECASE):
+    if not re.search(r"verification_status", markdown_text, re.IGNORECASE):
         missing_metadata.append("verification_status")
 
-    if not re.search(r'disclaimer', markdown_text, re.IGNORECASE):
+    if not re.search(r"disclaimer", markdown_text, re.IGNORECASE):
         missing_metadata.append("mock_data_disclaimer")
 
-    if not re.search(r'sport.?isolat', markdown_text, re.IGNORECASE):
+    if not re.search(r"sport.?isolat", markdown_text, re.IGNORECASE):
         missing_metadata.append("sport_separation")
 
     if missing_metadata:
@@ -383,23 +383,23 @@ def validate_markdown_structure(markdown_text: str) -> list:
     # Check for mock-data disclaimer presence where applicable
     # Should appear in reports using mock-provider data
     disclaimer_pattern = re.search(
-        r'15 records \(5 per sport\) are mock-provider generated',
+        r"15 records \(5 per sport\) are mock-provider generated",
         markdown_text, re.IGNORECASE
     )
     if not disclaimer_pattern:
         # Only flag if the report contains baseline/calibration data that would use mock data
-        if re.search(r'metrics|baseline|evaluation', markdown_text, re.IGNORECASE):
+        if re.search(r"metrics|baseline|evaluation", markdown_text, re.IGNORECASE):
             violations.append({
                 "type": "missing_mock_data_disclaimer",
                 "severity": "high",
                 "message": "Missing mandatory mock-data disclaimer for mock-provider generated results",
                 "location": "report body",
-                "suggestion": f'Add disclaimer: "15 records (5 per sport) are mock-provider generated, not production-ready. These records support software verification only and do not establish predictive accuracy."',
+                "suggestion": 'Add disclaimer: "15 records (5 per sport) are mock-provider generated, not production-ready. These records support software verification only and do not establish predictive accuracy."',
             })
 
     # Check for contradictory completion and blocker statuses
-    has_completed = bool(re.search(r'COMPLETED', markdown_text, re.IGNORECASE))
-    has_blocked = bool(re.search(r'BLOCKED', markdown_text, re.IGNORECASE))
+    has_completed = bool(re.search(r"COMPLETED", markdown_text, re.IGNORECASE))
+    has_blocked = bool(re.search(r"BLOCKED", markdown_text, re.IGNORECASE))
 
     if has_completed and has_blocked:
         violations.append({
@@ -411,9 +411,9 @@ def validate_markdown_structure(markdown_text: str) -> list:
         })
 
     # Check for claims of successful tests without evidence references
-    if re.search(r'(passed|successful|verified)', markdown_text, re.IGNORECASE):
+    if re.search(r"(passed|successful|verified)", markdown_text, re.IGNORECASE):
         # Check if there are evidence references nearby
-        evidence_pattern = re.search(r'evidence|reference|commit|test', markdown_text, re.IGNORECASE)
+        evidence_pattern = re.search(r"evidence|reference|commit|test", markdown_text, re.IGNORECASE)
         if not evidence_pattern:
             violations.append({
                 "type": "claims_without_evidence",

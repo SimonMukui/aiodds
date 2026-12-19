@@ -1,8 +1,8 @@
 """Volleyball feature engineering for live probability models."""
 
-from typing import Optional, Dict, Any, List
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from datetime import datetime
+from typing import Any
 from uuid import UUID
 
 from app.models import Match, VolleyballMatchState, VolleyballSetStats, VolleyballTeamRating
@@ -101,7 +101,7 @@ class VolleyballMatchFeatures:
     home_block_rate: float = 0.0
     away_block_rate: float = 0.0
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         """Convert features to dictionary."""
         return {
             "match_id": str(self.match_id),
@@ -163,7 +163,7 @@ class VolleyballMatchFeatures:
             "competition_level": self.competition_level,
         }
 
-    def to_model_input(self) -> List[float]:
+    def to_model_input(self) -> list[float]:
         """Convert features to a flat list for model input.
 
         Returns 43 features for the volleyball prediction model.
@@ -253,11 +253,11 @@ class VolleyballFeatureBuilder:
         self,
         match: Match,
         match_state: VolleyballMatchState,
-        set_stats: Optional[List[VolleyballSetStats]] = None,
-        home_rating: Optional[VolleyballTeamRating] = None,
-        away_rating: Optional[VolleyballTeamRating] = None,
-        recent_events: Optional[List[Any]] = None,
-        match_start_time: Optional[datetime] = None,
+        set_stats: list[VolleyballSetStats] | None = None,
+        home_rating: VolleyballTeamRating | None = None,
+        away_rating: VolleyballTeamRating | None = None,
+        recent_events: list[Any] | None = None,
+        match_start_time: datetime | None = None,
     ) -> VolleyballMatchFeatures:
         """Build complete feature vector for a match.
 
@@ -273,7 +273,6 @@ class VolleyballFeatureBuilder:
         Returns:
             VolleyballMatchFeatures with all computed features
         """
-        from app.models.volleyball import VolleyballSetStats, VolleyballTeamRating
 
         features = VolleyballMatchFeatures(
             match_id=match.id,
@@ -401,7 +400,6 @@ class VolleyballFeatureBuilder:
         self._calculate_pressure(features)
 
         # Is set point detection
-        points_to_win_check = match_state.deciding_set_points if is_fifth_set else match_state.regular_set_points
         features.is_set_point = (
             features.home_points >= points_to_win - 1 or
             features.away_points >= points_to_win - 1
@@ -441,16 +439,15 @@ class VolleyballFeatureBuilder:
                 features.pressure_index = 0.7
             else:
                 features.pressure_index = 0.3
+        elif abs(features.home_points - features.away_points) <= 1:
+            features.pressure_index = 0.5
         else:
-            if abs(features.home_points - features.away_points) <= 1:
-                features.pressure_index = 0.5
-            else:
-                features.pressure_index = 0.3
+            features.pressure_index = 0.3
 
     def _calculate_momentum(
         self,
         features: VolleyballMatchFeatures,
-        set_stats: Optional[List[VolleyballSetStats]]
+        set_stats: list[VolleyballSetStats] | None
     ) -> None:
         """Calculate momentum indicators from recent set stats."""
         if not set_stats:
@@ -483,7 +480,7 @@ class VolleyballFeatureBuilder:
     def _calculate_set_stats(
         self,
         features: VolleyballMatchFeatures,
-        set_stats: List[VolleyballSetStats],
+        set_stats: list[VolleyballSetStats],
         current_set: int
     ) -> None:
         """Calculate additional stats from set statistics."""

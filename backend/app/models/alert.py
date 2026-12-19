@@ -1,11 +1,11 @@
 """Alert model for real-time notifications."""
-from sqlalchemy import String, Integer, Float, ForeignKey, DateTime, Enum, Index, Text, JSON, Boolean
-from sqlalchemy.dialects.postgresql import UUID, JSONB
-from sqlalchemy.orm import Mapped, mapped_column, relationship
-from datetime import datetime
+from datetime import UTC, datetime
 from enum import Enum as PyEnum
 from uuid import uuid4
-from typing import List, Optional
+
+from sqlalchemy import Boolean, DateTime, ForeignKey, Index, Integer, String, Text
+from sqlalchemy.dialects.postgresql import JSONB, UUID
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.database import Base
 
@@ -66,7 +66,7 @@ class Alert(Base):
     channels: Mapped[dict] = mapped_column(JSONB, default=dict, nullable=False)
 
     # Context for filtering
-    sport_id: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    sport_id: Mapped[UUID | None] = mapped_column(UUID(as_uuid=True), nullable=True)
     competition_id: Mapped[UUID | None] = mapped_column(UUID(as_uuid=True), nullable=True)
     bookmaker: Mapped[str | None] = mapped_column(String(50), nullable=True)
 
@@ -90,7 +90,7 @@ class Alert(Base):
         """Check if alert is still active."""
         if self.status == AlertStatus.EXPIRED.value:
             return False
-        if self.expires_at and datetime.utcnow() > self.expires_at:
+        if self.expires_at and datetime.now(UTC) > self.expires_at:
             return False
         return self.status in (AlertStatus.NEW.value, AlertStatus.ACKNOWLEDGED.value, AlertStatus.SENT.value)
 
@@ -110,7 +110,7 @@ class Alert(Base):
     @property
     def urgency_score(self) -> float:
         """Calculate urgency score based on age and level."""
-        age_hours = (datetime.utcnow() - self.created_at).total_seconds() / 3600
+        age_hours = (datetime.now(UTC) - self.created_at).total_seconds() / 3600
         level_multiplier = {
             AlertLevel.CRITICAL.value: 4.0,
             AlertLevel.HIGH.value: 2.0,
@@ -125,18 +125,18 @@ class Alert(Base):
         """Mark alert as sent."""
         if self.status == AlertStatus.NEW.value:
             self.status = AlertStatus.SENT.value
-            self.sent_at = datetime.utcnow()
+            self.sent_at = datetime.now(UTC)
 
     def acknowledge(self, user_id: str) -> None:
         """Acknowledge the alert."""
         self.status = AlertStatus.ACKNOWLEDGED.value
         self.acknowledged_by = user_id
-        self.acknowledged_at = datetime.utcnow()
+        self.acknowledged_at = datetime.now(UTC)
 
     def dismiss(self) -> None:
         """Dismiss the alert."""
         self.status = AlertStatus.DISMISSED.value
-        self.dismissed_at = datetime.utcnow()
+        self.dismissed_at = datetime.now(UTC)
 
     def to_dict(self) -> dict:
         """Serialize to dictionary."""

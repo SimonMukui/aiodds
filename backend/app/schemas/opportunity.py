@@ -1,5 +1,6 @@
 """Pydantic schemas for Opportunity model."""
-from typing import List, Optional
+from datetime import datetime
+from typing import Any
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict
@@ -10,7 +11,7 @@ class OpportunityDetailResponse(BaseModel):
 
     id: UUID
     match_id: UUID
-    odds_id: Optional[UUID] = None
+    odds_id: UUID | None = None
     market_type: str
     selection: str
     model_probability: float
@@ -22,39 +23,18 @@ class OpportunityDetailResponse(BaseModel):
     optimal_stake: float
     expected_return: float
     bookmaker: str
-    handicap: Optional[float] = None
+    handicap: float | None = None
     alert_type: str
     status: str
-    detected_at: str
-    activated_at: Optional[str] = None
-    expired_at: Optional[str] = None
-    context: dict
+    detected_at: datetime | str
+    activated_at: datetime | str | None = None
+    expired_at: datetime | str | None = None
+    context: dict[str, Any] = {}
     confidence_score: float
     strength_multiplier: float
     version: int
-    created_at: str
-    updated_at: str
-
-    model_config = ConfigDict(from_attributes=True)
-
-
-class OpportunityListResponse(BaseModel):
-    """ List response model for opportunities. """
-
-    id: UUID
-    match_id: UUID
-    market_type: str
-    selection: str
-    bookmaker: str
-    bookmaker_odds: float
-    model_implied_odds: float
-    expected_value: float
-    edge_percentage: float
-    optimal_stake: float
-    alert_type: str
-    status: str
-    confidence_score: float
-    detected_at: str
+    created_at: datetime | str
+    updated_at: datetime | str
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -73,5 +53,13 @@ class OpportunityResponse(BaseModel):
     edge_percentage: float
     alert_type: str
     status: str
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class OpportunityListResponse(BaseModel):
+    """ Response schema for a list of opportunities with pagination. """
+    data: list[OpportunityResponse]
+    pagination: dict[str, Any] = {}
 
     model_config = ConfigDict(from_attributes=True)

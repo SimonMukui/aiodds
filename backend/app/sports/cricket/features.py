@@ -1,8 +1,8 @@
 """Cricket feature engineering for live probability models."""
 
-from typing import Optional, Dict, Any, List
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from datetime import datetime
+from typing import Any
 from uuid import UUID
 
 from app.models import Match
@@ -80,7 +80,7 @@ class CricketMatchFeatures:
     events_analyzed: int = 0
     data_completeness: float = 1.0
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         """Convert features to dictionary."""
         return {
             "match_id": str(self.match_id),
@@ -99,7 +99,7 @@ class CricketMatchFeatures:
             "data_completeness": self.data_completeness,
         }
 
-    def to_model_input(self) -> List[float]:
+    def to_model_input(self) -> list[float]:
         """Convert features to a flat list for model input.
 
         Returns 35 features for the cricket prediction model.
@@ -170,7 +170,7 @@ class CricketMatchFeatures:
             float(self.innings_number),
 
             # Balls completed in current over (from overs label, e.g. "18.3" → 3)
-            float(self.overs_completed_label.split('.')[1]) if '.' in self.overs_completed_label else 0.0,
+            float(self.overs_completed_label.split(".")[1]) if "." in self.overs_completed_label else 0.0,
         ]
 
 
@@ -184,11 +184,11 @@ class CricketFeatureBuilder:
         self,
         match: Match,
         match_state: Any,
-        innings_breakdown: Optional[List[Any]] = None,
-        batting_rating: Optional[Any] = None,
-        bowling_rating: Optional[Any] = None,
-        recent_events: Optional[List[Any]] = None,
-        match_start_time: Optional[datetime] = None,
+        innings_breakdown: list[Any] | None = None,
+        batting_rating: Any | None = None,
+        bowling_rating: Any | None = None,
+        recent_events: list[Any] | None = None,
+        match_start_time: datetime | None = None,
     ) -> CricketMatchFeatures:
         """Build complete feature vector for a match.
 
@@ -206,13 +206,13 @@ class CricketFeatureBuilder:
         """
         features = CricketMatchFeatures(
             match_id=match.id,
-            batting_team_id=match.batting_team_id if hasattr(match, 'batting_team_id') else match.home_team_id,
-            bowling_team_id=match.away_team_id if hasattr(match, 'away_team_id') else match.home_team_id,
+            batting_team_id=match.batting_team_id if hasattr(match, "batting_team_id") else match.home_team_id,
+            bowling_team_id=match.away_team_id if hasattr(match, "away_team_id") else match.home_team_id,
         )
 
         # Innings and format
-        features.innings_number = getattr(match_state, 'innings_number', 1) if match_state else 1
-        features.format_type = getattr(match_state, 'current_format', 'T20') if match_state else 'T20'
+        features.innings_number = getattr(match_state, "innings_number", 1) if match_state else 1
+        features.format_type = getattr(match_state, "current_format", "T20") if match_state else "T20"
 
         # Team ratings
         if batting_rating:
@@ -274,7 +274,7 @@ class CricketFeatureBuilder:
     def _calculate_momentum(
         self,
         features: CricketMatchFeatures,
-        innings_breakdown: Optional[List[Any]]
+        innings_breakdown: list[Any] | None
     ) -> None:
         """Calculate momentum indicators from recent innings data."""
         if not innings_breakdown:
@@ -290,7 +290,7 @@ class CricketFeatureBuilder:
 
         for entry in recent:
             # Batting momentum from runs and wickets
-            if hasattr(entry, 'runs_scored'):
+            if hasattr(entry, "runs_scored"):
                 # Simple momentum: recent run rate vs overall
                 pass
 

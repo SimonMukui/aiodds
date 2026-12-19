@@ -19,10 +19,7 @@ preservation of technical details.
 
 from __future__ import annotations
 
-from typing import Any, Dict, List, Optional
-
 import re
-
 
 # Single source of truth for execution status values (72a6 Section 3)
 EXECUTION_STATUSES = {"PLANNED", "IN_PROGRESS", "IMPLEMENTED", "TESTED", "VERIFIED", "COMPLETED", "BLOCKED"}
@@ -53,7 +50,7 @@ def validate_report(markdown_text: str, report_type: str = "general") -> dict:
     # 1. Internal reasoning tags and wrappers
     # ------------------------------------------------------------------
     # <analysis> tags
-    analysis_matches = re.findall(r'<analysis[> ](.*?)</analysis>', markdown_text, re.DOTALL | re.IGNORECASE)
+    analysis_matches = re.findall(r"<analysis[> ](.*?)</analysis>", markdown_text, re.DOTALL | re.IGNORECASE)
     for i, match in enumerate(analysis_matches):
         violations.append({
             "id": f"violation_analysis_{i}",
@@ -69,7 +66,7 @@ def validate_report(markdown_text: str, report_type: str = "general") -> dict:
         })
 
     # <summary> tags
-    summary_matches = re.findall(r'<summary[> ](.*?)</summary>', markdown_text, re.DOTALL | re.IGNORECASE)
+    summary_matches = re.findall(r"<summary[> ](.*?)</summary>", markdown_text, re.DOTALL | re.IGNORECASE)
     for i, match in enumerate(summary_matches):
         violations.append({
             "id": f"violation_summary_{i}",
@@ -85,7 +82,7 @@ def validate_report(markdown_text: str, report_type: str = "general") -> dict:
         })
 
     # Chain-of-thought patterns
-    cot_matches = re.findall(r'(?:thought|chain.of.thought|reasoning)[=:]\s*(.*?)(?:\n|$)', markdown_text, re.DOTALL | re.IGNORECASE)
+    cot_matches = re.findall(r"(?:thought|chain.of.thought|reasoning)[=:]\s*(.*?)(?:\n|$)", markdown_text, re.DOTALL | re.IGNORECASE)
     for i, match in enumerate(cot_matches):
         trimmed = match.strip()
         if trimmed:
@@ -94,7 +91,7 @@ def validate_report(markdown_text: str, report_type: str = "general") -> dict:
                 "type": "chain_of_thought",
                 "severity": "medium",
                 "message": f"Chain-of-thought pattern detected (violation #{i+1})",
-                "location": f"where 'thought/chain.of.thought/reasoning' pattern appears",
+                "location": "where 'thought/chain.of.thought/reasoning' pattern appears",
                 "suggestion": "Replace with direct findings presentation without reasoning prefixes",
                 "technical_details": {
                     "pattern_prefix": "thought/chain.of.thought/reasoning:",
@@ -106,10 +103,10 @@ def validate_report(markdown_text: str, report_type: str = "general") -> dict:
     # 2. Empty headings and empty numbered/bullet lists
     # ------------------------------------------------------------------
     # Empty headings: heading followed only by blank lines or end of text
-    empty_heading_pattern = r'## [^\n#]+\n(?:\s*\n)*(?=\n?#|$)'
+    empty_heading_pattern = r"## [^\n#]+\n(?:\s*\n)*(?=\n?#|$)"
     empty_heading_matches = list(re.finditer(empty_heading_pattern, markdown_text, re.MULTILINE))
     for i, match in enumerate(empty_heading_matches):
-        heading_text = match.group(0).split('\n')[0]
+        heading_text = match.group(0).split("\n")[0]
         violations.append({
             "id": f"violation_empty_heading_{i}",
             "type": "empty_heading",
@@ -120,12 +117,12 @@ def validate_report(markdown_text: str, report_type: str = "general") -> dict:
             "technical_details": {
                 "heading_level": 2,
                 "heading_text": heading_text,
-                "lines_after": len(match.group(0).split('\n')) - 1,
+                "lines_after": len(match.group(0).split("\n")) - 1,
             },
         })
 
     # Empty numbered list items: "N. " at end of line with nothing after
-    empty_numbered_pattern = r'^\d+\.\s*$(?=\n|\Z)'
+    empty_numbered_pattern = r"^\d+\.\s*$(?=\n|\Z)"
     empty_numbered_matches = list(re.finditer(empty_numbered_pattern, markdown_text, re.MULTILINE))
     for i, match in enumerate(empty_numbered_matches):
         line_content = match.group(0)
@@ -137,15 +134,15 @@ def validate_report(markdown_text: str, report_type: str = "general") -> dict:
             "location": f"at line: '{line_content}'",
             "suggestion": "Provide list item content or suppress the numbered list",
             "technical_details": {
-                "list_item_number": int(line_content.rstrip('.').strip().split()[0]),
+                "list_item_number": int(line_content.rstrip(".").strip().split()[0]),
             },
         })
 
     # Empty bullet list items: "- " or "* " or "+ " at end of line with nothing after
     empty_bullet_patterns = [
-        r'^- \s*$(?=\n|\Z)',   # dash
-        r'^\* \s*$(?=\n|\Z)',   # asterisk
-        r'^\+ \s*$(?=\n|\Z)',   # plus
+        r"^- \s*$(?=\n|\Z)",   # dash
+        r"^\* \s*$(?=\n|\Z)",   # asterisk
+        r"^\+ \s*$(?=\n|\Z)",   # plus
     ]
     for bp in empty_bullet_patterns:
         empty_bullet_matches = list(re.finditer(bp, markdown_text, re.MULTILINE))
@@ -167,11 +164,11 @@ def validate_report(markdown_text: str, report_type: str = "general") -> dict:
     # 3. Excessive consecutive blank lines
     # ------------------------------------------------------------------
     # Count max consecutive blank lines
-    lines = markdown_text.split('\n')
+    lines = markdown_text.split("\n")
     max_blank = 0
     current_blank = 0
     for line in lines:
-        if line.strip() == '':
+        if line.strip() == "":
             current_blank += 1
             max_blank = max(max_blank, current_blank)
         else:
@@ -197,7 +194,7 @@ def validate_report(markdown_text: str, report_type: str = "general") -> dict:
     # Check for repeated execution status blocks
     for status in EXECUTION_STATUSES:
         # Match "**Status:** Value" patterns
-        pattern = rf'\*\*Status:\*\*\s*{status}'
+        pattern = rf"\*\*Status:\*\*\s*{status}"
         matches = list(re.finditer(pattern, markdown_text, re.IGNORECASE))
         if len(matches) > 1:
             violations.append({
@@ -218,7 +215,7 @@ def validate_report(markdown_text: str, report_type: str = "general") -> dict:
     # 5. Missing mandatory metadata
     # ------------------------------------------------------------------
     # verification_status
-    if not re.search(r'verification_status', markdown_text, re.IGNORECASE):
+    if not re.search(r"verification_status", markdown_text, re.IGNORECASE):
         violations.append({
             "id": "violation_missing_verification_status",
             "type": "missing_mandatory_metadata",
@@ -234,12 +231,12 @@ def validate_report(markdown_text: str, report_type: str = "general") -> dict:
 
     # mock_data_disclaimer
     disclaimer_present = bool(re.search(
-        r'15 records \(5 per sport\) are mock-provider generated',
+        r"15 records \(5 per sport\) are mock-provider generated",
         markdown_text, re.IGNORECASE
     ))
     # Only flag if the report contains baseline/calibration data
     has_baseline_or_calibration = bool(re.search(
-        r'\b(baseline|calibration|evaluation|metrics)\b', markdown_text, re.IGNORECASE
+        r"\b(baseline|calibration|evaluation|metrics)\b", markdown_text, re.IGNORECASE
     ))
     if has_baseline_or_calibration and not disclaimer_present:
         violations.append({
@@ -248,7 +245,7 @@ def validate_report(markdown_text: str, report_type: str = "general") -> dict:
             "severity": "high",
             "message": "Missing mandatory mock-data disclaimer where baseline/calibration data is present",
             "location": "report body",
-            "suggestion": f'Add disclaimer: "15 records (5 per sport) are mock-provider generated, not production-ready. These records support software verification only and do not establish predictive accuracy."',
+            "suggestion": 'Add disclaimer: "15 records (5 per sport) are mock-provider generated, not production-ready. These records support software verification only and do not establish predictive accuracy."',
             "technical_details": {
                 "disclaimer_required": True,
                 "report_type_has_data": has_baseline_or_calibration,
@@ -256,7 +253,7 @@ def validate_report(markdown_text: str, report_type: str = "general") -> dict:
         })
 
     # sport_separation / sport isolation
-    if not re.search(r'sport.?isolat', markdown_text, re.IGNORECASE):
+    if not re.search(r"sport.?isolat", markdown_text, re.IGNORECASE):
         # Check if this is a multi-sport report
         sports_mentioned = set()
         for sport in ["basketball", "cricket", "volleyball"]:
@@ -281,7 +278,7 @@ def validate_report(markdown_text: str, report_type: str = "general") -> dict:
     # 6. Invalid status values
     # ------------------------------------------------------------------
     # Find all status claims and verify they are valid
-    status_claims = re.findall(r'\*\*Status:\*\*\s*(\w+)', markdown_text)
+    status_claims = re.findall(r"\*\*Status:\*\*\s*(\w+)", markdown_text)
     for claim in status_claims:
         if claim not in EXECUTION_STATUSES:
             violations.append({
@@ -301,7 +298,7 @@ def validate_report(markdown_text: str, report_type: str = "general") -> dict:
     # 7. Missing verification markers
     # ------------------------------------------------------------------
     # Check that metric results have verification_status or appropriate markers
-    metric_pattern = r'\b(accuracy|precision|recall|f1|roc_auc|log_loss|brier_score)\b'
+    metric_pattern = r"\b(accuracy|precision|recall|f1|roc_auc|log_loss|brier_score)\b"
     metric_names_found = re.findall(metric_pattern, markdown_text, re.IGNORECASE)
 
     # Check if metrics exist without corresponding verification markers
@@ -309,10 +306,10 @@ def validate_report(markdown_text: str, report_type: str = "general") -> dict:
         # Check if any metric value is claimed without undefined/reason
         for metric_name in set(metric_names_found):
             # Look for metric value patterns
-            value_pattern = rf'{metric_name}[^\n]*?(\d+\.?\d*|N/A|undefined)'
+            value_pattern = rf"{metric_name}[^\n]*?(\d+\.?\d*|N/A|undefined)"
             if not re.search(value_pattern, markdown_text, re.IGNORECASE):
                 # Metric name mentioned but no clear value — check if it has a reason/undefined marker
-                has_reason = bool(re.search(rf'{metric_name}[^\n]*?(?:reason|undefined|N/A)', markdown_text, re.IGNORECASE))
+                has_reason = bool(re.search(rf"{metric_name}[^\n]*?(?:reason|undefined|N/A)", markdown_text, re.IGNORECASE))
                 if not has_reason:
                     violations.append({
                         "id": f"violation_missing_verification_marker_{metric_name.lower()}",
@@ -320,7 +317,7 @@ def validate_report(markdown_text: str, report_type: str = "general") -> dict:
                         "severity": "medium",
                         "message": f"Metric '{metric_name}' mentioned without verification marker (undefined reason or value)",
                         "location": f"where '{metric_name}' is referenced",
-                        "suggestion": f"Add metric value with reason/undefined marker, or mark as undefined with explanation",
+                        "suggestion": "Add metric value with reason/undefined marker, or mark as undefined with explanation",
                         "technical_details": {
                             "metric_name": metric_name,
                         },
@@ -342,7 +339,7 @@ def validate_report(markdown_text: str, report_type: str = "general") -> dict:
                 "severity": "medium",
                 "message": "Report contains results but missing mandatory mock-data disclaimer",
                 "location": "report body",
-                "suggestion": f'Add disclaimer: "15 records (5 per sport) are mock-provider generated, not production-ready. These records support software verification only and do not establish predictive accuracy."',
+                "suggestion": 'Add disclaimer: "15 records (5 per sport) are mock-provider generated, not production-ready. These records support software verification only and do not establish predictive accuracy."',
                 "technical_details": {
                     "report_type": report_type,
                     "disclaimer_required": True,
@@ -352,8 +349,8 @@ def validate_report(markdown_text: str, report_type: str = "general") -> dict:
     # ------------------------------------------------------------------
     # 9. Contradictory completion and blocker statuses
     # ------------------------------------------------------------------
-    has_completed = bool(re.search(r'COMPLETED', markdown_text, re.IGNORECASE))
-    has_blocked = bool(re.search(r'BLOCKED', markdown_text, re.IGNORECASE))
+    has_completed = bool(re.search(r"COMPLETED", markdown_text, re.IGNORECASE))
+    has_blocked = bool(re.search(r"BLOCKED", markdown_text, re.IGNORECASE))
 
     if has_completed and has_blocked:
         violations.append({
@@ -375,13 +372,13 @@ def validate_report(markdown_text: str, report_type: str = "general") -> dict:
     # ------------------------------------------------------------------
     # Look for success/positive outcome claims
     success_claims = re.findall(
-        r'(?:test|result|evaluation)\s+(?:passed|succeeded|verified|confirmed)',
+        r"(?:test|result|evaluation)\s+(?:passed|succeeded|verified|confirmed)",
         markdown_text, re.IGNORECASE
     )
 
     # Check if there are evidence references in the document
     has_evidence_ref = bool(re.search(
-        r'(?:evidence|reference|commit|artifact|test_id|uri)', markdown_text, re.IGNORECASE
+        r"(?:evidence|reference|commit|artifact|test_id|uri)", markdown_text, re.IGNORECASE
     ))
 
     for claim in success_claims:
@@ -391,7 +388,7 @@ def validate_report(markdown_text: str, report_type: str = "general") -> dict:
                 "type": "claims_without_evidence_ref",
                 "severity": "medium",
                 "message": f"Claim of successful test/result without evidence reference: '{claim}'",
-                "location": f"where test/result success is claimed",
+                "location": "where test/result success is claimed",
                 "suggestion": "Add evidence reference (commit hash, test ID, artifact URI, test file path) for all claimed results",
                 "technical_details": {
                     "claim": claim,
@@ -454,7 +451,7 @@ def validate_blocker_risk_report(blocker_risks_text: str) -> dict:
         })
 
     # Check for blocker risks without severity
-    severity_pattern = r'\*\*Severity:\*\*\s*(\w+)'
+    severity_pattern = r"\*\*Severity:\*\*\s*(\w+)"
     severity_matches = re.findall(severity_pattern, blocker_risks_text, re.IGNORECASE)
     valid_severities = {"low", "medium", "high", "critical"}
 
@@ -470,7 +467,7 @@ def validate_blocker_risk_report(blocker_risks_text: str) -> dict:
             })
 
     # Check for blocker risks without status
-    status_pattern = r'\*\*Status:\*\*\s*(\w+)'
+    status_pattern = r"\*\*Status:\*\*\s*(\w+)"
     status_matches = re.findall(status_pattern, blocker_risks_text, re.IGNORECASE)
     valid_statuses = EXECUTION_STATUSES
 
@@ -486,7 +483,7 @@ def validate_blocker_risk_report(blocker_risks_text: str) -> dict:
             })
 
     # Check for duplicate blocker issues
-    issue_pattern = r'\*\*Issue:\*\*\s*(.*?)(?=\n|$)'
+    issue_pattern = r"\*\*Issue:\*\*\s*(.*?)(?=\n|$)"
     issue_matches = re.findall(issue_pattern, blocker_risks_text, re.DOTALL | re.IGNORECASE)
     issue_texts = [m.strip() for m in issue_matches]
 
@@ -498,7 +495,7 @@ def validate_blocker_risk_report(blocker_risks_text: str) -> dict:
                 "id": "violation_duplicate_blocker_issues",
                 "type": "duplicate_content",
                 "severity": "medium",
-                "message": f"Duplicate blocker issue detected",
+                "message": "Duplicate blocker issue detected",
                 "location": "where blocker issue is repeated",
                 "suggestion": "Consolidate duplicate blocker issues into single entry",
             })
@@ -531,8 +528,8 @@ def generate_validation_summary(validations: list) -> str:
     overall_compliance = all(v["overall_compliance"] for v in validations)
 
     summary_lines = [
-        f"Report Validation Summary",
-        f"========================",
+        "Report Validation Summary",
+        "========================",
         f"Total validations: {len(validations)}",
         f"Overall compliance: {'PASS' if overall_compliance else 'FAIL'}",
         f"Total violations: {total_violations}",
@@ -541,7 +538,7 @@ def generate_validation_summary(validations: list) -> str:
 
     for validation in validations:
         v = validation
-        summary_lines.append(f"---")
+        summary_lines.append("---")
         summary_lines.append(f"Type: {v.get('type', 'general')}")
         summary_lines.append(f"Compliance: {'PASS' if v['overall_compliance'] else 'FAIL'}")
         summary_lines.append(f"Violations: {len(v['violations'])}")
@@ -550,13 +547,13 @@ def generate_validation_summary(validations: list) -> str:
         summary_lines.append(f"  - Low: {v['severity_breakdown']['low']}")
 
         if v["violations"]:
-            summary_lines.append(f"Violations detail:")
+            summary_lines.append("Violations detail:")
             for violation in v["violations"][:5]:  # Show first 5
                 summary_lines.append(f"  • [{violation['severity'].upper()}] {violation['message']}")
             if len(v["violations"]) > 5:
                 summary_lines.append(f"  ... and {len(v['violations']) - 5} more")
 
-    summary_lines.append(f"")
+    summary_lines.append("")
     summary_lines.append(f"Overall: {'All reports compliant' if overall_compliance else 'Some reports have violations requiring fixes'}")
 
     return "\n".join(summary_lines)

@@ -1,7 +1,7 @@
 """Application configuration using Pydantic Settings."""
 
 from functools import lru_cache
-from typing import Optional
+
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -45,33 +45,33 @@ class Settings(BaseSettings):
     nba_stats_base_url: str = "https://stats.nba.com/stats"
 
     # Data Providers - Live
-    sportmonks_api_key: Optional[str] = None
+    sportmonks_api_key: str | None = None
     sportmonks_base_url: str = "https://api.sportmonks.com/v3"
-    thesports_api_key: Optional[str] = None
+    thesports_api_key: str | None = None
     thesports_base_url: str = "https://api.thesports.com/v1"
 
     # Data Providers - Odds
-    the_odds_api_key: Optional[str] = None
+    the_odds_api_key: str | None = None
     the_odds_api_base_url: str = "https://api.the-odds-api.com/v4"
-    oddsjam_api_key: Optional[str] = None
+    oddsjam_api_key: str | None = None
     oddsjam_base_url: str = "https://api.oddsjam.com"
-    pinnacle_api_key: Optional[str] = None
+    pinnacle_api_key: str | None = None
     pinnacle_base_url: str = "https://api.pinnacle.com"
-    betfair_app_key: Optional[str] = None
-    betfair_username: Optional[str] = None
-    betfair_password: Optional[str] = None
+    betfair_app_key: str | None = None
+    betfair_username: str | None = None
+    betfair_password: str | None = None
     betfair_base_url: str = "https://api.betfair.com/exchange/betting"
 
     # Notifications
     smtp_host: str = "smtp.gmail.com"
     smtp_port: int = 587
-    smtp_username: Optional[str] = None
-    smtp_password: Optional[str] = None
+    smtp_username: str | None = None
+    smtp_password: str | None = None
     smtp_from: str = "noreply@aiodds.local"
-    telegram_bot_token: Optional[str] = None
-    telegram_chat_id: Optional[str] = None
-    vapid_public_key: Optional[str] = None
-    vapid_private_key: Optional[str] = None
+    telegram_bot_token: str | None = None
+    telegram_chat_id: str | None = None
+    vapid_public_key: str | None = None
+    vapid_private_key: str | None = None
     vapid_subject: str = "mailto:admin@aiodds.local"
 
     # Model Configuration

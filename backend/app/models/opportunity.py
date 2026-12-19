@@ -1,10 +1,11 @@
 """Opportunity model for value betting detection."""
-from sqlalchemy import String, Integer, Float, ForeignKey, DateTime, Enum, Index, Text
-from sqlalchemy.dialects.postgresql import UUID, JSONB
-from sqlalchemy.orm import Mapped, mapped_column, relationship
-from datetime import datetime
+from datetime import UTC, datetime
 from enum import Enum as PyEnum
 from uuid import uuid4
+
+from sqlalchemy import DateTime, Float, ForeignKey, Index, Integer, String
+from sqlalchemy.dialects.postgresql import JSONB, UUID
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.database import Base
 
@@ -69,7 +70,7 @@ class Opportunity(Base):
 
     # Timing
     status: Mapped[str] = mapped_column(String(20), default=OpportunityStatus.DETECTED.value, nullable=False)
-    detected_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, nullable=False)
+    detected_at: Mapped[datetime] = mapped_column(DateTime, default=lambda: datetime.now(UTC), nullable=False)
     activated_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     expired_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
 
@@ -82,8 +83,8 @@ class Opportunity(Base):
     version: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
 
     # Audit
-    created_at: Mapped[datetime] = mapped_column(default=datetime.utcnow, nullable=False)
-    updated_at: Mapped[datetime] = mapped_column(default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(default=lambda: datetime.now(UTC), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(default=lambda: datetime.now(UTC), onupdate=lambda: datetime.now(UTC), nullable=False)
 
     match: Mapped["Match"] = relationship("Match", back_populates="opportunities")
     odds: Mapped["Odds"] = relationship("Odds", back_populates="opportunities")
@@ -133,28 +134,27 @@ class Opportunity(Base):
                 f"{self.market_type}:{self.selection} = {self.bookmaker_odds:.2f} "
                 f"(model: {self.model_implied_odds:.2f}, edge: {self.edge_percent:.1f}%)"
             )
-        elif self.alert_type == AlertType.SHARP_MOVEMENT.value:
+        if self.alert_type == AlertType.SHARP_MOVEMENT.value:
             return (
                 f"Sharp movement: {self.bookmaker} {self.market_type}:{self.selection} "
                 f"moved to {self.bookmaker_odds:.2f}"
             )
-        elif self.alert_type == AlertType.SET_SHOCK.value:
+        if self.alert_type == AlertType.SET_SHOCK.value:
             return (
                 f"Set shock detected in match {self.match_id}: "
                 f"{self.bookmaker_odds:.2f} for {self.selection}"
             )
-        elif self.alert_type == AlertType.GAME_SHOCK.value:
+        if self.alert_type == AlertType.GAME_SHOCK.value:
             return (
                 f"Game shock detected: {self.bookmaker} {self.market_type}:{self.selection} "
                 f"at {self.bookmaker_odds:.2f}"
             )
-        elif self.alert_type == AlertType.WICKET_SHOCK.value:
+        if self.alert_type == AlertType.WICKET_SHOCK.value:
             return (
                 f"Wicket shock in cricket: {self.bookmaker} {self.selection} "
                 f"at {self.bookmaker_odds:.2f}"
             )
-        else:
-            return f"Opportunity: {self.bookmaker} {self.market_type}:{self.selection} at {self.bookmaker_odds:.2f}"
+        return f"Opportunity: {self.bookmaker} {self.market_type}:{self.selection} at {self.bookmaker_odds:.2f}"
 
     def to_dict(self) -> dict:
         """Serialize to dictionary."""

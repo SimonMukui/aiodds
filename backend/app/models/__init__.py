@@ -1,22 +1,28 @@
 """Models package."""
 
-from app.models.sport import Sport
+from app.models.alert import Alert, AlertLevel, AlertStatus
+from app.models.backtest import (
+    BacktestMatch,
+    BacktestModel,
+    BacktestRun,
+    BacktestStatus,
+    ModelPerformance,
+)
 from app.models.competition import Competition
-from app.models.venue import Venue
-from app.models.team import Team
-from app.models.player import Player
 from app.models.match import Match, MatchParticipant
+from app.models.odds import Odds, OddsHistory
+from app.models.opportunity import AlertType, Opportunity, OpportunityStatus
+from app.models.player import Player
+from app.models.sport import Sport
+from app.models.team import Team
+from app.models.user import User, UserRole
+from app.models.venue import Venue
 from app.models.volleyball import (
+    VolleyballMatchEvent,
     VolleyballMatchState,
     VolleyballSetStats,
-    VolleyballMatchEvent,
     VolleyballTeamRating,
 )
-from app.models.odds import Odds, OddsHistory
-from app.models.opportunity import Opportunity, OpportunityStatus, AlertType
-from app.models.alert import Alert, AlertLevel, AlertStatus
-from app.models.backtest import BacktestRun, BacktestStatus, BacktestModel, ModelPerformance, BacktestMatch
-from app.models.user import User, UserRole
 
 __all__ = [
     "Sport",

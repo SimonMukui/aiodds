@@ -1,39 +1,43 @@
 """Opportunities API endpoints."""
 
-from fastapi import APIRouter, Depends, Query, HTTPException
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, func, and_, or_
-from typing import Optional
 from uuid import UUID
 
+from fastapi import APIRouter, Depends, HTTPException, Query
+from sqlalchemy import and_, func, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from app.core.database import get_db
-from app.models.opportunity import Opportunity
 from app.models.match import Match
-from app.schemas.opportunity import OpportunityResponse, OpportunityListResponse, OpportunityDetailResponse
+from app.models.opportunity import Opportunity
+from app.models.sport import Sport
+from app.schemas.opportunity import (
+    OpportunityDetailResponse,
+    OpportunityListResponse,
+    OpportunityResponse,
+)
 
-
-router = APIRouter(prefix="/opportunities", tags=["Opportunities"])
+router = APIRouter(prefix="", tags=["Opportunities"])
 
 
 @router.get("", response_model=OpportunityListResponse)
 async def list_opportunities(
-    status: Optional[str] = Query(None, description="Filter by opportunity status"),
-    sport: Optional[str] = Query(None, description="Filter by sport"),
-    classification: Optional[str] = Query(None, description="Filter by classification"),
+    status: str | None = Query(None, description="Filter by opportunity status"),
+    sport: str | None = Query(None, description="Filter by sport"),
+    alert_type: str | None = Query(None, description="Filter by alert type"),
     page: int = Query(1, ge=1, description="Page number"),
     limit: int = Query(20, ge=1, le=100, description="Items per page"),
     db: AsyncSession = Depends(get_db),
 ):
     """List opportunities with filtering and pagination."""
-    query = select(Opportunity).join(Match)
+    query = select(Opportunity).join(Match).join(Match.sport)
 
     conditions = []
     if status:
         conditions.append(Opportunity.status == status)
     if sport:
-        conditions.append(Match.sport == sport)
-    if classification:
-        conditions.append(Opportunity.classification == classification)
+        conditions.append(Sport.code == sport)
+    if alert_type:
+        conditions.append(Opportunity.alert_type == alert_type)
 
     if conditions:
         query = query.where(and_(*conditions))

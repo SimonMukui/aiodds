@@ -3,19 +3,18 @@
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Any, Optional
-from uuid import UUID
-from enum import Enum
+from enum import StrEnum
+from typing import Any
 
 
-class ProviderType(str, Enum):
+class ProviderType(StrEnum):
     """Types of data providers."""
     HISTORICAL = "historical"
     LIVE = "live"
     ODDS = "odds"
 
 
-class ProviderStatus(str, Enum):
+class ProviderStatus(StrEnum):
     """Provider health status."""
     HEALTHY = "healthy"
     DEGRADED = "degraded"
@@ -31,8 +30,8 @@ class ProviderHealth:
     provider_type: ProviderType
     status: ProviderStatus
     last_check: datetime
-    latency_ms: Optional[float] = None
-    error_message: Optional[str] = None
+    latency_ms: float | None = None
+    error_message: str | None = None
     metadata: dict = None
 
     def __post_init__(self):
@@ -107,9 +106,9 @@ class HistoricalProvider(BaseProvider):
     async def fetch_matches(
         self,
         sport: str,
-        competition: Optional[str] = None,
-        start_date: Optional[datetime] = None,
-        end_date: Optional[datetime] = None,
+        competition: str | None = None,
+        start_date: datetime | None = None,
+        end_date: datetime | None = None,
         **kwargs
     ) -> IngestionResult:
         """Fetch historical matches."""
@@ -119,7 +118,7 @@ class HistoricalProvider(BaseProvider):
     async def fetch_teams(
         self,
         sport: str,
-        competition: Optional[str] = None,
+        competition: str | None = None,
         **kwargs
     ) -> IngestionResult:
         """Fetch teams."""
@@ -129,7 +128,7 @@ class HistoricalProvider(BaseProvider):
     async def fetch_players(
         self,
         sport: str,
-        team: Optional[str] = None,
+        team: str | None = None,
         **kwargs
     ) -> IngestionResult:
         """Fetch players."""
@@ -163,12 +162,12 @@ class LiveProvider(BaseProvider):
         pass
 
     @abstractmethod
-    async def get_live_matches(self, sport: Optional[str] = None) -> list[dict]:
+    async def get_live_matches(self, sport: str | None = None) -> list[dict]:
         """Get currently live matches."""
         pass
 
     @abstractmethod
-    async def get_match_state(self, match_id: str) -> Optional[dict]:
+    async def get_match_state(self, match_id: str) -> dict | None:
         """Get current match state."""
         pass
 
@@ -182,10 +181,10 @@ class OddsProvider(BaseProvider):
     @abstractmethod
     async def fetch_odds(
         self,
-        sport: Optional[str] = None,
-        competition: Optional[str] = None,
-        match_ids: Optional[list[str]] = None,
-        markets: Optional[list[str]] = None,
+        sport: str | None = None,
+        competition: str | None = None,
+        match_ids: list[str] | None = None,
+        markets: list[str] | None = None,
         **kwargs
     ) -> IngestionResult:
         """Fetch current odds."""
@@ -195,7 +194,7 @@ class OddsProvider(BaseProvider):
     async def fetch_historical_odds(
         self,
         match_id: str,
-        markets: Optional[list[str]] = None,
+        markets: list[str] | None = None,
         **kwargs
     ) -> IngestionResult:
         """Fetch historical odds for a match."""
@@ -237,7 +236,7 @@ class ProviderRegistry:
             return True
         return False
 
-    def get(self, name: str) -> Optional[BaseProvider]:
+    def get(self, name: str) -> BaseProvider | None:
         """Get provider by name."""
         return self._providers.get(name)
 

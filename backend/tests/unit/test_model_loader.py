@@ -1,15 +1,11 @@
 """Unit tests for model loader functionality."""
 
 import pickle
-import sys
-from datetime import datetime
 from pathlib import Path
-from uuid import uuid4
 
 import pytest
-import numpy as np
 
-from app.core.model_loader import MockModel, BaselineModelLoader, BaselineModel, Sport
+from app.core.model_loader import BaselineModel, BaselineModelLoader, MockModel, Sport
 
 
 class TestModelLoader:
@@ -133,7 +129,7 @@ class TestModelPrediction:
         assert model is not None
 
         # Create feature dict with all features
-        features = {name: 0.5 for name in model.feature_names}
+        features = dict.fromkeys(model.feature_names, 0.5)
         result = model.predict_proba(features)
         assert "home_win_prob" in result
         assert "away_win_prob" in result
@@ -161,4 +157,3 @@ class TestModelPickleDeserialization:
                 assert model.coef_ is not None
                 assert model.intercept_ is not None
 
-                print(f"✓ {sport} model loaded successfully: {model.feature_count} features")

@@ -1,19 +1,18 @@
 """Odds data ingestion pipeline."""
-from dataclasses import dataclass
-from datetime import datetime, timedelta
-from typing import List, Dict, Optional, Set
-from uuid import UUID
 import asyncio
 import logging
+from dataclasses import dataclass
+from datetime import datetime, timedelta
+from uuid import UUID
 
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, and_, or_
 
-from app.core.database import get_db_session
-from app.core.providers import provider_manager, OddsProvider
-from app.core.sport_registry import SportCode, MarketType, get_registry
-from app.models import Match, Odds, Opportunity
 from app.api.websocket import publish_odds_update
+from app.core.database import get_db_session
+from app.core.providers import OddsProvider, provider_manager
+from app.core.sport_registry import SportCode, get_registry
+from app.models import Match, Odds
 
 logger = logging.getLogger(__name__)
 
@@ -24,8 +23,8 @@ class OddsSnapshot:
     match_id: str
     match_external_id: str
     timestamp: datetime
-    odds: List[Dict]  # List of {bookmaker, market_type, selection, odds}
-    best_odds: Dict[str, Dict]  # market_type -> selection -> {odds, bookmaker}
+    odds: list[dict]  # List of {bookmaker, market_type, selection, odds}
+    best_odds: dict[str, dict]  # market_type -> selection -> {odds, bookmaker}
 
 
 class OddsIngestionPipeline:
@@ -36,14 +35,14 @@ class OddsIngestionPipeline:
         self.registry = get_registry()
         self.config = self.registry.get_config(sport)
         self._running = False
-        self._tasks: List[asyncio.Task] = []
-        self._seen_odds: Dict[str, Dict] = {}  # match_external_id -> {market_selection -> odds}
+        self._tasks: list[asyncio.Task] = []
+        self._seen_odds: dict[str, dict] = {}  # match_external_id -> {market_selection -> odds}
 
     async def run_once(
         self,
-        match_ids: List[str] = None,
+        match_ids: list[str] = None,
         days_ahead: int = 7,
-    ) -> Dict:
+    ) -> dict:
         """Run a single odds ingestion cycle."""
         start_time = datetime.utcnow()
         result = {
@@ -68,11 +67,11 @@ class OddsIngestionPipeline:
                     await self._process_match_odds(match, result)
                     result["matches_processed"] += 1
                 except Exception as e:
-                    logger.error(f"Error processing odds for match {match.external_id}: {e}")
+                    logger.exception(f"Error processing odds for match {match.external_id}: {e}")
                     result["errors"].append(f"Match {match.external_id}: {e}")
 
         except Exception as e:
-            logger.error(f"Odds ingestion failed: {e}")
+            logger.exception(f"Odds ingestion failed: {e}")
             result["errors"].append(str(e))
 
         result["duration_seconds"] = (datetime.utcnow() - start_time).total_seconds()
@@ -91,7 +90,7 @@ class OddsIngestionPipeline:
             try:
                 await self.run_once(days_ahead=days_ahead)
             except Exception as e:
-                logger.error(f"Continuous odds ingestion error: {e}")
+                logger.exception(f"Continuous odds ingestion error: {e}")
 
             await asyncio.sleep(interval_seconds)
 
@@ -100,7 +99,7 @@ class OddsIngestionPipeline:
         self._running = False
         logger.info(f"Stopped odds ingestion for {self.sport}")
 
-    async def _get_upcoming_matches(self, days_ahead: int) -> List[Match]:
+    async def _get_upcoming_matches(self, days_ahead: int) -> list[Match]:
         """Get upcoming matches from database."""
         async with get_db_session() as db:
             cutoff = datetime.utcnow() + timedelta(days=days_ahead)
@@ -113,7 +112,7 @@ class OddsIngestionPipeline:
             )
             return result.scalars().all()
 
-    async def _get_matches_by_external_ids(self, external_ids: List[str]) -> List[Match]:
+    async def _get_matches_by_external_ids(self, external_ids: list[str]) -> list[Match]:
         """Get matches by external IDs."""
         async with get_db_session() as db:
             sport_id = await self._get_sport_id(db)
@@ -132,7 +131,7 @@ class OddsIngestionPipeline:
         sport = result.scalar_one()
         return sport.id
 
-    async def _process_match_odds(self, match: Match, result: Dict) -> None:
+    async def _process_match_odds(self, match: Match, result: dict) -> None:
         """Process odds for a single match."""
         provider = provider_manager.get_best_provider(self.sport)
         if not provider or not isinstance(provider, OddsProvider):
@@ -162,32 +161,32 @@ class OddsIngestionPipeline:
             "odds": best_odds,
         })
 
-    def _find_best_odds(self, odds_data: List[Dict]) -> Dict:
+    def _find_best_odds(self, odds_data: list[dict]) -> dict:
         """Find best odds for each market/selection combination."""
         best = {}
 
         for odd in odds_data:
             key = f"{odd['market_type']}:{odd['selection']}"
-            if key not in best or odd['odds'] > best[key]['odds']:
+            if key not in best or odd["odds"] > best[key]["odds"]:
                 best[key] = {
-                    'odds': odd['odds'],
-                    'bookmaker': odd['bookmaker'],
-                    'market_type': odd['market_type'],
-                    'selection': odd['selection'],
+                    "odds": odd["odds"],
+                    "bookmaker": odd["bookmaker"],
+                    "market_type": odd["market_type"],
+                    "selection": odd["selection"],
                 }
 
         # Group by market
         by_market = {}
         for key, value in best.items():
-            market = value['market_type']
+            market = value["market_type"]
             if market not in by_market:
                 by_market[market] = {}
-            by_market[market][value['selection']] = value
+            by_market[market][value["selection"]] = value
 
         return by_market
 
     async def _store_odds(
-        self, match: Match, odds_data: List[Dict], result: Dict
+        self, match: Match, odds_data: list[dict], result: dict
     ) -> None:
         """Store odds in database."""
         async with get_db_session() as db:
@@ -198,10 +197,10 @@ class OddsIngestionPipeline:
                 existing = await db.execute(
                     select(Odds).where(
                         Odds.match_id == match.id,
-                        Odds.bookmaker == odd['bookmaker'],
-                        Odds.market_type == odd['market_type'],
-                        Odds.selection == odd['selection'],
-                        Odds.odds == odd['odds'],
+                        Odds.bookmaker == odd["bookmaker"],
+                        Odds.market_type == odd["market_type"],
+                        Odds.selection == odd["selection"],
+                        Odds.odds == odd["odds"],
                     )
                 )
 
@@ -210,12 +209,12 @@ class OddsIngestionPipeline:
 
                 odds_record = Odds(
                     match_id=match.id,
-                    bookmaker=odd['bookmaker'],
-                    market_type=odd['market_type'],
-                    selection=odd['selection'],
-                    odds=odd['odds'],
+                    bookmaker=odd["bookmaker"],
+                    market_type=odd["market_type"],
+                    selection=odd["selection"],
+                    odds=odd["odds"],
                     timestamp=datetime.fromisoformat(
-                        odd.get('timestamp', timestamp.isoformat()).replace('Z', '+00:00')
+                        odd.get("timestamp", timestamp.isoformat()).replace("Z", "+00:00")
                     ),
                 )
                 db.add(odds_record)
@@ -224,7 +223,7 @@ class OddsIngestionPipeline:
             await db.commit()
 
     async def _check_odds_movements(
-        self, match: Match, best_odds: Dict, result: Dict
+        self, match: Match, best_odds: dict, result: dict
     ) -> None:
         """Check for significant odds movements."""
         match_key = match.external_id
@@ -243,8 +242,8 @@ class OddsIngestionPipeline:
                 if selection not in previous[market]:
                     continue
 
-                prev_odds = previous[market][selection]['odds']
-                curr_odds = current['odds']
+                prev_odds = previous[market][selection]["odds"]
+                curr_odds = current["odds"]
 
                 # Calculate percentage change
                 change_pct = (curr_odds - prev_odds) / prev_odds
@@ -264,7 +263,7 @@ class OddsIngestionPipeline:
 
     async def get_odds_history(
         self, match_external_id: str, hours_back: int = 24
-    ) -> List[Dict]:
+    ) -> list[dict]:
         """Get odds history for a match."""
         async with get_db_session() as db:
             match_result = await db.execute(
@@ -296,7 +295,7 @@ class OddsIngestionPipeline:
 
 
 # Global pipeline instances
-_odds_pipelines: Dict[SportCode, OddsIngestionPipeline] = {}
+_odds_pipelines: dict[SportCode, OddsIngestionPipeline] = {}
 
 
 def get_odds_pipeline(sport: SportCode) -> OddsIngestionPipeline:
@@ -306,7 +305,7 @@ def get_odds_pipeline(sport: SportCode) -> OddsIngestionPipeline:
     return _odds_pipelines[sport]
 
 
-async def run_odds_ingestion_all_sports(days_ahead: int = 7) -> Dict:
+async def run_odds_ingestion_all_sports(days_ahead: int = 7) -> dict:
     """Run odds ingestion for all sports."""
     results = {}
     for sport in SportCode:

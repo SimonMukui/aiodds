@@ -11,30 +11,24 @@ tracking. All results marked SOFTWARE_VERIFICATION_ONLY with 15-record
 disclaimer.
 """
 
-import sys
-import os
-import json
-import hashlib
 import datetime
-from typing import Any, Dict, List, Optional, Tuple
+import json
+import os
+import sys
+from typing import Any
 
 # Add project root to path
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from orchestration.reporting.report_schema import (
-    BaseModel,
-    Field,
-    ExecutionStatus,
-    VerificationStatus,
-    ModelLifecycleStatus,
-    DataProvenance,
-    SportSeparation,
-    MetricResult,
-    BaselineEvaluation,
-    CalibrationComparison,
-    EvidenceReference,
-    MOCK_DATA_DISCLAIMER,
     EXPECTED_FEATURE_COUNTS,
+    MOCK_DATA_DISCLAIMER,
+    BaseModel,
+    EvidenceReference,
+    Field,
+    ModelLifecycleStatus,
+    SportSeparation,
+    VerificationStatus,
 )
 
 # ---------------------------------------------------------------------------
@@ -66,11 +60,11 @@ class ModelMetadata(BaseModel):
     prediction_task: str = Field(
         ..., description="Match winner, set winner, format-specific, etc."
     )
-    hyperparameters: Dict[str, Any] = Field(
+    hyperparameters: dict[str, Any] = Field(
         default_factory=dict,
         description="Training hyperparameters (epochs, lr, batch_size, etc.)",
     )
-    metrics_summary: Dict[str, float] = Field(
+    metrics_summary: dict[str, float] = Field(
         default_factory=dict,
         description="Summary metrics (accuracy, roc_auc, etc.)",
     )
@@ -79,18 +73,18 @@ class ModelMetadata(BaseModel):
         description="Must be SOFTWARE_VERIFICATION_ONLY for mock-provider data",
     )
     sport_separation: SportSeparation = Field(default_factory=SportSeparation)
-    evidence_references: List[EvidenceReference] = Field(
+    evidence_references: list[EvidenceReference] = Field(
         default_factory=list,
         description="Evidence references for completion claims",
     )
-    reproducibility_metadata: Dict[str, Any] = Field(
+    reproducibility_metadata: dict[str, Any] = Field(
         default_factory=dict,
         description="Seed, config, split strategy, and other reproducibility information",
     )
     created_at: str = Field(
         ..., description="ISO timestamp of model registration"
     )
-    artifact_path: Optional[str] = Field(
+    artifact_path: str | None = Field(
         default=None,
         description="Path to saved model artifact, if applicable",
     )
@@ -119,16 +113,16 @@ class ModelRegistry:
                 "model_registry.json",
             )
         self.registry_path = registry_path
-        self.registry: Dict[str, Dict[str, Any]] = {}
+        self.registry: dict[str, dict[str, Any]] = {}
         self._load()
 
     def _load(self) -> None:
         """Load existing registry from disk."""
         if os.path.exists(self.registry_path):
             try:
-                with open(self.registry_path, "r", encoding="utf-8") as f:
+                with open(self.registry_path, encoding="utf-8") as f:
                     self.registry = json.load(f)
-            except (json.JSONDecodeError, IOError):
+            except (OSError, json.JSONDecodeError):
                 self.registry = {}
 
     def _save(self) -> None:
@@ -146,12 +140,12 @@ class ModelRegistry:
         training_record_count: int,
         test_record_count: int,
         prediction_task: str,
-        hyperparameters: Dict[str, Any] = None,
-        metrics_summary: Dict[str, float] = None,
+        hyperparameters: dict[str, Any] = None,
+        metrics_summary: dict[str, float] = None,
         verification_status: str = None,
         sport_separation: SportSeparation = None,
-        evidence_references: List[EvidenceReference] = None,
-        reproducibility_metadata: Dict[str, Any] = None,
+        evidence_references: list[EvidenceReference] = None,
+        reproducibility_metadata: dict[str, Any] = None,
         artifact_path: str = None,
         lifecycle_status: ModelLifecycleStatus = None,
     ) -> ModelMetadata:
@@ -238,7 +232,7 @@ class ModelRegistry:
             sport_separation=sport_separation,
             evidence_references=evidence_references,
             reproducibility_metadata=reproducibility_metadata,
-            created_at=datetime.datetime.now(datetime.timezone.utc).isoformat(),
+            created_at=datetime.datetime.now(datetime.UTC).isoformat(),
             artifact_path=artifact_path,
             lifecycle_status=lifecycle_status or ModelLifecycleStatus.EXPERIMENTAL,
         )
@@ -253,7 +247,7 @@ class ModelRegistry:
 
     def get(
         self, model_id: str, sport: str, version: str = None
-    ) -> Optional[ModelMetadata]:
+    ) -> ModelMetadata | None:
         """Retrieve a model from the registry.
 
         Parameters
@@ -284,7 +278,7 @@ class ModelRegistry:
 
     def list_versions(
         self, model_id: str, sport: str
-    ) -> List[ModelMetadata]:
+    ) -> list[ModelMetadata]:
         """List all versions of a model for a given sport.
 
         Parameters
@@ -310,7 +304,7 @@ class ModelRegistry:
         versions.sort(key=lambda m: m.version)
         return versions
 
-    def latest_version(self, model_id: str, sport: str) -> Optional[ModelMetadata]:
+    def latest_version(self, model_id: str, sport: str) -> ModelMetadata | None:
         """Get the latest version of a model for a given sport.
 
         Parameters
@@ -360,7 +354,7 @@ class ModelRegistry:
         data = self.registry[registry_key]
         data.update(updates)
         data["updated_at"] = datetime.datetime.now(
-            datetime.timezone.utc
+            datetime.UTC
         ).isoformat()
         self._save()
         return True
@@ -399,10 +393,10 @@ class ModelRegistry:
         training_record_count: int,
         test_record_count: int,
         prediction_task: str,
-        hyperparameters: Dict[str, Any] = None,
-        metrics: Dict[str, float] = None,
-        test_labels: List[int] = None,
-        predicted_probs: List[float] = None,
+        hyperparameters: dict[str, Any] = None,
+        metrics: dict[str, float] = None,
+        test_labels: list[int] = None,
+        predicted_probs: list[float] = None,
         split_strategy: str = None,
         seed: int = 42,
         evidence_commit: str = None,
@@ -506,7 +500,7 @@ class ModelRegistry:
 
     def generate_model_report(
         self, model_metadata: ModelMetadata
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         """Generate a model report from registered model metadata.
 
         Parameters
@@ -621,7 +615,7 @@ class ModelRegistry:
 
 
 # Global registry instance
-_registry: Optional[ModelRegistry] = None
+_registry: ModelRegistry | None = None
 
 
 def get_registry() -> ModelRegistry:
@@ -638,7 +632,7 @@ def get_registry() -> ModelRegistry:
     return _registry
 
 
-def register_baseline_models() -> Dict[str, ModelMetadata]:
+def register_baseline_models() -> dict[str, ModelMetadata]:
     """Register all three sport baseline models in the registry.
 
     This is a convenience function that registers the baseline models
@@ -665,7 +659,6 @@ def register_baseline_models() -> Dict[str, ModelMetadata]:
         CRICKET_CONFIG,
         VOLLEYBALL_CONFIG,
     )
-    from orchestration.dataset_prep import verify_feature_counts
 
     registered = {}
 

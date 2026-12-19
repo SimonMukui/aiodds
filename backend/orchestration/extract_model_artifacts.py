@@ -11,29 +11,29 @@ Usage:
     python orchestration/extract_model_artifacts.py
 """
 
-import os
-import sys
-import json
 import hashlib
+import json
 import logging
+import os
 import subprocess
+import sys
+from datetime import UTC, datetime
 from pathlib import Path
-from typing import Dict, List, Optional, Any
-from datetime import datetime, timezone
+from typing import Any
 
 # Configure logging
 logging.basicConfig(
     level=logging.INFO,
-    format='%(asctime)s - %(levelname)s - %(message)s'
+    format="%(asctime)s - %(levelname)s - %(message)s"
 )
 logger = logging.getLogger(__name__)
 
 # Base paths - handle both script execution and exec() contexts
-if '__file__' in dir():
+if "__file__" in dir():
     PROJECT_ROOT = Path(__file__).parent.parent
 else:
     # When executed via exec(), use current working directory
-    PROJECT_ROOT = Path.cwd().parent if Path.cwd().name == 'orchestration' else Path.cwd() / '..'
+    PROJECT_ROOT = Path.cwd().parent if Path.cwd().name == "orchestration" else Path.cwd() / ".."
 PROJECT_ROOT = PROJECT_ROOT.resolve()
 SPORTS_DIR = PROJECT_ROOT / "app" / "sports"
 MODEL_ARCHIVES_DIR = PROJECT_ROOT / "orchestration"
@@ -60,7 +60,7 @@ def compute_sha256(file_path: Path) -> str:
     return sha256_hash.hexdigest()
 
 
-def find_model_artifacts(sports_dir: Path) -> Dict[str, List[Path]]:
+def find_model_artifacts(sports_dir: Path) -> dict[str, list[Path]]:
     """Scan for model artifacts in sports directories.
 
     Looks for models/*/*/v1.pkl convention under each sport directory.
@@ -75,7 +75,7 @@ def find_model_artifacts(sports_dir: Path) -> Dict[str, List[Path]]:
     Dict[str, List[Path]]
         Dictionary mapping sport name to list of model artifact paths.
     """
-    artifacts: Dict[str, List[Path]] = {}
+    artifacts: dict[str, list[Path]] = {}
 
     if not sports_dir.exists():
         logger.warning(f"Sports directory does not exist: {sports_dir}")
@@ -86,7 +86,7 @@ def find_model_artifacts(sports_dir: Path) -> Dict[str, List[Path]]:
             continue
 
         sport_name = sport_dir.name
-        sport_artifacts: List[Path] = []
+        sport_artifacts: list[Path] = []
 
         # Look for models/{sport}/*/*/v1.pkl structure
         models_dir = sport_dir / "models"
@@ -106,7 +106,7 @@ def find_model_artifacts(sports_dir: Path) -> Dict[str, List[Path]]:
     return artifacts
 
 
-def read_modelspec(model_dir: Path) -> Optional[Dict[str, Any]]:
+def read_modelspec(model_dir: Path) -> dict[str, Any] | None:
     """Read modelspec.json from a model directory.
 
     Parameters
@@ -125,14 +125,14 @@ def read_modelspec(model_dir: Path) -> Optional[Dict[str, Any]]:
         return None
 
     try:
-        with open(modelspec_path, "r", encoding="utf-8") as f:
+        with open(modelspec_path, encoding="utf-8") as f:
             return json.load(f)
     except json.JSONDecodeError as e:
         logger.error(f"Failed to parse modelspec.json: {modelspec_path}: {e}")
         return None
 
 
-def extract_model_id_from_path(artifact_path: Path) -> Optional[str]:
+def extract_model_id_from_path(artifact_path: Path) -> str | None:
     """Extract model_id from a model artifact path.
 
     Expected path format: .../sports/{sport}/models/{model_id}/v1.pkl
@@ -160,7 +160,7 @@ def extract_model_id_from_path(artifact_path: Path) -> Optional[str]:
     return None
 
 
-def load_registry() -> Dict[str, Any]:
+def load_registry() -> dict[str, Any]:
     """Load the existing model registry.
 
     Returns
@@ -173,14 +173,14 @@ def load_registry() -> Dict[str, Any]:
         return {}
 
     try:
-        with open(REGISTRY_PATH, "r", encoding="utf-8") as f:
+        with open(REGISTRY_PATH, encoding="utf-8") as f:
             return json.load(f)
     except json.JSONDecodeError as e:
         logger.error(f"Failed to parse registry file: {REGISTRY_PATH}: {e}")
         return {}
 
 
-def save_registry(registry: Dict[str, Any]) -> bool:
+def save_registry(registry: dict[str, Any]) -> bool:
     """Save the updated model registry.
 
     Parameters
@@ -199,19 +199,19 @@ def save_registry(registry: Dict[str, Any]) -> bool:
             json.dump(registry, f, indent=2)
         logger.info(f"Saved registry to {REGISTRY_PATH}")
         return True
-    except IOError as e:
+    except OSError as e:
         logger.error(f"Failed to save registry: {e}")
         return False
 
 
 def update_registry(
-    registry: Dict[str, Any],
+    registry: dict[str, Any],
     sport: str,
     model_id: str,
     version: str,
     artifact_path: str,
     checksum: str,
-    modelspec: Optional[Dict[str, Any]] = None,
+    modelspec: dict[str, Any] | None = None,
 ) -> bool:
     """Update the registry with model artifact metadata.
 
@@ -250,22 +250,20 @@ def update_registry(
                 logger.info(f"Model {registry_key} has correct checksum but updating artifact_path from {existing_artifact_path} to {artifact_path}")
                 registry[registry_key]["artifact_path"] = artifact_path
                 registry[registry_key]["checksum"] = checksum
-                registry[registry_key]["updated_at"] = datetime.now(timezone.utc).isoformat()
+                registry[registry_key]["updated_at"] = datetime.now(UTC).isoformat()
                 return True
-            else:
-                logger.info(f"Model {registry_key} already registered with same checksum and path, skipping")
-                return False
-        else:
-            logger.info(f"Model {registry_key} exists with different checksum, updating")
+            logger.info(f"Model {registry_key} already registered with same checksum and path, skipping")
+            return False
+        logger.info(f"Model {registry_key} exists with different checksum, updating")
 
     # Build metadata from modelspec if available
-    metadata: Dict[str, Any] = {
+    metadata: dict[str, Any] = {
         "sport": sport,
         "model_id": model_id,
         "version": version,
         "artifact_path": artifact_path,
         "checksum": checksum,
-        "created_at": datetime.now(timezone.utc).isoformat(),
+        "created_at": datetime.now(UTC).isoformat(),
     }
 
     if modelspec:
@@ -303,12 +301,12 @@ def get_relative_artifact_path(absolute_path: Path) -> str:
     try:
         rel_path = absolute_path.relative_to(PROJECT_ROOT)
         # Use forward slashes for cross-platform compatibility
-        return str(rel_path).replace('\\', '/')
+        return str(rel_path).replace("\\", "/")
     except ValueError:
-        return str(absolute_path).replace('\\', '/')
+        return str(absolute_path).replace("\\", "/")
 
 
-def run_extraction() -> Dict[str, Any]:
+def run_extraction() -> dict[str, Any]:
     """Run the model artifact extraction process.
 
     Returns
@@ -316,8 +314,8 @@ def run_extraction() -> Dict[str, Any]:
     Dict[str, Any]
         Summary of the extraction process.
     """
-    summary: Dict[str, Any] = {
-        "start_time": datetime.now(timezone.utc).isoformat(),
+    summary: dict[str, Any] = {
+        "start_time": datetime.now(UTC).isoformat(),
         "sports_scanned": [],
         "models_extracted": [],
         "models_skipped": [],
@@ -426,7 +424,7 @@ def run_extraction() -> Dict[str, Any]:
     except Exception as e:
         logger.warning(f"Git commit failed: {e}")
 
-    summary["end_time"] = datetime.now(timezone.utc).isoformat()
+    summary["end_time"] = datetime.now(UTC).isoformat()
     summary["registry_entries_added"] = len(summary["models_extracted"])
 
     return summary

@@ -1,11 +1,10 @@
 """Basketball-specific models."""
-from sqlalchemy import String, Integer, ForeignKey, DateTime, Float, Index, JSON
-from sqlalchemy.dialects.postgresql import UUID, JSONB
-from sqlalchemy.orm import Mapped, mapped_column, relationship
-from datetime import datetime
 from enum import Enum
 from uuid import uuid4
-from typing import Dict, List, Any, Optional
+
+from sqlalchemy import JSON, Float, ForeignKey, Index, Integer, String
+from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.database import Base
 

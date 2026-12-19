@@ -1,9 +1,9 @@
 """Basketball feature engineering for live probability models."""
 
-from typing import Optional, Dict, Any, List
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from datetime import datetime
-from uuid import UUID, uuid4
+from typing import Any
+from uuid import UUID
 
 from app.models import Match
 
@@ -88,7 +88,7 @@ class BasketballMatchFeatures:
     events_analyzed: int = 0
     data_completeness: float = 1.0
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         """Convert features to dictionary."""
         return {
             "match_id": str(self.match_id),
@@ -115,7 +115,7 @@ class BasketballMatchFeatures:
             "data_completeness": self.data_completeness,
         }
 
-    def to_model_input(self) -> List[float]:
+    def to_model_input(self) -> list[float]:
         """Convert features to a flat list for model input.
 
         Returns 35 features for the basketball prediction model.
@@ -188,11 +188,11 @@ class BasketballFeatureBuilder:
         self,
         match: Match,
         match_state: Any,
-        set_stats: Optional[List[Any]] = None,
-        home_rating: Optional[Any] = None,
-        away_rating: Optional[Any] = None,
-        recent_events: Optional[List[Any]] = None,
-        match_start_time: Optional[datetime] = None,
+        set_stats: list[Any] | None = None,
+        home_rating: Any | None = None,
+        away_rating: Any | None = None,
+        recent_events: list[Any] | None = None,
+        match_start_time: datetime | None = None,
     ) -> BasketballMatchFeatures:
         """Build complete feature vector for a match.
 
@@ -230,15 +230,15 @@ class BasketballFeatureBuilder:
         features.rating_diff_overall = features.home_team_rating_overall - features.away_team_rating_overall
 
         # Current match state
-        features.current_quarter = getattr(match_state, 'current_quarter', 1) if match_state else 1
-        features.quarters_to_play = getattr(match_state, 'quarters_to_play', 4) if match_state else 4
-        features.max_quarters = getattr(match_state, 'max_quarters', 4) if match_state else 4
-        features.home_score = getattr(match_state, 'home_score', 0) if match_state else 0
-        features.away_score = getattr(match_state, 'away_score', 0) if match_state else 0
+        features.current_quarter = getattr(match_state, "current_quarter", 1) if match_state else 1
+        features.quarters_to_play = getattr(match_state, "quarters_to_play", 4) if match_state else 4
+        features.max_quarters = getattr(match_state, "max_quarters", 4) if match_state else 4
+        features.home_score = getattr(match_state, "home_score", 0) if match_state else 0
+        features.away_score = getattr(match_state, "away_score", 0) if match_state else 0
         features.point_diff = features.home_score - features.away_score
-        features.is_overtime = getattr(match_state, 'is_overtime', False) if match_state else False
-        features.period_clock = getattr(match_state, 'period_clock', 0) if match_state else 0
-        features.shot_clock = getattr(match_state, 'shot_clock', 24) if match_state else 24
+        features.is_overtime = getattr(match_state, "is_overtime", False) if match_state else False
+        features.period_clock = getattr(match_state, "period_clock", 0) if match_state else 0
+        features.shot_clock = getattr(match_state, "shot_clock", 24) if match_state else 24
 
         # Shooting efficiency from set stats
         if set_stats:
@@ -264,32 +264,32 @@ class BasketballFeatureBuilder:
 
         return features
 
-    def _calculate_shooting_efficiency(self, features: BasketballMatchFeatures, set_stats: List[Any], match: Match) -> None:
+    def _calculate_shooting_efficiency(self, features: BasketballMatchFeatures, set_stats: list[Any], match: Match) -> None:
         """Calculate shooting efficiency from quarter statistics."""
-        home_stats = next((s for s in set_stats if s.quarter == 1 and hasattr(s, 'team_id') and s.team_id == match.home_team_id), None)
-        away_stats = next((s for s in set_stats if s.quarter == 1 and hasattr(s, 'team_id') and s.team_id == match.away_team_id), None)
+        home_stats = next((s for s in set_stats if s.quarter == 1 and hasattr(s, "team_id") and s.team_id == match.home_team_id), None)
+        away_stats = next((s for s in set_stats if s.quarter == 1 and hasattr(s, "team_id") and s.team_id == match.away_team_id), None)
 
         if home_stats:
             # Field goal percentage
-            if hasattr(home_stats, 'field_goals_attempted') and home_stats.field_goals_attempted > 0:
+            if hasattr(home_stats, "field_goals_attempted") and home_stats.field_goals_attempted > 0:
                 features.home_shooting_pct = home_stats.field_goals_made / home_stats.field_goals_attempted
-            if hasattr(home_stats, 'three_pointers_attempted') and home_stats.three_pointers_attempted > 0:
+            if hasattr(home_stats, "three_pointers_attempted") and home_stats.three_pointers_attempted > 0:
                 features.home_three_pct = home_stats.three_pointers_made / home_stats.three_pointers_attempted
-            if hasattr(home_stats, 'free_throws_attempted') and home_stats.free_throws_attempted > 0:
+            if hasattr(home_stats, "free_throws_attempted") and home_stats.free_throws_attempted > 0:
                 features.home_free_pct = home_stats.free_throws_made / home_stats.free_throws_attempted
 
         if away_stats:
-            if hasattr(away_stats, 'field_goals_attempted') and away_stats.field_goals_attempted > 0:
+            if hasattr(away_stats, "field_goals_attempted") and away_stats.field_goals_attempted > 0:
                 features.away_shooting_pct = away_stats.field_goals_made / away_stats.field_goals_attempted
-            if hasattr(away_stats, 'three_pointers_attempted') and away_stats.three_pointers_attempted > 0:
+            if hasattr(away_stats, "three_pointers_attempted") and away_stats.three_pointers_attempted > 0:
                 features.away_three_pct = away_stats.three_pointers_made / away_stats.three_pointers_attempted
-            if hasattr(away_stats, 'free_throws_attempted') and away_stats.free_throws_attempted > 0:
+            if hasattr(away_stats, "free_throws_attempted") and away_stats.free_throws_attempted > 0:
                 features.away_free_pct = away_stats.free_throws_made / away_stats.free_throws_attempted
 
     def _calculate_momentum(
         self,
         features: BasketballMatchFeatures,
-        set_stats: Optional[List[Any]],
+        set_stats: list[Any] | None,
         match: Match
     ) -> None:
         """Calculate momentum indicators from recent statistics."""
@@ -305,12 +305,12 @@ class BasketballFeatureBuilder:
         away_total = 0
 
         for stats in recent:
-            if hasattr(stats, 'team_id') and stats.team_id == match.home_team_id:
-                home_total += getattr(stats, 'field_goals_attempted', 0) + getattr(stats, 'turnovers', 0)
-                home_success += getattr(stats, 'field_goals_made', 0) + getattr(stats, 'steals', 0) + getattr(stats, 'blocks', 0)
-            elif hasattr(stats, 'team_id') and stats.team_id == match.away_team_id:
-                away_total += getattr(stats, 'field_goals_attempted', 0) + getattr(stats, 'turnovers', 0)
-                away_success += getattr(stats, 'field_goals_made', 0) + getattr(stats, 'steals', 0) + getattr(stats, 'blocks', 0)
+            if hasattr(stats, "team_id") and stats.team_id == match.home_team_id:
+                home_total += getattr(stats, "field_goals_attempted", 0) + getattr(stats, "turnovers", 0)
+                home_success += getattr(stats, "field_goals_made", 0) + getattr(stats, "steals", 0) + getattr(stats, "blocks", 0)
+            elif hasattr(stats, "team_id") and stats.team_id == match.away_team_id:
+                away_total += getattr(stats, "field_goals_attempted", 0) + getattr(stats, "turnovers", 0)
+                away_success += getattr(stats, "field_goals_made", 0) + getattr(stats, "steals", 0) + getattr(stats, "blocks", 0)
 
         if home_total > 0 and away_total > 0:
             features.home_momentum_5_possessions = float(home_success - away_success) / max(5, home_total + away_total)
@@ -321,10 +321,10 @@ class BasketballFeatureBuilder:
 
         # 10-possession momentum
         if len(recent) >= 2:
-            home_total_10 = sum(getattr(s, 'field_goals_attempted', 0) + getattr(s, 'turnovers', 0) for s in recent[:2])
-            away_total_10 = sum(getattr(s, 'field_goals_attempted', 0) + getattr(s, 'turnovers', 0) for s in recent[:2])
-            home_success_10 = sum(getattr(s, 'field_goals_made', 0) + getattr(s, 'steals', 0) + getattr(s, 'blocks', 0) for s in recent[:2])
-            away_success_10 = sum(getattr(s, 'field_goals_made', 0) + getattr(s, 'steals', 0) + getattr(s, 'blocks', 0) for s in recent[:2])
+            home_total_10 = sum(getattr(s, "field_goals_attempted", 0) + getattr(s, "turnovers", 0) for s in recent[:2])
+            away_total_10 = sum(getattr(s, "field_goals_attempted", 0) + getattr(s, "turnovers", 0) for s in recent[:2])
+            home_success_10 = sum(getattr(s, "field_goals_made", 0) + getattr(s, "steals", 0) + getattr(s, "blocks", 0) for s in recent[:2])
+            away_success_10 = sum(getattr(s, "field_goals_made", 0) + getattr(s, "steals", 0) + getattr(s, "blocks", 0) for s in recent[:2])
 
             if home_total_10 > 0 and away_total_10 > 0:
                 features.home_momentum_10_possessions = float(home_success_10 - away_success_10) / max(10, home_total_10 + away_total_10)
@@ -336,7 +336,7 @@ class BasketballFeatureBuilder:
             features.home_momentum_10_possessions = features.home_momentum_5_possessions
             features.away_momentum_10_possessions = away_momentum_5_possessions
 
-    def _calculate_pressure(self, features: BasketballMatchFeatures, set_stats: List[Any]) -> None:
+    def _calculate_pressure(self, features: BasketballMatchFeatures, set_stats: list[Any]) -> None:
         """Calculate pressure index based on game state."""
         point_diff = features.home_score - features.away_score
 
@@ -356,11 +356,11 @@ class BasketballFeatureBuilder:
             features.home_pressure_index = 0.1
             features.away_pressure_index = 0.1
 
-    def _calculate_additional_stats(self, features: BasketballMatchFeatures, set_stats: List[Any]) -> None:
+    def _calculate_additional_stats(self, features: BasketballMatchFeatures, set_stats: list[Any]) -> None:
         """Calculate additional stats from set statistics."""
         # Sum across all quarters
-        total_home_stats = set_stats[0] if set_stats else type('obj', (), {})()
-        total_away_stats = set_stats[1] if len(set_stats) > 1 else type('obj', (), {})()
+        set_stats[0] if set_stats else type("obj", (), {})()
+        set_stats[1] if len(set_stats) > 1 else type("obj", (), {})()
 
         # Already calculated in _calculate_shooting_efficiency
         # Can add more aggregation here if needed

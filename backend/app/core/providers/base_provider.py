@@ -1,10 +1,8 @@
 """Base provider interface and utilities for sport data ingestion."""
 
-from app.core.sport_registry import SportCode, SportConfig
 from abc import ABC, abstractmethod
-from typing import List, Dict, Optional, AsyncGenerator
-from datetime import datetime
-import asyncio
+
+from app.core.sport_registry import SportCode
 
 
 class SportProvider(ABC):
@@ -23,29 +21,29 @@ class SportProvider(ABC):
         pass
 
     @abstractmethod
-    async def fetch_upcoming_matches(self, sport: SportCode, days_ahead: int = 7) -> List[dict]:
+    async def fetch_upcoming_matches(self, sport: SportCode, days_ahead: int = 7) -> list[dict]:
         """Fetch upcoming matches."""
         pass
 
     @abstractmethod
-    async def fetch_live_matches(self, sport: SportCode) -> List[dict]:
+    async def fetch_live_matches(self, sport: SportCode) -> list[dict]:
         """Fetch currently live matches."""
         pass
 
     @abstractmethod
-    async def fetch_match_details(self, sport: SportCode, match_id: str) -> Optional[dict]:
+    async def fetch_match_details(self, sport: SportCode, match_id: str) -> dict | None:
         """Fetch detailed match data."""
         pass
 
     @abstractmethod
-    async def fetch_odds(self, sport: SportCode, match_id: str) -> List[dict]:
+    async def fetch_odds(self, sport: SportCode, match_id: str) -> list[dict]:
         """Fetch odds for a match."""
         pass
 
     @abstractmethod
     async def fetch_historical_matches(
         self, sport: SportCode, start_date: str, end_date: str
-    ) -> List[dict]:
+    ) -> list[dict]:
         """Fetch historical matches for training."""
         pass
 
@@ -58,7 +56,7 @@ class ProviderHealthChecker:
         """Check if a provider is healthy and responsive."""
         try:
             # Quick health check - try fetching upcoming matches
-            matches = await provider.fetch_upcoming_matches(SportCode.VOLLEYBALL, days_ahead=1)
+            await provider.fetch_upcoming_matches(SportCode.VOLLEYBALL, days_ahead=1)
             return {
                 "healthy": True,
                 "provider": provider.provider_name,
@@ -86,7 +84,7 @@ class ProviderConfig:
 
 
 # Provider registry for managing multiple providers
-_provider_registry: Dict[str, SportProvider] = {}
+_provider_registry: dict[str, SportProvider] = {}
 
 
 def register_provider(provider: SportProvider) -> None:
@@ -94,11 +92,11 @@ def register_provider(provider: SportProvider) -> None:
     _provider_registry[provider.provider_name] = provider
 
 
-def get_provider(name: str) -> Optional[SportProvider]:
+def get_provider(name: str) -> SportProvider | None:
     """Get a provider by name from the registry."""
     return _provider_registry.get(name)
 
 
-def get_all_providers() -> Dict[str, SportProvider]:
+def get_all_providers() -> dict[str, SportProvider]:
     """Get all registered providers."""
     return _provider_registry.copy()

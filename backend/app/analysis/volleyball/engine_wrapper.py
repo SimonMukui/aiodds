@@ -1,31 +1,25 @@
 """Volleyball engine wrapper implementing SportModel interface."""
-from datetime import datetime
-from typing import List, Dict, Optional, Any, Callable, AsyncGenerator
-from uuid import UUID
 import logging
-import json
-
-from sqlalchemy import select, and_
-from sqlalchemy.orm import selectinload
-from sqlalchemy.ext.asyncio import AsyncSession
+from collections.abc import AsyncGenerator, Callable
 from contextlib import asynccontextmanager
-import numpy as np
+from uuid import UUID
 
-from app.core.sport_registry import SportModel, SportCode, SportConfig, get_registry
+import numpy as np
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
+
+from app.analysis.volleyball.engine import VolleyballIntelligenceEngine
 from app.analysis.volleyball.features import (
     VolleyballFeatureExtractor,
     VolleyballFeatures,
-    calculate_set_probability,
-    calculate_match_probability,
 )
 from app.analysis.volleyball.probability import (
     VolleyballProbabilityModel,
-    ProbabilityRequest,
     calculate_odds_from_probability,
 )
-from app.analysis.volleyball.engine import VolleyballIntelligenceEngine
-from app.models import Match, VolleyballTeamRating, VolleyballMatchState, VolleyballSetStats
-
+from app.core.sport_registry import SportCode, SportModel, get_registry
+from app.models import Match
 
 logger = logging.getLogger(__name__)
 
@@ -49,10 +43,10 @@ class VolleyballModel(SportModel):
                            If None, a session factory will be created later.
         """
         self._session_getter = session_getter
-        self._feature_extractor: Optional[VolleyballFeatureExtractor] = None
+        self._feature_extractor: VolleyballFeatureExtractor | None = None
         self._probability_model = VolleyballProbabilityModel()
-        self._engine: Optional[VolleyballIntelligenceEngine] = None
-        self._calibration_data: Dict[str, List] = {
+        self._engine: VolleyballIntelligenceEngine | None = None
+        self._calibration_data: dict[str, list] = {
             "predictions": [],
             "outcomes": [],
         }
@@ -96,7 +90,7 @@ class VolleyballModel(SportModel):
         """Return the sport code for volleyball."""
         return SportCode.VOLLEYBALL
 
-    def get_feature_names(self) -> List[str]:
+    def get_feature_names(self) -> list[str]:
         """Get list of feature names this model expects."""
         return list(VolleyballFeatures.__dataclass_fields__.keys())
 
@@ -201,7 +195,7 @@ class VolleyballModel(SportModel):
 
         return result
 
-    async def calibrate(self, predictions: List[dict], outcomes: List[dict]) -> dict:
+    async def calibrate(self, predictions: list[dict], outcomes: list[dict]) -> dict:
         """Calibrate model probabilities.
 
         Args:
@@ -259,8 +253,8 @@ class VolleyballModel(SportModel):
 
     def _calculate_calibration_factor(
         self,
-        predictions: List[float],
-        outcomes: List[int]
+        predictions: list[float],
+        outcomes: list[int]
     ) -> float:
         """Calculate calibration factor to adjust predictions.
 
@@ -295,11 +289,10 @@ class VolleyballModel(SportModel):
             raise ValueError(f"Match {match_id} not found")
 
         # Process match through the engine
-        result = await self._get_engine().process_match(match)
+        return await self._get_engine().process_match(match)
 
-        return result
 
-    async def _get_match(self, match_id: UUID) -> Optional[Match]:
+    async def _get_match(self, match_id: UUID) -> Match | None:
         """Get match by ID with related data."""
         session = await self._get_session()
         result = await session.execute(

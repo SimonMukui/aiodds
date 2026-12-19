@@ -1,15 +1,12 @@
 """Mock provider for testing and development - sport-specific implementations."""
 
-from app.core.providers import HistoricalProvider, LiveProvider, OddsProvider, SportProvider
-from app.core.providers.volleyball_provider import VolleyballProvider, create_volleyball_provider
-from app.core.providers.basketball_provider import BasketballProvider, create_basketball_provider
-from app.core.providers.cricket_provider import CricketProvider, create_cricket_provider
-from app.core.sport_registry import SportCode, SportConfig
-from typing import List, Dict, Optional, AsyncGenerator
-from datetime import datetime, timedelta
 import asyncio
 import random
-import uuid
+from collections.abc import AsyncGenerator
+from datetime import datetime, timedelta
+
+from app.core.providers import HistoricalProvider, LiveProvider, OddsProvider
+from app.core.sport_registry import SportCode
 
 
 class MockHistoricalProvider(HistoricalProvider):
@@ -23,7 +20,7 @@ class MockHistoricalProvider(HistoricalProvider):
     def supported_sports(self) -> set:
         return {SportCode.VOLLEYBALL, SportCode.BASKETBALL, SportCode.CRICKET}
 
-    async def fetch_upcoming_matches(self, sport: SportCode, days_ahead: int = 7) -> List[Dict]:
+    async def fetch_upcoming_matches(self, sport: SportCode, days_ahead: int = 7) -> list[dict]:
         """Generate mock upcoming matches for the specified sport."""
         matches = []
         config_map = {
@@ -46,7 +43,7 @@ class MockHistoricalProvider(HistoricalProvider):
             })
         return matches
 
-    async def fetch_live_matches(self, sport: SportCode) -> List[Dict]:
+    async def fetch_live_matches(self, sport: SportCode) -> list[dict]:
         """Generate mock live matches for the specified sport."""
         matches = []
         config_map = {
@@ -70,7 +67,7 @@ class MockHistoricalProvider(HistoricalProvider):
             })
         return matches
 
-    async def fetch_match_details(self, sport: SportCode, match_id: str) -> Optional[Dict]:
+    async def fetch_match_details(self, sport: SportCode, match_id: str) -> dict | None:
         """Return mock match details for the specified sport."""
         return {
             "id": match_id,
@@ -83,7 +80,7 @@ class MockHistoricalProvider(HistoricalProvider):
             "venue": {"name": "Main Arena"},
         }
 
-    async def fetch_odds(self, sport: SportCode, match_id: str) -> List[Dict]:
+    async def fetch_odds(self, sport: SportCode, match_id: str) -> list[dict]:
         """Generate mock odds for the specified sport."""
         return [
             {
@@ -106,7 +103,7 @@ class MockHistoricalProvider(HistoricalProvider):
 
     async def fetch_historical_matches(
         self, sport: SportCode, start_date: datetime, end_date: datetime
-    ) -> List[Dict]:
+    ) -> list[dict]:
         """Generate mock historical matches for the specified sport."""
         matches = []
         days = (end_date - start_date).days
@@ -128,7 +125,7 @@ class MockHistoricalProvider(HistoricalProvider):
 
     async def fetch_match_events(
         self, sport: SportCode, match_id: str
-    ) -> List[Dict]:
+    ) -> list[dict]:
         """Generate mock match events for the specified sport."""
         events = []
         config_map = {
@@ -160,7 +157,7 @@ class MockHistoricalProvider(HistoricalProvider):
 
     async def fetch_player_stats(
         self, sport: SportCode, match_id: str
-    ) -> List[Dict]:
+    ) -> list[dict]:
         """Generate mock player stats for the specified sport."""
         stats = []
         for i in range(12):
@@ -187,11 +184,11 @@ class MockLiveProvider(LiveProvider):
     def supported_sports(self) -> set:
         return {SportCode.VOLLEYBALL, SportCode.BASKETBALL, SportCode.CRICKET}
 
-    async def fetch_upcoming_matches(self, sport: SportCode, days_ahead: int = 7) -> List[Dict]:
+    async def fetch_upcoming_matches(self, sport: SportCode, days_ahead: int = 7) -> list[dict]:
         """Mock upcoming matches - live provider returns empty."""
         return []
 
-    async def fetch_live_matches(self, sport: SportCode) -> List[Dict]:
+    async def fetch_live_matches(self, sport: SportCode) -> list[dict]:
         """Generate mock live matches for the specified sport."""
         matches = []
         config_map = {
@@ -216,11 +213,11 @@ class MockLiveProvider(LiveProvider):
         return matches
 
     async def subscribe_live_updates(
-        self, sport: SportCode, match_ids: List[str]
-    ) -> AsyncGenerator[Dict, None]:
+        self, sport: SportCode, match_ids: list[str]
+    ) -> AsyncGenerator[dict, None]:
         """Subscribe to live match updates."""
         for match_id in match_ids:
-            for i in range(100):
+            for _i in range(100):
                 await asyncio.sleep(0.1)  # Faster for testing
                 yield {
                     "match_id": match_id,
@@ -235,7 +232,7 @@ class MockLiveProvider(LiveProvider):
 
     async def fetch_live_odds(
         self, sport: SportCode, match_id: str
-    ) -> List[Dict]:
+    ) -> list[dict]:
         """Fetch current live odds for the specified sport."""
         return [
             {
@@ -251,7 +248,7 @@ class MockLiveProvider(LiveProvider):
     # Implement abstract methods from SportProvider parent
     async def fetch_match_details(
         self, sport: SportCode, match_id: str
-    ) -> Optional[Dict]:
+    ) -> dict | None:
         """Return mock match details for the specified sport."""
         return {
             "id": match_id,
@@ -266,7 +263,7 @@ class MockLiveProvider(LiveProvider):
 
     async def fetch_odds(
         self, sport: SportCode, match_id: str
-    ) -> List[Dict]:
+    ) -> list[dict]:
         """Generate mock odds for the specified sport."""
         return [
             {
@@ -290,7 +287,7 @@ class MockLiveProvider(LiveProvider):
     # Implement abstract methods from HistoricalProvider parent
     async def fetch_historical_matches(
         self, sport: SportCode, start_date: datetime, end_date: datetime
-    ) -> List[Dict]:
+    ) -> list[dict]:
         """Generate mock historical matches."""
         matches = []
         days = (end_date - start_date).days
@@ -312,7 +309,7 @@ class MockLiveProvider(LiveProvider):
 
     async def fetch_match_events(
         self, sport: SportCode, match_id: str
-    ) -> List[Dict]:
+    ) -> list[dict]:
         """Generate mock match events."""
         events = []
         config_map = {
@@ -343,7 +340,7 @@ class MockLiveProvider(LiveProvider):
 
     async def fetch_player_stats(
         self, sport: SportCode, match_id: str
-    ) -> List[Dict]:
+    ) -> list[dict]:
         """Generate mock player stats."""
         stats = []
         for i in range(12):
@@ -361,7 +358,7 @@ class MockLiveProvider(LiveProvider):
     # Implement abstract methods from OddsProvider parent
     async def fetch_pre_match_odds(
         self, sport: SportCode, match_id: str
-    ) -> List[Dict]:
+    ) -> list[dict]:
         """Generate mock pre-match odds."""
         return [
             {
@@ -384,7 +381,7 @@ class MockLiveProvider(LiveProvider):
 
     async def fetch_odds_history(
         self, sport: SportCode, match_id: str
-    ) -> List[Dict]:
+    ) -> list[dict]:
         """Generate mock odds history."""
         history = []
         for i in range(50):
@@ -401,7 +398,7 @@ class MockLiveProvider(LiveProvider):
 
     async def get_best_odds(
         self, sport: SportCode, match_id: str, market: str, selection: str
-    ) -> Optional[Dict]:
+    ) -> dict | None:
         """Get best odds across bookmakers."""
         all_odds = await self.fetch_odds(sport, match_id)
         relevant = [o for o in all_odds if o["market_type"] == market and o["selection"] == selection]
@@ -421,19 +418,19 @@ class MockOddsProvider(OddsProvider):
     def supported_sports(self) -> set:
         return {SportCode.VOLLEYBALL, SportCode.BASKETBALL, SportCode.CRICKET}
 
-    async def fetch_upcoming_matches(self, sport: SportCode, days_ahead: int = 7) -> List[Dict]:
+    async def fetch_upcoming_matches(self, sport: SportCode, days_ahead: int = 7) -> list[dict]:
         """Mock upcoming matches - odds provider returns empty."""
         return []
 
-    async def fetch_live_matches(self, sport: SportCode) -> List[Dict]:
+    async def fetch_live_matches(self, sport: SportCode) -> list[dict]:
         """Mock live matches - odds provider returns empty."""
         return []
 
-    async def fetch_match_details(self, sport: SportCode, match_id: str) -> Optional[Dict]:
+    async def fetch_match_details(self, sport: SportCode, match_id: str) -> dict | None:
         """Mock match details - odds provider returns None."""
         return None
 
-    async def fetch_odds(self, sport: SportCode, match_id: str) -> List[Dict]:
+    async def fetch_odds(self, sport: SportCode, match_id: str) -> list[dict]:
         """Generate mock odds from multiple bookmakers for the specified sport."""
         bookmakers = ["Bet365", "Pinnacle", "Betfair", "William Hill", "1xBet"]
         markets = ["match_winner", "total_points", "handicap"]
@@ -461,7 +458,7 @@ class MockOddsProvider(OddsProvider):
 
     async def fetch_historical_matches(
         self, sport: SportCode, start_date: datetime, end_date: datetime
-    ) -> List[Dict]:
+    ) -> list[dict]:
         """Generate mock historical matches."""
         matches = []
         days = (end_date - start_date).days
@@ -483,7 +480,7 @@ class MockOddsProvider(OddsProvider):
 
     async def fetch_pre_match_odds(
         self, sport: SportCode, match_id: str
-    ) -> List[Dict]:
+    ) -> list[dict]:
         """Generate mock pre-match odds."""
         return [
             {
@@ -506,7 +503,7 @@ class MockOddsProvider(OddsProvider):
 
     async def fetch_odds_history(
         self, sport: SportCode, match_id: str
-    ) -> List[Dict]:
+    ) -> list[dict]:
         """Generate mock odds history for the specified sport."""
         history = []
         for i in range(50):
@@ -523,7 +520,7 @@ class MockOddsProvider(OddsProvider):
 
     async def get_best_odds(
         self, sport: SportCode, match_id: str, market: str, selection: str
-    ) -> Optional[Dict]:
+    ) -> dict | None:
         """Get best odds across bookmakers for the specified sport."""
         all_odds = await self.fetch_odds(sport, match_id)
         relevant = [o for o in all_odds if o["market_type"] == market and o["selection"] == selection]

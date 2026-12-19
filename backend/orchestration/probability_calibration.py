@@ -11,37 +11,20 @@ evaluation utilities but independent calibration schemas and format handling.
 
 import json
 import math
-import os
-import random
-from typing import Any, Dict, List, Optional, Tuple
-
-import numpy as np
+from typing import Any
 
 from orchestration.dataset_prep import (
-    basketball_feature_vector,
-    cricket_feature_vector,
-    volleyball_feature_vector,
     chronologic_split,
     stratified_split_by_format,
     verify_feature_counts,
 )
+from orchestration.model_validation import (
+    _compute_brier_score,
+    _compute_roc_auc_manual,
+)
 from orchestration.training_config import (
-    BASKETBALL_CONFIG,
-    CRICKET_CONFIG,
-    VOLLEYBALL_CONFIG,
-    default_config,
     set_seed,
 )
-from orchestration.model_validation import (
-    compute_metrics,
-    majority_class_baseline,
-    prior_probability_baseline,
-    sport_specific_baseline,
-    _compute_roc_auc_manual,
-    _compute_brier_score,
-    _compute_log_loss,
-)
-
 
 # ---------------------------------------------------------------------------
 # Calibration result container
@@ -54,9 +37,9 @@ class CalibrationResult:
         self,
         sport: str,
         calibration_method: str,
-        calibrated_probabilities: List[float],
-        original_probabilities: List[float],
-        true_labels: List[int],
+        calibrated_probabilities: list[float],
+        original_probabilities: list[float],
+        true_labels: list[int],
         train_count: int,
         val_count: int,
         test_count: int,
@@ -96,8 +79,8 @@ class CalibrationResult:
 # ---------------------------------------------------------------------------
 
 def compute_ece(
-    y_true: List[int],
-    y_prob: List[float],
+    y_true: list[int],
+    y_prob: list[float],
     n_bins: int = 10,
 ) -> float:
     """Compute Expected Calibration Error (ECE).
@@ -151,8 +134,8 @@ def compute_ece(
 # ---------------------------------------------------------------------------
 
 def compute_ece_binary(
-    y_true: List[int],
-    y_prob: List[float],
+    y_true: list[int],
+    y_prob: list[float],
     n_bins: int = 10,
 ) -> float:
     """Compute ECE for binary classification."""
@@ -202,9 +185,9 @@ def compute_ece_binary(
 # ---------------------------------------------------------------------------
 
 def compute_ece_by_format(
-    records: List[dict],
+    records: list[dict],
     n_bins: int = 10,
-) -> Dict[str, float]:
+) -> dict[str, float]:
     """Compute ECE stratified by cricket format (T20, ODI, Test).
 
     Returns dict mapping format_type -> ECE value.
@@ -213,16 +196,16 @@ def compute_ece_by_format(
     from collections import defaultdict
 
     # Group records by format
-    groups: Dict[str, List[dict]] = defaultdict(list)
+    groups: dict[str, list[dict]] = defaultdict(list)
     for r in records:
         fmt = r["metadata"].get("format_type", "T20")
         groups[fmt].append(r)
 
-    ece_by_format: Dict[str, float] = {}
+    ece_by_format: dict[str, float] = {}
 
     for fmt, fmt_records in groups.items():
-        y_true: List[int] = []
-        y_prob: List[float] = []
+        y_true: list[int] = []
+        y_prob: list[float] = []
 
         for r in fmt_records:
             label = r.get("label")
@@ -258,9 +241,9 @@ except ImportError:
 
 
 def calibrate_probabilities_isotonic(
-    y_true: List[int],
-    y_prob: List[float],
-) -> List[float]:
+    y_true: list[int],
+    y_prob: list[float],
+) -> list[float]:
     """Calibrate probabilities using isotonic regression.
 
     If sklearn is available, uses CalibratedClassifierCV with method='isotonic'.
@@ -294,9 +277,9 @@ def calibrate_probabilities_isotonic(
 
 
 def _isotonic_regression_fallback(
-    y_true: List[int],
-    y_prob: List[float],
-) -> List[float]:
+    y_true: list[int],
+    y_prob: list[float],
+) -> list[float]:
     """Manual isotonic regression fallback when sklearn CalibratedClassifierCV is unavailable.
 
     Implements a simple isotonic regression using the Pool-Adjacent-Violators Algorithm (PAVA)
@@ -356,9 +339,9 @@ def _isotonic_regression_fallback(
 
 
 def calibrate_with_sklearn_isotonic(
-    y_true: List[int],
-    y_prob: List[float],
-) -> List[float]:
+    y_true: list[int],
+    y_prob: list[float],
+) -> list[float]:
     """Calibrate probabilities using isotonic regression via sklearn.
 
     Returns calibrated probabilities in [0, 1].
@@ -376,9 +359,9 @@ def calibrate_with_sklearn_isotonic(
 
 
 def _isotonic_pava_calibration(
-    y_true: List[int],
-    y_prob: List[float],
-) -> List[float]:
+    y_true: list[int],
+    y_prob: list[float],
+) -> list[float]:
     """Manual PAVA-based isotonic regression calibration fallback.
 
     Implements the Pool-Adjacent-Violators Algorithm for probability calibration
@@ -440,10 +423,10 @@ def _isotonic_pava_calibration(
 
 
 def calibrate_probabilities(
-    y_true: List[int],
-    y_prob: List[float],
+    y_true: list[int],
+    y_prob: list[float],
     method: str = "isotonic",
-) -> List[float]:
+) -> list[float]:
     """Calibrate predicted probabilities using the specified method.
 
     Parameters
@@ -463,9 +446,8 @@ def calibrate_probabilities(
     if method == "isotonic":
         if SKLEARN_AVAILABLE:
             return calibrate_with_sklearn_isotonic(y_true, y_prob)
-        else:
-            return _isotonic_pava_calibration(y_true, y_prob)
-    elif method == "sigmoid":
+        return _isotonic_pava_calibration(y_true, y_prob)
+    if method == "sigmoid":
         if SKLEARN_AVAILABLE:
             from sklearn.calibration import CalibratedClassifierCV
 
@@ -480,14 +462,13 @@ def calibrate_probabilities(
             except Exception:
                 return _sigmoid_calibration_fallback(y_true, y_prob)
         return _sigmoid_calibration_fallback(y_true, y_prob)
-    else:
-        raise ValueError(f"Unknown calibration method: {method}. Use 'isotonic' or 'sigmoid'")
+    raise ValueError(f"Unknown calibration method: {method}. Use 'isotonic' or 'sigmoid'")
 
 
 def _sigmoid_calibration_fallback(
-    y_true: List[int],
-    y_prob: List[float],
-) -> List[float]:
+    y_true: list[int],
+    y_prob: list[float],
+) -> list[float]:
     """Sigmoid calibration using logistic regression: p_cal = 1 / (1 + exp(a + b * p))."""
     n = len(y_prob)
     if n == 0:
@@ -562,10 +543,10 @@ def _sigmoid_calibration_fallback(
 
 def calibrate_sport_probabilities(
     sport: str,
-    records: List[dict],
+    records: list[dict],
     method: str = "isotonic",
     seed: int = 42,
-) -> List[CalibrationResult]:
+) -> list[CalibrationResult]:
     """Calibrate probabilities for a given sport using holdout set.
 
     Parameters
@@ -592,7 +573,7 @@ def calibrate_sport_probabilities(
     else:
         train, val, test = chronologic_split(records, 0.7, 0.2, seed)
 
-    results: List[CalibrationResult] = []
+    results: list[CalibrationResult] = []
 
     for split_name, split_records in [("train", train), ("val", val), ("test", test)]:
         if not split_records:
@@ -621,8 +602,8 @@ def calibrate_sport_probabilities(
         # For records, we need model predict_proba outputs
         # Since we have feature vectors, we'll use a simple proxy:
         # the first feature normalized, or we compute from the feature builder
-        y_true: List[int] = []
-        y_prob_original: List[float] = []
+        y_true: list[int] = []
+        y_prob_original: list[float] = []
 
         for r in split_records:
             label = r.get("label")
@@ -731,12 +712,12 @@ def calibrate_sport_probabilities(
 # ---------------------------------------------------------------------------
 
 def run_calibration_comparison(
-    basketball_records: List[dict],
-    cricket_records: List[dict],
-    volleyball_records: List[dict],
-    methods: List[str] = None,
+    basketball_records: list[dict],
+    cricket_records: list[dict],
+    volleyball_records: list[dict],
+    methods: list[str] = None,
     seed: int = 42,
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     """Run probability calibration comparison across all three sports.
 
     Parameters
@@ -762,7 +743,7 @@ def run_calibration_comparison(
 
     set_seed(seed)
 
-    results: Dict[str, Any] = {
+    results: dict[str, Any] = {
         "seed": seed,
         "methods_tested": methods,
         "sport_results": {},
@@ -774,14 +755,14 @@ def run_calibration_comparison(
     }
 
     # Run calibration for each sport and method
-    all_sport_results: Dict[str, Dict[str, CalibrationResult]] = {}
+    all_sport_results: dict[str, dict[str, CalibrationResult]] = {}
 
     for sport_name, sport_records in [
         ("basketball", basketball_records),
         ("cricket", cricket_records),
         ("volleyball", volleyball_records),
     ]:
-        sport_method_results: Dict[str, CalibrationResult] = {}
+        sport_method_results: dict[str, CalibrationResult] = {}
 
         for method in methods:
             cal_results = calibrate_sport_probabilities(
@@ -857,12 +838,12 @@ def run_calibration_comparison(
 # ---------------------------------------------------------------------------
 
 def setup_experiment_tracking(
-    basketball_records: List[dict],
-    cricket_records: List[dict],
-    volleyball_records: List[dict],
+    basketball_records: list[dict],
+    cricket_records: list[dict],
+    volleyball_records: list[dict],
     experiment_name: str = "ai-odds-probability-calibration",
     run_name: str = None,
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     """Set up experiment tracking for probability calibration runs.
 
     Creates a structured experiment record with:
@@ -955,11 +936,11 @@ def setup_experiment_tracking(
 # ---------------------------------------------------------------------------
 
 def run_probability_calibration_pipeline(
-    basketball_match_ids: List[str],
-    cricket_match_ids: List[str],
-    volleyball_match_ids: List[str],
+    basketball_match_ids: list[str],
+    cricket_match_ids: list[str],
+    volleyball_match_ids: list[str],
     seed: int = 42,
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     """Run the complete probability calibration pipeline across all three sports.
 
     This is the main entry point for Stage 5.4, orchestrating:
@@ -985,12 +966,15 @@ def run_probability_calibration_pipeline(
     Dict[str, Any]
         Complete pipeline results with calibration comparison across all sports.
     """
-    import asyncio
 
-    from orchestration.dataset_prep import ingest_all_basketball_matches, ingest_all_cricket_matches, ingest_all_volleyball_matches
+    from orchestration.dataset_prep import (
+        ingest_all_basketball_matches,
+        ingest_all_cricket_matches,
+        ingest_all_volleyball_matches,
+    )
 
     # Ingest data for all three sports
-    print(f"=== Probability Calibration Pipeline ===")
+    print("=== Probability Calibration Pipeline ===")
     print(f"Seed: {seed}")
 
     basketball_records = ingest_all_basketball_matches(basketball_match_ids)
@@ -1046,7 +1030,7 @@ def run_probability_calibration_pipeline(
         ],
     }
 
-    print(f"\n=== Probability Calibration Pipeline Complete ===")
+    print("\n=== Probability Calibration Pipeline Complete ===")
     print(f"Best ECE across all sports/methods: {comparison['summary']['best_ece']:.4f}")
     print(f"Best method: {comparison['summary']['best_method']} on {comparison['summary']['best_sport']}")
 

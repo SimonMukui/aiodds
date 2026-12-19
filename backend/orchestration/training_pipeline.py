@@ -8,24 +8,17 @@ This module is called during Stage 5.2 to configure reproducible training
 setups with baseline models for each sport.
 """
 
-import json
-import os
 import random
-import uuid
-from datetime import datetime
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any
 
 import numpy as np
 
 from orchestration.dataset_prep import (
-    basketball_feature_vector,
-    cricket_feature_vector,
-    volleyball_feature_vector,
     chronologic_split,
     stratified_split_by_format,
     verify_feature_counts,
 )
-from orchestration.training_config import default_config, BASKETBALL_CONFIG, CRICKET_CONFIG, VOLLEYBALL_CONFIG
+from orchestration.training_config import BASKETBALL_CONFIG, CRICKET_CONFIG, VOLLEYBALL_CONFIG
 
 
 def set_seed(seed: int = None) -> None:
@@ -35,7 +28,7 @@ def set_seed(seed: int = None) -> None:
         np.random.seed(seed)
 
 
-def validate_feature_counts(records: List[dict]) -> bool:
+def validate_feature_counts(records: list[dict]) -> bool:
     """Verify that all records have correct feature vector lengths."""
     verify = verify_feature_counts(records)
     discrepancies = verify["discrepancies"]
@@ -47,10 +40,10 @@ def validate_feature_counts(records: List[dict]) -> bool:
 
 
 def basketball_training_pipeline(
-    match_ids: List[str],
+    match_ids: list[str],
     config: Any = None,
     seed: int = 42,
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     """Set up basketball training pipeline.
 
     Ingests basketball match data, verifies feature counts,
@@ -87,7 +80,7 @@ def basketball_training_pipeline(
                                         val_ratio=0.2,
                                         seed=seed)
 
-    print(f"Basketball training pipeline setup:")
+    print("Basketball training pipeline setup:")
     print(f"  Total records: {len(records)}")
     print(f"  Train: {len(train)}, Val: {len(val)}, Test: {len(test)}")
 
@@ -108,10 +101,10 @@ def basketball_training_pipeline(
 
 
 def cricket_training_pipeline(
-    match_ids: List[str],
+    match_ids: list[str],
     config: Any = None,
     seed: int = 42,
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     """Set up cricket training pipeline.
 
     Ingests cricket match data with format stratification,
@@ -163,7 +156,7 @@ def cricket_training_pipeline(
         fmt = r["metadata"].get("format_type", "T20")
         test_formats[fmt] = test_formats.get(fmt, 0) + 1
 
-    print(f"Cricket training pipeline setup (stratified by format):")
+    print("Cricket training pipeline setup (stratified by format):")
     print(f"  Total records: {len(records)}")
     print(f"  Train: {len(train)}, Val: {len(val)}, Test: {len(test)}")
     print(f"  Train formats: {train_formats}")
@@ -192,10 +185,10 @@ def cricket_training_pipeline(
 
 
 def volleyball_training_pipeline(
-    match_ids: List[str],
+    match_ids: list[str],
     config: Any = None,
     seed: int = 42,
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     """Set up volleyball training pipeline.
 
     Ingests volleyball match data and prepares train/val/test splits.
@@ -231,7 +224,7 @@ def volleyball_training_pipeline(
                                         val_ratio=0.2,
                                         seed=seed)
 
-    print(f"Volleyball training pipeline setup:")
+    print("Volleyball training pipeline setup:")
     print(f"  Total records: {len(records)}")
     print(f"  Train: {len(train)}, Val: {len(val)}, Test: {len(test)}")
 
@@ -252,11 +245,11 @@ def volleyball_training_pipeline(
 
 
 def setup_all_training_pipelines(
-    basketball_ids: List[str],
-    cricket_ids: List[str],
-    volleyball_ids: List[str],
+    basketball_ids: list[str],
+    cricket_ids: list[str],
+    volleyball_ids: list[str],
     seed: int = 42,
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     """Set up training pipelines for all three sports."""
 
     set_seed(seed)
@@ -278,13 +271,12 @@ def setup_all_training_pipelines(
     total_val = sum(r.get("val_count", 0) for r in results.values())
     total_test = sum(r.get("test_count", 0) for r in results.values())
 
-    print(f"\n=== All Sports Training Pipeline Setup Complete ===")
+    print("\n=== All Sports Training Pipeline Setup Complete ===")
     print(f"  Total records across all sports: {total_records}")
     print(f"  Total Train: {total_train}, Val: {total_val}, Test: {total_test}")
 
     # Verify all feature counts across sports
     all_records = []
-    from orchestration.dataset_prep import ingest_all_basketball_matches, ingest_all_cricket_matches, ingest_all_volleyball_matches
     # We can't easily combine here without actual match data, but the individual
     # pipeline calls already verified counts
 

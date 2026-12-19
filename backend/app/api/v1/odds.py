@@ -1,25 +1,24 @@
 """Odds API endpoints."""
 
-from fastapi import APIRouter, Depends, Query, HTTPException
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, func, and_, or_
-from typing import Optional
 from uuid import UUID
 
+from fastapi import APIRouter, Depends, Query
+from sqlalchemy import and_, func, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from app.core.database import get_db
-from app.models.odds import Odds
 from app.models.match import Match
-from app.schemas.odds import OddsResponse, OddsListResponse
+from app.models.odds import Odds
+from app.schemas.odds import OddsListResponse, OddsResponse
 
-
-router = APIRouter(prefix="/odds", tags=["Odds"])
+router = APIRouter(prefix="", tags=["Odds"])
 
 
 @router.get("", response_model=OddsListResponse)
 async def list_odds(
-    match_id: Optional[UUID] = Query(None, description="Filter by match ID"),
-    bookmaker: Optional[str] = Query(None, description="Filter by bookmaker"),
-    market: Optional[str] = Query(None, description="Filter by market"),
+    match_id: UUID | None = Query(None, description="Filter by match ID"),
+    bookmaker: str | None = Query(None, description="Filter by bookmaker"),
+    market: str | None = Query(None, description="Filter by market"),
     page: int = Query(1, ge=1, description="Page number"),
     limit: int = Query(20, ge=1, le=100, description="Items per page"),
     db: AsyncSession = Depends(get_db),

@@ -13,11 +13,9 @@ Co-Authored-By: Claude Code <noreply@anthropic.com>
 import argparse
 import hashlib
 import json
-import os
 import sys
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
-from typing import Optional
 
 
 def compute_sha256(file_path: Path) -> str:
@@ -72,7 +70,7 @@ def scan_for_model_artifacts(base_path: Path) -> dict:
 def load_model_registry(registry_path: Path) -> dict:
     """Load existing model registry."""
     if registry_path.exists():
-        with open(registry_path, "r") as f:
+        with open(registry_path) as f:
             return json.load(f)
     return {}
 
@@ -117,7 +115,7 @@ def update_model_registry(
                 entry["artifact_path"] = info["artifact_path"]
                 entry["checksum"] = info["checksum"]
                 entry["file_size"] = info["file_size"]
-                entry["extraction_timestamp"] = datetime.now(timezone.utc).isoformat()
+                entry["extraction_timestamp"] = datetime.now(UTC).isoformat()
                 entry["lifecycle_status"] = "ACTIVE"
                 entry["verification_status"] = "EXTRACTION_VERIFIED"
 
@@ -127,7 +125,7 @@ def update_model_registry(
 
     # Update metadata
     updated_registry["_metadata"] = {
-        "last_updated": datetime.now(timezone.utc).isoformat(),
+        "last_updated": datetime.now(UTC).isoformat(),
         "extraction_method": "extract_models.py",
         "artifacts_extracted": updates_made,
     }

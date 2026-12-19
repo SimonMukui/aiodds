@@ -1,28 +1,37 @@
 """Base models and enums for all sports."""
 
-from enum import Enum
-from typing import Optional
-from uuid import UUID, uuid4
 from datetime import datetime
-from pydantic import BaseModel, Field, ConfigDict
+from enum import StrEnum
+from uuid import UUID, uuid4
+
+from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import (
-    Column, String, DateTime, Enum as SQLEnum, ForeignKey, Index, UniqueConstraint,
-    Integer, Float, Boolean, Text, JSON
+    Boolean,
+    Column,
+    DateTime,
+    ForeignKey,
+    Index,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
 )
-from sqlalchemy.dialects.postgresql import UUID as PGUUID, JSONB
-from sqlalchemy.orm import relationship, declarative_base
+from sqlalchemy import Enum as SQLEnum
+from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.dialects.postgresql import UUID as PGUUID
+from sqlalchemy.orm import relationship
 
 from app.core.database import Base
 
 
-class Sport(str, Enum):
+class Sport(StrEnum):
     """Supported sports."""
     VOLLEYBALL = "volleyball"
     BASKETBALL = "basketball"
     CRICKET = "cricket"
 
 
-class MatchStatus(str, Enum):
+class MatchStatus(StrEnum):
     """Match status states."""
     SCHEDULED = "scheduled"
     LIVE = "live"
@@ -35,7 +44,7 @@ class MatchStatus(str, Enum):
     SUSPENDED = "suspended"
 
 
-class MarketStatus(str, Enum):
+class MarketStatus(StrEnum):
     """Betting market status."""
     OPEN = "open"
     SUSPENDED = "suspended"
@@ -43,7 +52,7 @@ class MarketStatus(str, Enum):
     SETTLED = "settled"
 
 
-class AlertClassification(str, Enum):
+class AlertClassification(StrEnum):
     """Alert classification types."""
     VALUE = "value"
     DANGER = "danger"
@@ -53,7 +62,7 @@ class AlertClassification(str, Enum):
     GAME_SHOCK = "game_shock"
 
 
-class OpportunityStatus(str, Enum):
+class OpportunityStatus(StrEnum):
     """Opportunity lifecycle status."""
     DETECTED = "detected"
     ACTIVE = "active"
@@ -64,7 +73,7 @@ class OpportunityStatus(str, Enum):
     RESOLVED = "resolved"
 
 
-class BetOutcome(str, Enum):
+class BetOutcome(StrEnum):
     """Bet outcome for backtesting."""
     WIN = "win"
     LOSS = "loss"
@@ -266,7 +275,7 @@ class PlayerModel(Base):
 class SportBase(BaseModel):
     code: str
     name: str
-    description: Optional[str] = None
+    description: str | None = None
 
 
 class SportCreate(SportBase):
@@ -284,15 +293,15 @@ class SportRead(SportBase):
 
 class CompetitionBase(BaseModel):
     sport_id: UUID
-    external_id: Optional[str] = None
+    external_id: str | None = None
     name: str
-    short_name: Optional[str] = None
-    country: Optional[str] = None
-    category: Optional[str] = None
-    gender: Optional[str] = None
-    season: Optional[str] = None
-    start_date: Optional[datetime] = None
-    end_date: Optional[datetime] = None
+    short_name: str | None = None
+    country: str | None = None
+    category: str | None = None
+    gender: str | None = None
+    season: str | None = None
+    start_date: datetime | None = None
+    end_date: datetime | None = None
     metadata: dict = Field(default_factory=dict)
 
 
@@ -311,13 +320,13 @@ class CompetitionRead(CompetitionBase):
 
 class TeamBase(BaseModel):
     sport_id: UUID
-    external_id: Optional[str] = None
+    external_id: str | None = None
     name: str
-    short_name: Optional[str] = None
-    country: Optional[str] = None
-    gender: Optional[str] = None
+    short_name: str | None = None
+    country: str | None = None
+    gender: str | None = None
     is_national: bool = False
-    venue_id: Optional[UUID] = None
+    venue_id: UUID | None = None
     metadata: dict = Field(default_factory=dict)
 
 
@@ -335,15 +344,15 @@ class TeamRead(TeamBase):
 
 class VenueBase(BaseModel):
     sport_id: UUID
-    external_id: Optional[str] = None
+    external_id: str | None = None
     name: str
-    city: Optional[str] = None
-    country: Optional[str] = None
-    capacity: Optional[int] = None
-    surface: Optional[str] = None
+    city: str | None = None
+    country: str | None = None
+    capacity: int | None = None
+    surface: str | None = None
     indoor: bool = True
-    altitude: Optional[int] = None
-    timezone: Optional[str] = None
+    altitude: int | None = None
+    timezone: str | None = None
     metadata: dict = Field(default_factory=dict)
 
 
@@ -362,11 +371,11 @@ class VenueRead(VenueBase):
 class MatchBase(BaseModel):
     sport_id: UUID
     competition_id: UUID
-    venue_id: Optional[UUID] = None
-    external_id: Optional[str] = None
+    venue_id: UUID | None = None
+    external_id: str | None = None
     home_team_id: UUID
     away_team_id: UUID
-    match_format: Optional[str] = None
+    match_format: str | None = None
     scheduled_start: datetime
     metadata: dict = Field(default_factory=dict)
 
@@ -378,14 +387,14 @@ class MatchCreate(MatchBase):
 class MatchRead(MatchBase):
     id: UUID
     status: MatchStatus
-    actual_start: Optional[datetime] = None
-    actual_end: Optional[datetime] = None
-    current_period: Optional[int] = None
+    actual_start: datetime | None = None
+    actual_end: datetime | None = None
+    current_period: int | None = None
     home_score: int
     away_score: int
     home_sets_won: int
     away_sets_won: int
-    winner_id: Optional[UUID] = None
+    winner_id: UUID | None = None
     match_data: dict
     created_at: datetime
     updated_at: datetime
@@ -394,13 +403,13 @@ class MatchRead(MatchBase):
 
 
 class MatchUpdate(BaseModel):
-    status: Optional[MatchStatus] = None
-    actual_start: Optional[datetime] = None
-    actual_end: Optional[datetime] = None
-    current_period: Optional[int] = None
-    home_score: Optional[int] = None
-    away_score: Optional[int] = None
-    home_sets_won: Optional[int] = None
-    away_sets_won: Optional[int] = None
-    winner_id: Optional[UUID] = None
-    match_data: Optional[dict] = None
+    status: MatchStatus | None = None
+    actual_start: datetime | None = None
+    actual_end: datetime | None = None
+    current_period: int | None = None
+    home_score: int | None = None
+    away_score: int | None = None
+    home_sets_won: int | None = None
+    away_sets_won: int | None = None
+    winner_id: UUID | None = None
+    match_data: dict | None = None

@@ -1,10 +1,11 @@
 """Backtesting models for model validation."""
-from sqlalchemy import String, Integer, Float, ForeignKey, DateTime, JSON, Index
-from sqlalchemy.dialects.postgresql import UUID, JSONB
-from sqlalchemy.orm import Mapped, mapped_column, relationship
 from datetime import datetime
-from uuid import uuid4
 from enum import Enum as PyEnum
+from uuid import uuid4
+
+from sqlalchemy import DateTime, Float, ForeignKey, Index, Integer, String
+from sqlalchemy.dialects.postgresql import JSONB, UUID
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.database import Base
 

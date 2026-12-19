@@ -1,7 +1,6 @@
 """Volleyball probability models for match and set prediction."""
-from dataclasses import dataclass
-from typing import List, Dict, Optional, Tuple
 import math
+from dataclasses import dataclass
 from datetime import datetime
 
 import numpy as np
@@ -77,15 +76,13 @@ class VolleyballProbabilityModel:
         final_prob = rating_prob * (1 - weight) + point_prob * weight
 
         # Apply home advantage boost
-        final_prob = min(0.99, max(0.01, final_prob + self.base_home_advantage * 0.5))
+        return min(0.99, max(0.01, final_prob + self.base_home_advantage * 0.5))
 
-        return final_prob
 
     def _rating_probability(self, rating_a: float, rating_b: float) -> float:
         """Convert Elo ratings to win probability using logistic function."""
         # Standard Elo formula
-        expected = 1 / (1 + 10 ** ((rating_b - rating_a) / 400))
-        return expected
+        return 1 / (1 + 10 ** ((rating_b - rating_a) / 400))
 
     def _point_diff_factor(self, point_diff: int, is_tiebreak: bool) -> float:
         """Calculate logistic factor from point differential.
@@ -108,7 +105,7 @@ class VolleyballProbabilityModel:
         sets_behind: int,
         sets_ahead: int,
         is_final_set: bool = False,
-    ) -> Tuple[float, float]:
+    ) -> tuple[float, float]:
         """Calculate pressure adjustment factors for both teams.
 
         Args:
@@ -125,7 +122,7 @@ class VolleyballProbabilityModel:
             # Behind team gets pressure boost (underdog effect)
             pressure_boost = 1.0 + (sets_behind * 0.05)
             return 1.0 / pressure_boost, pressure_boost
-        elif sets_ahead > 0:
+        if sets_ahead > 0:
             # Ahead team gets slight pressure (can't relax)
             pressure_penalty = 1.0 - (sets_ahead * 0.02)
             return pressure_penalty, 1.0 / pressure_penalty
@@ -134,7 +131,7 @@ class VolleyballProbabilityModel:
 
     def calculate_set_sequence_probability(
         self,
-        set_probabilities: List[float],
+        set_probabilities: list[float],
         sets_to_win: int = 3,
     ) -> float:
         """Calculate overall match probability from set-by-set probabilities.
@@ -152,7 +149,6 @@ class VolleyballProbabilityModel:
         n_sets = len(set_probabilities)
 
         # DP table: dp[home_sets][away_sets] = probability
-        max_dim = sets_to_win
         dp = {}
 
         # Base cases
@@ -234,16 +230,15 @@ class VolleyballProbabilityModel:
         current_rating: float,
         opponent_rating: float,
         outcome: float,  # 1 = win, 0 = loss, 0.5 = draw
-        k_factor: Optional[float] = None,
+        k_factor: float | None = None,
     ) -> float:
         """Update Elo rating after a match."""
         if k_factor is None:
             k_factor = self.k_factor
 
         expected = self._rating_probability(current_rating, opponent_rating)
-        new_rating = current_rating + k_factor * (outcome - expected)
+        return current_rating + k_factor * (outcome - expected)
 
-        return new_rating
 
 
 class VolleyballMatchProbabilityModel(BaseModel):
@@ -269,9 +264,9 @@ class VolleyballMatchProbabilityModel(BaseModel):
 
     home_win_probability: float
     away_win_probability: float = 0.0
-    set_probabilities: List[float]
+    set_probabilities: list[float]
     is_match_over: bool = False
-    winning_team: Optional[str] = None
+    winning_team: str | None = None
 
     model_config = ConfigDict(
         extra="forbid",
@@ -319,7 +314,7 @@ def calculate_odds_from_probability(probability: float) -> float:
         Decimal odds (e.g., 2.5)
     """
     if probability <= 0:
-        return float('inf')
+        return float("inf")
     if probability >= 1:
         return 1.0
     return 1.0 / probability
@@ -340,8 +335,8 @@ def probability_to_implied_probability(odds: float) -> float:
 
 
 def calculate_brier_score(
-    predicted_probs: List[float],
-    actual_outcomes: List[int],
+    predicted_probs: list[float],
+    actual_outcomes: list[int],
 ) -> float:
     """Calculate Brier score for probability calibration.
 
@@ -362,15 +357,15 @@ def calculate_brier_score(
         return 0.0
 
     squared_errors = sum(
-        (p - a) ** 2 for p, a in zip(predicted_probs, actual_outcomes)
+        (p - a) ** 2 for p, a in zip(predicted_probs, actual_outcomes, strict=False)
     )
 
     return squared_errors / n
 
 
 def calculate_log_loss(
-    predicted_probs: List[float],
-    actual_outcomes: List[int],
+    predicted_probs: list[float],
+    actual_outcomes: list[int],
     epsilon: float = 1e-15,
 ) -> float:
     """Calculate log loss for probability calibration.
@@ -395,19 +390,18 @@ def calculate_log_loss(
     # Clip probabilities to avoid log(0)
     probs = [max(epsilon, min(1 - epsilon, p)) for p in predicted_probs]
 
-    log_loss = -sum(
+    return -sum(
         a * math.log(p) + (1 - a) * math.log(1 - p)
-        for p, a in zip(probs, actual_outcomes)
+        for p, a in zip(probs, actual_outcomes, strict=False)
     ) / n
 
-    return log_loss
 
 
 def reliability_diagram(
-    predicted_probs: List[float],
-    actual_outcomes: List[int],
+    predicted_probs: list[float],
+    actual_outcomes: list[int],
     n_bins: int = 10,
-) -> Dict[str, List[float]]:
+) -> dict[str, list[float]]:
     """Generate reliability diagram data for calibration analysis.
 
     Args:

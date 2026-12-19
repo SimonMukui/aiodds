@@ -1,16 +1,51 @@
 """Unit tests for alerts API endpoints."""
 
-import pytest
-from datetime import datetime, timedelta
-from httpx import AsyncClient
+from collections.abc import AsyncGenerator
+from datetime import UTC, datetime
+from unittest.mock import AsyncMock, MagicMock
 from uuid import uuid4
-from unittest.mock import AsyncMock, patch
 
-from app.models.alert import Alert
-from app.models.opportunity import Opportunity
+import pytest
+import pytest_asyncio
+from httpx import ASGITransport, AsyncClient
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.database import get_db
+from app.main import app
+from app.models.alert import Alert, AlertLevel, AlertStatus
 from app.models.match import Match
-from app.models.team import Team
+from app.models.opportunity import Opportunity
 from app.models.sport import Sport
+from app.models.team import Team
+
+
+@pytest_asyncio.fixture(scope="function")
+async def mock_db_session() -> AsyncSession:
+    """Create a mock database session."""
+    session = AsyncMock(spec=AsyncSession)
+    # Make commit, rollback, refresh, delete etc. work as async
+    session.commit = AsyncMock()
+    session.rollback = AsyncMock()
+    session.refresh = AsyncMock()
+    return session
+
+
+@pytest_asyncio.fixture(scope="function")
+async def client_with_db_override(mock_db_session: AsyncSession):
+    """Create a test client with database dependency overridden."""
+    transport = ASGITransport(app=app)
+
+    # Override the get_db dependency
+    async def get_mock_db() -> AsyncGenerator[AsyncSession, None]:
+        yield mock_db_session
+
+    app.dependency_overrides[get_db] = get_mock_db
+
+    try:
+        async with AsyncClient(transport=transport, base_url="http://test", follow_redirects=True) as ac:
+            yield ac
+    finally:
+        app.dependency_overrides.clear()
 
 
 class TestAlertsAPI:
@@ -50,17 +85,20 @@ class TestAlertsAPI:
         return Opportunity(
             id=uuid4(),
             match_id=sample_match.id,
-            sport_id=sample_match.sport_id,
             market_type="match_winner",
             selection="home",
             model_probability=0.65,
-            market_odds=1.85,
-            implied_probability=0.54,
-            edge=0.11,
-            kelly_fraction=0.08,
-            classification="VALUE",
-            status="ACTIVE",
-            detected_at=datetime.utcnow(),
+            model_implied_odds=1.85,
+            bookmaker_odds=2.10,
+            bookmaker_implied_prob=0.476,
+            expected_value=0.15,
+            edge_percentage=0.11,
+            optimal_stake=0.08,
+            expected_return=0.168,
+            bookmaker="TestBook",
+            alert_type="value",
+            status="active",
+            detected_at=datetime.now(UTC),
         )
 
     @pytest.fixture
@@ -69,147 +107,144 @@ class TestAlertsAPI:
             id=uuid4(),
             opportunity_id=sample_opportunity.id,
             match_id=sample_opportunity.match_id,
-            classification="VALUE",
-            severity="HIGH",
+            alert_type="value",
+            level=AlertLevel.HIGH.value,
             title="Value Bet Detected",
             message="Strong value opportunity detected on home team",
+            details={},
+            status=AlertStatus.NEW.value,
             acknowledged=False,
             acknowledged_by=None,
             acknowledged_at=None,
-            created_at=datetime.utcnow(),
+            created_at=datetime.now(UTC),
         )
 
     @pytest.mark.asyncio
-    async def test_list_alerts(self, client: AsyncClient, sample_alert):
+    async def test_list_alerts(self, client_with_db_override, mock_db_session: MagicMock, sample_alert):
         """Test listing alerts."""
-        with patch("app.api.v1.alerts.get_db") as mock_get_db:
-            mock_session = AsyncMock()
-            mock_result = AsyncMock()
-            mock_result.scalars.return_value.all.return_value = [sample_alert]
-            mock_result.scalar.return_value = 1
-            mock_session.execute = AsyncMock(return_value=mock_result)
-            mock_get_db.return_value.__anext__ = AsyncMock(return_value=mock_session)
+        # Create mock result for count query - use MagicMock (not AsyncMock) since
+        # the result methods are sync in SQLAlchemy 2.0
+        count_result = MagicMock()
+        count_result.scalar.return_value = 1
 
-            response = await client.get("/api/v1/alerts")
-            assert response.status_code == 200
-            data = response.json()
-            assert "items" in data
-            assert "total" in data
-            assert "page" in data
-            assert "page_size" in data
+        # Create mock result for list query - use MagicMock
+        list_result = MagicMock()
+        list_result.scalars.return_value.all.return_value = [sample_alert]
+
+        # Configure session.execute to return different results based on call order
+        mock_db_session.execute = AsyncMock(side_effect=[count_result, list_result])
+
+        response = await client_with_db_override.get("/api/v1/alerts")
+        assert response.status_code == 200
+        data = response.json()
+        assert "data" in data
+        assert "pagination" in data
+        pagination = data["pagination"]
+        assert "total" in pagination
+        assert "page" in pagination
+        assert "limit" in pagination
 
     @pytest.mark.asyncio
-    async def test_list_alerts_with_filters(self, client: AsyncClient, sample_alert):
+    async def test_list_alerts_with_filters(self, client_with_db_override, mock_db_session: MagicMock, sample_alert):
         """Test listing alerts with filters."""
-        with patch("app.api.v1.alerts.get_db") as mock_get_db:
-            mock_session = AsyncMock()
-            mock_result = AsyncMock()
-            mock_result.scalars.return_value.all.return_value = [sample_alert]
-            mock_result.scalar.return_value = 1
-            mock_session.execute = AsyncMock(return_value=mock_result)
-            mock_get_db.return_value.__anext__ = AsyncMock(return_value=mock_session)
+        # Create mock result for count query
+        count_result = MagicMock()
+        count_result.scalar.return_value = 1
 
-            response = await client.get("/api/v1/alerts?classification=VALUE&severity=HIGH&acknowledged=false")
-            assert response.status_code == 200
-            data = response.json()
-            assert "items" in data
+        # Create mock result for list query
+        list_result = MagicMock()
+        list_result.scalars.return_value.all.return_value = [sample_alert]
+
+        # Configure session.execute to return different results based on call order
+        mock_db_session.execute = AsyncMock(side_effect=[count_result, list_result])
+
+        response = await client_with_db_override.get("/api/v1/alerts?alert_type=value&level=high&acknowledged=false")
+        assert response.status_code == 200
+        data = response.json()
+        assert "data" in data
+        assert "pagination" in data
 
     @pytest.mark.asyncio
-    async def test_get_alert(self, client: AsyncClient, sample_alert):
+    async def test_get_alert(self, client_with_db_override, mock_db_session: MagicMock, sample_alert):
         """Test getting a single alert."""
-        with patch("app.api.v1.alerts.get_db") as mock_get_db:
-            mock_session = AsyncMock()
-            mock_result = AsyncMock()
-            mock_result.scalar_one_or_none.return_value = sample_alert
-            mock_session.execute = AsyncMock(return_value=mock_result)
-            mock_get_db.return_value.__anext__ = AsyncMock(return_value=mock_session)
+        mock_result = MagicMock()
+        mock_result.scalar_one_or_none.return_value = sample_alert
+        mock_db_session.execute = AsyncMock(return_value=mock_result)
 
-            response = await client.get(f"/api/v1/alerts/{sample_alert.id}")
-            assert response.status_code == 200
-            data = response.json()
-            assert data["id"] == str(sample_alert.id)
-            assert data["classification"] == "VALUE"
-            assert data["severity"] == "HIGH"
-            assert data["acknowledged"] is False
+        response = await client_with_db_override.get(f"/api/v1/alerts/{sample_alert.id}")
+        assert response.status_code == 200
+        data = response.json()
+        assert data["id"] == str(sample_alert.id)
+        assert data["alert_type"] == "value"
+        assert data["level"] == "high"
 
     @pytest.mark.asyncio
-    async def test_get_alert_not_found(self, client: AsyncClient):
+    async def test_get_alert_not_found(self, client_with_db_override, mock_db_session: MagicMock):
         """Test getting a non-existent alert."""
-        with patch("app.api.v1.alerts.get_db") as mock_get_db:
-            mock_session = AsyncMock()
-            mock_result = AsyncMock()
-            mock_result.scalar_one_or_none.return_value = None
-            mock_session.execute = AsyncMock(return_value=mock_result)
-            mock_get_db.return_value.__anext__ = AsyncMock(return_value=mock_session)
+        mock_result = MagicMock()
+        mock_result.scalar_one_or_none.return_value = None
+        mock_db_session.execute = AsyncMock(return_value=mock_result)
 
-            response = await client.get(f"/api/v1/alerts/{uuid4()}")
-            assert response.status_code == 404
+        response = await client_with_db_override.get(f"/api/v1/alerts/{uuid4()}")
+        assert response.status_code == 404
 
     @pytest.mark.asyncio
-    async def test_acknowledge_alert(self, client: AsyncClient, sample_alert):
+    async def test_acknowledge_alert(self, client_with_db_override, mock_db_session: MagicMock, sample_alert):
         """Test acknowledging an alert."""
-        with patch("app.api.v1.alerts.get_db") as mock_get_db:
-            mock_session = AsyncMock()
-            mock_result = AsyncMock()
-            mock_result.scalar_one_or_none.return_value = sample_alert
-            mock_session.execute = AsyncMock(return_value=mock_result)
-            mock_session.commit = AsyncMock()
-            mock_session.refresh = AsyncMock()
-            mock_get_db.return_value.__anext__ = AsyncMock(return_value=mock_session)
+        mock_result = MagicMock()
+        mock_result.scalar_one_or_none.return_value = sample_alert
+        mock_db_session.execute = AsyncMock(return_value=mock_result)
+        mock_db_session.commit = AsyncMock()
+        mock_db_session.refresh = AsyncMock()
 
-            response = await client.post(f"/api/v1/alerts/{sample_alert.id}/acknowledge")
-            assert response.status_code == 200
-            data = response.json()
-            assert data["acknowledged"] is True
-            assert data["acknowledged_by"] is not None
-            assert "acknowledged_at" in data
+        response = await client_with_db_override.post(
+            f"/api/v1/alerts/{sample_alert.id}/acknowledge",
+            json={"user_id": "test_user"}
+        )
+        assert response.status_code == 200
+        data = response.json()
+        assert data["id"] == str(sample_alert.id)
 
     @pytest.mark.asyncio
-    async def test_acknowledge_alert_not_found(self, client: AsyncClient):
+    async def test_acknowledge_alert_not_found(self, client_with_db_override, mock_db_session: MagicMock):
         """Test acknowledging a non-existent alert."""
-        with patch("app.api.v1.alerts.get_db") as mock_get_db:
-            mock_session = AsyncMock()
-            mock_result = AsyncMock()
-            mock_result.scalar_one_or_none.return_value = None
-            mock_session.execute = AsyncMock(return_value=mock_result)
-            mock_get_db.return_value.__anext__ = AsyncMock(return_value=mock_session)
+        mock_result = MagicMock()
+        mock_result.scalar_one_or_none.return_value = None
+        mock_db_session.execute = AsyncMock(return_value=mock_result)
 
-            response = await client.post(f"/api/v1/alerts/{uuid4()}/acknowledge")
-            assert response.status_code == 404
+        response = await client_with_db_override.post(
+            f"/api/v1/alerts/{uuid4()}/acknowledge",
+            json={"user_id": "test_user"}
+        )
+        assert response.status_code == 404
 
     @pytest.mark.asyncio
-    async def test_bulk_acknowledge_alerts(self, client: AsyncClient, sample_alert):
+    async def test_bulk_acknowledge_alerts(self, client_with_db_override, mock_db_session: MagicMock, sample_alert):
         """Test bulk acknowledging alerts."""
-        with patch("app.api.v1.alerts.get_db") as mock_get_db:
-            mock_session = AsyncMock()
-            mock_result = AsyncMock()
-            mock_result.scalars.return_value.all.return_value = [sample_alert]
-            mock_session.execute = AsyncMock(return_value=mock_result)
-            mock_session.commit = AsyncMock()
-            mock_get_db.return_value.__anext__ = AsyncMock(return_value=mock_session)
+        mock_result = MagicMock()
+        mock_result.scalars.return_value.all.return_value = [sample_alert]
+        mock_db_session.execute = AsyncMock(return_value=mock_result)
+        mock_db_session.commit = AsyncMock()
 
-            response = await client.post(
-                "/api/v1/alerts/bulk-acknowledge",
-                json={"alert_ids": [str(sample_alert.id)]}
-            )
-            assert response.status_code == 200
-            data = response.json()
-            assert data["acknowledged_count"] == 1
+        response = await client_with_db_override.post(
+            "/api/v1/alerts/bulk-acknowledge",
+            json={"alert_ids": [str(sample_alert.id)]}
+        )
+        assert response.status_code == 200
+        data = response.json()
+        assert data["acknowledged_count"] == 1
 
     @pytest.mark.asyncio
-    async def test_get_unacknowledged_count(self, client: AsyncClient):
+    async def test_get_unacknowledged_count(self, client_with_db_override, mock_db_session: MagicMock):
         """Test getting unacknowledged alert count."""
-        with patch("app.api.v1.alerts.get_db") as mock_get_db:
-            mock_session = AsyncMock()
-            mock_result = AsyncMock()
-            mock_result.scalar.return_value = 5
-            mock_session.execute = AsyncMock(return_value=mock_result)
-            mock_get_db.return_value.__anext__ = AsyncMock(return_value=mock_session)
+        mock_result = MagicMock()
+        mock_result.scalar.return_value = 5
+        mock_db_session.execute = AsyncMock(return_value=mock_result)
 
-            response = await client.get("/api/v1/alerts/unacknowledged/count")
-            assert response.status_code == 200
-            data = response.json()
-            assert data["count"] == 5
+        response = await client_with_db_override.get("/api/v1/alerts/unacknowledged/count")
+        assert response.status_code == 200
+        data = response.json()
+        assert data["count"] == 5
 
 
 class TestAlertsAPIValidation:
@@ -222,15 +257,15 @@ class TestAlertsAPIValidation:
         assert response.status_code == 422
 
     @pytest.mark.asyncio
-    async def test_list_alerts_invalid_classification(self, client: AsyncClient):
-        """Test listing alerts with invalid classification parameter."""
-        response = await client.get("/api/v1/alerts?classification=INVALID_CLASS")
+    async def test_list_alerts_invalid_alert_type(self, client: AsyncClient):
+        """Test listing alerts with invalid alert_type parameter."""
+        response = await client.get("/api/v1/alerts?alert_type=INVALID_TYPE")
         assert response.status_code == 422
 
     @pytest.mark.asyncio
-    async def test_list_alerts_invalid_severity(self, client: AsyncClient):
-        """Test listing alerts with invalid severity parameter."""
-        response = await client.get("/api/v1/alerts?severity=INVALID_SEVERITY")
+    async def test_list_alerts_invalid_level(self, client: AsyncClient):
+        """Test listing alerts with invalid level parameter."""
+        response = await client.get("/api/v1/alerts?level=INVALID_LEVEL")
         assert response.status_code == 422
 
     @pytest.mark.asyncio

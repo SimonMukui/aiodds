@@ -1,15 +1,16 @@
 """Health check API endpoints."""
 
-from fastapi import APIRouter, Depends
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import text
+from datetime import UTC, datetime
+
 import redis.asyncio as redis
+from fastapi import APIRouter, Depends
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.database import get_async_session as get_session
 from app.core.config import get_settings
+from app.core.database import get_async_session as get_session
 
-
-router = APIRouter(prefix="/health", tags=["Health"])
+router = APIRouter(prefix="", tags=["Health"])
 settings = get_settings()
 
 
@@ -21,6 +22,7 @@ async def health_check():
         "service": settings.app_name,
         "version": "0.1.0",
         "environment": settings.app_env,
+        "timestamp": datetime.now(UTC).isoformat(),
     }
 
 
@@ -62,6 +64,7 @@ async def health_check_full(session: AsyncSession = Depends(get_session)):
         "service": settings.app_name,
         "version": "0.1.0",
         "environment": settings.app_env,
+        "timestamp": datetime.now(UTC).isoformat(),
         "checks": {},
     }
 

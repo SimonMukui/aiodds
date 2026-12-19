@@ -1,14 +1,11 @@
 """WebSocket endpoints for real-time live match updates."""
 import json
 import logging
-from typing import Dict, Set
-from uuid import UUID
 
-from fastapi import APIRouter, WebSocket, WebSocketDisconnect, Query, Depends
+from fastapi import APIRouter, Depends, Query, WebSocket, WebSocketDisconnect
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_async_session as get_db
-from app.core.config import settings
 
 logger = logging.getLogger(__name__)
 
@@ -20,11 +17,11 @@ class ConnectionManager:
 
     def __init__(self):
         # match_id -> set of websockets
-        self.match_connections: Dict[str, Set[WebSocket]] = {}
+        self.match_connections: dict[str, set[WebSocket]] = {}
         # websocket -> set of match_ids subscribed
-        self.client_subscriptions: Dict[WebSocket, Set[str]] = {}
+        self.client_subscriptions: dict[WebSocket, set[str]] = {}
         # Global connections for broadcast (e.g., new opportunities, alerts)
-        self.global_connections: Set[WebSocket] = {}
+        self.global_connections: set[WebSocket] = {}
 
     async def connect(self, websocket: WebSocket, match_id: str | None = None):
         """Accept a new WebSocket connection."""
@@ -64,7 +61,7 @@ class ConnectionManager:
         try:
             await websocket.send_text(json.dumps(message))
         except Exception as e:
-            logger.error(f"Error sending personal message: {e}")
+            logger.exception(f"Error sending personal message: {e}")
 
     async def broadcast_to_match(self, match_id: str, message: dict):
         """Broadcast a message to all clients subscribed to a match."""
@@ -76,7 +73,7 @@ class ConnectionManager:
             try:
                 await websocket.send_text(json.dumps(message))
             except Exception as e:
-                logger.error(f"Error broadcasting to match {match_id}: {e}")
+                logger.exception(f"Error broadcasting to match {match_id}: {e}")
                 disconnected.add(websocket)
 
         # Clean up disconnected clients
@@ -90,7 +87,7 @@ class ConnectionManager:
             try:
                 await websocket.send_text(json.dumps(message))
             except Exception as e:
-                logger.error(f"Error broadcasting global: {e}")
+                logger.exception(f"Error broadcasting global: {e}")
                 disconnected.add(websocket)
 
         for ws in disconnected:
@@ -125,7 +122,7 @@ class ConnectionManager:
 manager = ConnectionManager()
 
 
-@router.websocket("/ws/matches/{match_id}")
+@router.websocket("/matches/{match_id}")
 async def match_websocket(
     websocket: WebSocket,
     match_id: str,
@@ -156,11 +153,11 @@ async def match_websocket(
     except WebSocketDisconnect:
         manager.disconnect(websocket)
     except Exception as e:
-        logger.error(f"WebSocket error for match {match_id}: {e}")
+        logger.exception(f"WebSocket error for match {match_id}: {e}")
         manager.disconnect(websocket)
 
 
-@router.websocket("/ws/global")
+@router.websocket("/global")
 async def global_websocket(
     websocket: WebSocket,
     token: str = Query(None, description="Optional auth token"),
@@ -187,7 +184,7 @@ async def global_websocket(
     except WebSocketDisconnect:
         manager.disconnect(websocket)
     except Exception as e:
-        logger.error(f"Global WebSocket error: {e}")
+        logger.exception(f"Global WebSocket error: {e}")
         manager.disconnect(websocket)
 
 

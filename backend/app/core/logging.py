@@ -1,13 +1,12 @@
 """Logging configuration for the application."""
 
 import logging
-import sys
 import os
-from typing import Any
+import sys
+
 from pythonjsonlogger import jsonlogger
 
 from app.core.config import get_settings
-
 
 settings = get_settings()
 

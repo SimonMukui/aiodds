@@ -1,6 +1,7 @@
 """Celery tasks for AIOdds background processing."""
 from .celery import app
 
+
 @app.task(bind=True, default_retry_delay=60, max_retries=3)
 def process_odds_update(self, sport: str = "football", event_id: str = None):
     """Process odds update from external providers."""

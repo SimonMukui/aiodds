@@ -10,23 +10,27 @@ volleyball) with shared evaluation utilities but independent schemas and
 target definitions.
 """
 
-import sys
-import os
-import random
 import math
-from typing import Any, Dict, List, Optional, Tuple
+import os
+import sys
+from typing import Any
 
 # Add project root to path so we can import training_config
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from orchestration.training_config import BASKETBALL_CONFIG, CRICKET_CONFIG, VOLLEYBALL_CONFIG, default_config, set_seed  # type: ignore[no-redef]
-
+from orchestration.training_config import (  # type: ignore[no-redef]
+    BASKETBALL_CONFIG,
+    CRICKET_CONFIG,
+    VOLLEYBALL_CONFIG,
+    default_config,
+    set_seed,
+)
 
 # ---------------------------------------------------------------------------
 # Metric computation
 # ---------------------------------------------------------------------------
 
-def _compute_accuracy(y_true: List[int], y_pred: List[int]) -> float:
+def _compute_accuracy(y_true: list[int], y_pred: list[int]) -> float:
     """Compute accuracy: correct / total."""
     if len(y_true) == 0:
         return 0.0
@@ -38,7 +42,7 @@ def _compute_accuracy(y_true: List[int], y_pred: List[int]) -> float:
     return float(correct) / len(y_true)
 
 
-def _compute_precision(y_true: List[int], y_pred: List[int], average: str = "binary") -> float:
+def _compute_precision(y_true: list[int], y_pred: list[int], average: str = "binary") -> float:
     """Compute precision. average='binary', 'macro', or 'micro'."""
     if len(y_true) == 0:
         return 0.0
@@ -46,7 +50,7 @@ def _compute_precision(y_true: List[int], y_pred: List[int], average: str = "bin
         tp = sum(1 for t, p in zip(y_true, y_pred) if t == 1 and p == 1)
         fp = sum(1 for t, p in zip(y_true, y_pred) if t == 0 and p == 1)
         return float(tp) / (tp + fp) if (tp + fp) > 0 else 0.0
-    elif average == "macro":
+    if average == "macro":
         # Compute for each class and average
         classes = set(y_true) | set(y_pred)
         if not classes:
@@ -58,15 +62,14 @@ def _compute_precision(y_true: List[int], y_pred: List[int], average: str = "bin
             prec = float(tp) / (tp + fp) if (tp + fp) > 0 else 0.0
             precisions.append(prec)
         return float(sum(precisions)) / len(precisions)
-    elif average == "micro":
+    if average == "micro":
         tp = sum(1 for t, p in zip(y_true, y_pred) if t == p)
         fp = sum(1 for t, p in zip(y_true, y_pred) if t != p)
         return float(tp) / (tp + fp) if (tp + fp) > 0 else 0.0
-    else:
-        raise ValueError(f"Unknown average type: {average}")
+    raise ValueError(f"Unknown average type: {average}")
 
 
-def _compute_recall(y_true: List[int], y_pred: List[int], average: str = "binary") -> float:
+def _compute_recall(y_true: list[int], y_pred: list[int], average: str = "binary") -> float:
     """Compute recall. average='binary', 'macro', or 'micro'."""
     if len(y_true) == 0:
         return 0.0
@@ -74,7 +77,7 @@ def _compute_recall(y_true: List[int], y_pred: List[int], average: str = "binary
         tp = sum(1 for t, p in zip(y_true, y_pred) if t == 1 and p == 1)
         fn = sum(1 for t, p in zip(y_true, y_pred) if t == 1 and p == 0)
         return float(tp) / (tp + fn) if (tp + fn) > 0 else 0.0
-    elif average == "macro":
+    if average == "macro":
         classes = set(y_true) | set(y_pred)
         if not classes:
             return 0.0
@@ -85,15 +88,14 @@ def _compute_recall(y_true: List[int], y_pred: List[int], average: str = "binary
             rec = float(tp) / (tp + fn) if (tp + fn) > 0 else 0.0
             recalls.append(rec)
         return float(sum(recalls)) / len(recalls)
-    elif average == "micro":
+    if average == "micro":
         tp = sum(1 for t, p in zip(y_true, y_pred) if t == p)
         fn = sum(1 for t, p in zip(y_true, y_pred) if t != p)
         return float(tp) / (tp + fn) if (tp + fn) > 0 else 0.0
-    else:
-        raise ValueError(f"Unknown average type: {average}")
+    raise ValueError(f"Unknown average type: {average}")
 
 
-def _compute_f1(y_true: List[int], y_pred: List[int], average: str = "binary") -> float:
+def _compute_f1(y_true: list[int], y_pred: list[int], average: str = "binary") -> float:
     """Compute F1 score. average='binary', 'macro', or 'micro'."""
     prec = _compute_precision(y_true, y_pred, average=average)
     rec = _compute_recall(y_true, y_pred, average=average)
@@ -102,7 +104,7 @@ def _compute_f1(y_true: List[int], y_pred: List[int], average: str = "binary") -
     return float(2 * prec * rec) / (prec + rec)
 
 
-def _compute_log_loss(y_true: List[int], y_prob: List[float]) -> float:
+def _compute_log_loss(y_true: list[int], y_prob: list[float]) -> float:
     """Compute binary log loss (cross-entropy)."""
     if len(y_true) == 0 or len(y_prob) == 0:
         return float("inf")
@@ -122,7 +124,7 @@ def _compute_log_loss(y_true: List[int], y_prob: List[float]) -> float:
     return float(sum(losses)) / len(losses)
 
 
-def _compute_brier_score(y_true: List[int], y_prob: List[float]) -> float:
+def _compute_brier_score(y_true: list[int], y_prob: list[float]) -> float:
     """Compute Brier score: mean squared error of probabilities."""
     if len(y_true) == 0 or len(y_prob) == 0:
         return float("inf")
@@ -133,7 +135,7 @@ def _compute_brier_score(y_true: List[int], y_prob: List[float]) -> float:
     return float(sum((p - t) ** 2 for p, t in zip(y_prob, y_true)) / len(y_true))
 
 
-def _compute_roc_auc_manual(y_true: List[int], y_prob: List[float]) -> float:
+def _compute_roc_auc_manual(y_true: list[int], y_prob: list[float]) -> float:
     """Compute ROC AUC manually using Mann-Whitney / trapezoidal rule.
 
     Handles tied prediction scores correctly.
@@ -155,7 +157,7 @@ def _compute_roc_auc_manual(y_true: List[int], y_prob: List[float]) -> float:
     # Sum 1-indexed ranks of positive samples
     # For ties, we use the average rank approach: find ranks and average
     rank_sum = 0
-    ties_tracker: Dict[float, List[int]] = {}
+    ties_tracker: dict[float, list[int]] = {}
     for i, (_, t) in enumerate(pairs):
         if t == 1:
             rank_sum += (i + 1)
@@ -195,11 +197,11 @@ def _compute_roc_auc_manual(y_true: List[int], y_prob: List[float]) -> float:
 
 
 def compute_metrics(
-    y_true: List[int],
-    y_pred: List[int],
-    y_prob: List[float] = None,
+    y_true: list[int],
+    y_pred: list[int],
+    y_prob: list[float] = None,
     task: str = "binary",
-) -> Dict[str, float]:
+) -> dict[str, float]:
     """Compute classification metrics for model evaluation.
 
     Supports binary and multi-class classification.
@@ -253,17 +255,17 @@ def compute_metrics(
 
 
 def _compute_binary_metrics(
-    y_true: List[int],
-    y_pred: List[int],
-    y_prob: List[float] = None,
-) -> Dict[str, float]:
+    y_true: list[int],
+    y_pred: list[int],
+    y_prob: list[float] = None,
+) -> dict[str, float]:
     """Compute metrics for binary classification."""
     accuracy = _compute_accuracy(y_true, y_pred)
     precision = _compute_precision(y_true, y_pred, average="binary")
     recall = _compute_recall(y_true, y_pred, average="binary")
     f1 = _compute_f1(y_true, y_pred, average="binary")
 
-    result: Dict[str, float] = {
+    result: dict[str, float] = {
         "accuracy": accuracy,
         "precision": precision,
         "recall": recall,
@@ -287,11 +289,11 @@ def _compute_binary_metrics(
 
 
 def _compute_multi_class_metrics(
-    y_true: List[int],
-    y_pred: List[int],
-    y_prob: List[float] = None,
-    classes: List[int] = None,
-) -> Dict[str, float]:
+    y_true: list[int],
+    y_pred: list[int],
+    y_prob: list[float] = None,
+    classes: list[int] = None,
+) -> dict[str, float]:
     """Compute metrics for multi-class classification."""
     if classes is None:
         classes = sorted(set(y_true) | set(y_pred))
@@ -303,7 +305,7 @@ def _compute_multi_class_metrics(
     macro_recall = _compute_recall(y_true, y_pred, average="macro")
     macro_f1 = _compute_f1(y_true, y_pred, average="macro")
 
-    result: Dict[str, float] = {
+    result: dict[str, float] = {
         "accuracy": accuracy,
         "macro_precision": macro_precision,
         "macro_recall": macro_recall,
@@ -323,7 +325,7 @@ def _compute_multi_class_metrics(
     return result
 
 
-def _compute_multi_log_loss(y_true: List[int], y_prob: List[float], classes: List[int]) -> float:
+def _compute_multi_log_loss(y_true: list[int], y_prob: list[float], classes: list[int]) -> float:
     """Compute multi-class log loss (cross-entropy).
 
     For binary y_prob (single probability), converts to one-vs-rest probabilities
@@ -367,7 +369,7 @@ def _prob_for_class(prob: float, n_classes: int, true_class_idx: int, eps: float
     return mass_to_true
 
 
-def _compute_multi_brier_score(y_true: List[int], y_prob: List[float], classes: List[int]) -> float:
+def _compute_multi_brier_score(y_true: list[int], y_prob: list[float], classes: list[int]) -> float:
     """Compute multi-class Brier score.
 
     For binary y_prob (single probability per sample), computes Brier against
@@ -401,7 +403,7 @@ class BaselineResult:
         status: str,
         sport: str,
         test_count: int,
-        metrics: Dict[str, float],
+        metrics: dict[str, float],
         train_count: int = 0,
         val_count: int = 0,
         note: str = "",
@@ -422,8 +424,8 @@ class BaselineResult:
 
 
 def majority_class_baseline(
-    y_true: List[int],
-) -> Dict[str, float]:
+    y_true: list[int],
+) -> dict[str, float]:
     """Majority-class baseline: always predict the majority class.
 
     Returns dict of metrics where the majority class is treated as label 1.
@@ -457,8 +459,8 @@ def majority_class_baseline(
 
 
 def prior_probability_baseline(
-    y_true: List[int],
-) -> Dict[str, float]:
+    y_true: list[int],
+) -> dict[str, float]:
     """Prior-probability baseline: predict win probability = P(win).
 
     Uses the empirical prior from y_true as the predicted probability for all
@@ -480,9 +482,9 @@ def prior_probability_baseline(
 
 
 def sport_specific_baseline(
-    records: List[dict],
+    records: list[dict],
     sport: str,
-) -> Dict[str, float]:
+) -> dict[str, float]:
     """Sport-specific simple statistical baseline.
 
     Uses sport-appropriate features to make simple predictions.
@@ -515,7 +517,7 @@ def sport_specific_baseline(
 # ---------------------------------------------------------------------------
 
 def validate_records(
-    records: List[dict],
+    records: list[dict],
     sport: str,
 ) -> bool:
     """Validate that records have the expected feature schema for the given sport.
@@ -551,9 +553,9 @@ def validate_records(
 
 
 def extract_labels_and_features(
-    records: List[dict],
+    records: list[dict],
     sport: str,
-) -> Tuple[List[int], List[List[float]]]:
+) -> tuple[list[int], list[list[float]]]:
     """Extract ground-truth labels and feature vectors from records.
 
     Returns
@@ -563,8 +565,8 @@ def extract_labels_and_features(
     X : List[List[float]]
         Feature vectors.
     """
-    y_true: List[int] = []
-    X: List[List[float]] = []
+    y_true: list[int] = []
+    X: list[list[float]] = []
 
     for record in records:
         label = record.get("label")
@@ -587,11 +589,11 @@ def extract_labels_and_features(
 # ---------------------------------------------------------------------------
 
 def run_baseline_evaluation(
-    records: List[dict],
+    records: list[dict],
     sport: str,
     config: Any = None,
     seed: int = 42,
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     """Run baseline evaluation on holdout set using genuine baseline strategies.
 
     Implements multiple baseline strategies that use the same held-out test
@@ -680,8 +682,8 @@ def run_baseline_evaluation(
     sport_metrics = sport_specific_baseline(test, sport)
 
     # Compute overall metrics summary
-    all_metrics: Dict[str, float] = {}
-    strategy_names: List[str] = []
+    all_metrics: dict[str, float] = {}
+    strategy_names: list[str] = []
 
     # Collect metrics across strategies, averaging where applicable
     # Accuracy
@@ -765,7 +767,7 @@ def run_baseline_evaluation(
         all_metrics["brier_score_note"] = "Brier score unavailable"
 
     # Compile per-strategy results
-    per_strategy: Dict[str, Dict[str, Any]] = {
+    per_strategy: dict[str, dict[str, Any]] = {
         "majority_class": majority_metrics,
         "prior_probability": prior_metrics,
         "sport_specific": sport_metrics,
@@ -820,11 +822,11 @@ def run_baseline_evaluation(
 # ---------------------------------------------------------------------------
 
 def setup_validation_benchmark(
-    basketball_match_ids: List[str],
-    cricket_match_ids: List[str],
-    volleyball_match_ids: List[str],
+    basketball_match_ids: list[str],
+    cricket_match_ids: list[str],
+    volleyball_match_ids: list[str],
     seed: int = 42,
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     """Set up validation benchmark across all three sports.
 
     Runs baseline evaluation for basketball, cricket, and volleyball using
@@ -855,20 +857,20 @@ def setup_validation_benchmark(
         ingest_all_volleyball_matches,
     )
 
-    results: Dict[str, Any] = {}
+    results: dict[str, Any] = {}
 
     # Basketball validation
-    print(f"=== Basketball Model Validation ===")
+    print("=== Basketball Model Validation ===")
     basketball_records = ingest_all_basketball_matches(basketball_match_ids)
     results["basketball"] = run_baseline_evaluation(basketball_records, "basketball", seed=seed)
 
     # Cricket validation
-    print(f"=== Cricket Model Validation ===")
+    print("=== Cricket Model Validation ===")
     cricket_records = ingest_all_cricket_matches(cricket_match_ids)
     results["cricket"] = run_baseline_evaluation(cricket_records, "cricket", seed=seed)
 
     # Volleyball validation
-    print(f"=== Volleyball Model Validation ===")
+    print("=== Volleyball Model Validation ===")
     volleyball_records = ingest_all_volleyball_matches(volleyball_match_ids)
     results["volleyball"] = run_baseline_evaluation(volleyball_records, "volleyball", seed=seed)
 
@@ -876,8 +878,8 @@ def setup_validation_benchmark(
     total_test = sum(r.get("test_count", 0) for r in results.values())
     sport_accuracies = []
     sport_roc_aucs = []
-    sport_roc_auc_notes: Dict[str, str] = {}
-    sport_verification: Dict[str, str] = {}
+    sport_roc_auc_notes: dict[str, str] = {}
+    sport_verification: dict[str, str] = {}
 
     for sport, r in results.items():
         m = r.get("metrics_summary", {})
@@ -893,7 +895,7 @@ def setup_validation_benchmark(
     avg_accuracy = float(sum(sport_accuracies) / len(sport_accuracies)) if sport_accuracies else 0.0
     avg_roc_auc = float(sum(sport_roc_aucs) / len(sport_roc_aucs)) if sport_roc_aucs else 0.5
 
-    print(f"\n=== Validation Benchmark Summary ===")
+    print("\n=== Validation Benchmark Summary ===")
     print(f"  Total test records: {total_test}")
     print(f"  Average accuracy across sports: {avg_accuracy:.4f}")
     print(f"  Average ROC AUC across sports: {avg_roc_auc:.4f}")

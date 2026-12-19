@@ -12,15 +12,16 @@ Architecture:
 All baseline models are pre-trained using the mock-provider dataset and stored
 as pickle files in backend/app/sports/*/models/*_baseline_logistic/{version}.pkl
 """
-import pickle
 import logging
+import pickle
 import sys
-from pathlib import Path
-from typing import Dict, List, Optional, Tuple, Any
-import numpy as np
-from datetime import datetime, timezone
 from dataclasses import dataclass, field
+from datetime import UTC, datetime
 from enum import Enum
+from pathlib import Path
+from typing import Any
+
+import numpy as np
 
 logger = logging.getLogger(__name__)
 
@@ -44,7 +45,7 @@ class MockModel:
         self._feature_count = feature_count
         self.feature_names = self._generate_feature_names()
 
-    def _generate_feature_names(self) -> List[str]:
+    def _generate_feature_names(self) -> list[str]:
         """Generate sensible feature names for the sport."""
         if "basketball" in self.sport:
             base = ["rating_diff", "home_advantage", "home_offensive_rating",
@@ -151,9 +152,9 @@ class MockModel:
         """Restore state after unpickling - regenerate feature_names from sport."""
         self.__dict__.update(state)
         # Ensure feature_names is generated based on sport
-        if not hasattr(self, 'feature_names'):
-            self._feature_count = getattr(self, '_feature_count',
-                                          len(getattr(self, 'coef_', [])))
+        if not hasattr(self, "feature_names"):
+            self._feature_count = getattr(self, "_feature_count",
+                                          len(getattr(self, "coef_", [])))
             self.feature_names = self._generate_feature_names()
         # Ensure coef_ and intercept_ are proper numpy arrays
         if isinstance(self.coef_, list):
@@ -164,8 +165,8 @@ class MockModel:
 
 # Register MockModel in __main__ module namespace for pickle deserialization
 # Pickle files were saved with 'main' module, so we need to register this class there
-if '__main__' not in sys.modules:
-    sys.modules['__main__'] = sys.modules[__name__]
+if "__main__" not in sys.modules:
+    sys.modules["__main__"] = sys.modules[__name__]
 
 
 class Sport(Enum):
@@ -183,8 +184,8 @@ class ModelType(Enum):
 @dataclass
 class ModelSpecificFeatures:
     """Feature schema for a specific sport's baseline model."""
-    feature_names: List[str] = field(default_factory=list)
-    feature_importance: Dict[str, float] = field(default_factory=dict)
+    feature_names: list[str] = field(default_factory=list)
+    feature_importance: dict[str, float] = field(default_factory=dict)
     n_features: int = 0
 
 
@@ -198,7 +199,7 @@ class BaselineModelMetadata:
     model_path: str
     is_loaded: bool = False
     feature_count: int = 0
-    last_loaded_at: Optional[str] = None
+    last_loaded_at: str | None = None
     license: str = "MIT"
     authors: str = "Claude Code"
     source: str = "https://github.com/aiodds/aiodds"
@@ -219,7 +220,7 @@ class BaselineModel:
     def __init__(
         self,
         model: Any,
-        feature_names: List[str],
+        feature_names: list[str],
         metadata: BaselineModelMetadata,
     ):
         """Initialize the baseline model.
@@ -234,7 +235,7 @@ class BaselineModel:
         self._metadata = metadata
         self._metadata.is_loaded = True
         self._metadata.feature_count = len(feature_names)
-        self._metadata.last_loaded_at = datetime.now(timezone.utc).isoformat()
+        self._metadata.last_loaded_at = datetime.now(UTC).isoformat()
 
         logger.info(
             f"Loaded baseline {metadata.sport} {metadata.model_type} v{metadata.version} "
@@ -247,7 +248,7 @@ class BaselineModel:
         return self._model
 
     @property
-    def feature_names(self) -> List[str]:
+    def feature_names(self) -> list[str]:
         """Get the feature names."""
         return self._feature_names
 
@@ -256,7 +257,7 @@ class BaselineModel:
         """Get the model metadata."""
         return self._metadata
 
-    def predict_proba(self, features: Dict[str, float]) -> Dict[str, float]:
+    def predict_proba(self, features: dict[str, float]) -> dict[str, float]:
         """Make probability prediction for home win.
 
         Args:
@@ -279,7 +280,7 @@ class BaselineModel:
             home_prob = float(proba[1])  # Probability of positive class (home win)
             away_prob = 1.0 - home_prob
         except Exception as e:
-            logger.error(f"Error predicting probability: {e}")
+            logger.exception(f"Error predicting probability: {e}")
             # Fallback: use simple linear combination
             coef = np.asarray(self._model.coef_).flatten()
             intercept = float(np.asarray(self._model.intercept_).flatten()[0])
@@ -292,7 +293,7 @@ class BaselineModel:
             "away_win_prob": away_prob,
         }
 
-    def predict(self, features: Dict[str, float]) -> Tuple[str, float]:
+    def predict(self, features: dict[str, float]) -> tuple[str, float]:
         """Make class prediction and probability.
 
         Args:
@@ -305,7 +306,7 @@ class BaselineModel:
         predicted_class = "home" if probs["home_win_prob"] >= 0.5 else "away"
         return predicted_class, probs["home_win_prob"]
 
-    def get_feature_importance(self) -> Dict[str, float]:
+    def get_feature_importance(self) -> dict[str, float]:
         """Get feature importance if available.
 
         Returns:
@@ -330,7 +331,7 @@ class BaselineModelLoader:
     - Loading failures are cached to avoid repeated attempts
     """
 
-    def __init__(self, project_root: Optional[Path] = None):
+    def __init__(self, project_root: Path | None = None):
         """Initialize the model loader.
 
         Args:
@@ -340,8 +341,8 @@ class BaselineModelLoader:
             # Default to current working directory (project root where app/ lives)
             project_root = Path.cwd()
         self._project_root = Path(project_root)
-        self._models: Dict[str, BaselineModel] = {}  # sport:version -> model
-        self._loading_errors: Dict[str, str] = {}  # sport:version -> error message
+        self._models: dict[str, BaselineModel] = {}  # sport:version -> model
+        self._loading_errors: dict[str, str] = {}  # sport:version -> error message
 
     @property
     def project_root(self) -> Path:
@@ -349,7 +350,7 @@ class BaselineModelLoader:
         return self._project_root
 
     @property
-    def models(self) -> Dict[str, BaselineModel]:
+    def models(self) -> dict[str, BaselineModel]:
         """Get all loaded models."""
         return self._models
 
@@ -364,15 +365,14 @@ class BaselineModelLoader:
             Path object to the model pickle file
         """
         model_subdir = f"{sport.value}_baseline_logistic"
-        model_path = self._project_root / "app" / "sports" / sport.value / "models" / model_subdir / f"{version}.pkl"
-        return model_path
+        return self._project_root / "app" / "sports" / sport.value / "models" / model_subdir / f"{version}.pkl"
 
     def load_model(
         self,
         sport: Sport,
         version: str = "v1",
         force_reload: bool = False,
-    ) -> Optional[BaselineModel]:
+    ) -> BaselineModel | None:
         """Load a baseline model.
 
         Args:
@@ -411,10 +411,10 @@ class BaselineModelLoader:
             # The pickle files contain MockModel objects that were pickled with __main__ namespace
             # We need to ensure MockModel is available in __main__ before unpickling
             import app.core.model_loader as model_loader_mod
-            if '__main__' not in sys.modules:
-                sys.modules['__main__'] = sys.modules[__name__]
+            if "__main__" not in sys.modules:
+                sys.modules["__main__"] = sys.modules[__name__]
             # Ensure MockModel is accessible
-            sys.modules['__main__'].MockModel = model_loader_mod.MockModel
+            sys.modules["__main__"].MockModel = model_loader_mod.MockModel
 
             # Load the pickle file
             with open(model_path, "rb") as f:
@@ -447,13 +447,13 @@ class BaselineModelLoader:
                 feature_count = getattr(model, "feature_count", len(feature_names))
 
             if not model:
-                error_msg = f"Invalid model file: missing model object"
+                error_msg = "Invalid model file: missing model object"
                 self._loading_errors[model_key] = error_msg
                 logger.error(error_msg)
                 return None
 
             if not feature_names:
-                error_msg = f"Invalid model file: missing feature_names"
+                error_msg = "Invalid model file: missing feature_names"
                 self._loading_errors[model_key] = error_msg
                 logger.error(error_msg)
                 return None
@@ -485,9 +485,9 @@ class BaselineModelLoader:
     def predict(
         self,
         sport: Sport,
-        features: Dict[str, float],
+        features: dict[str, float],
         version: str = "v1",
-    ) -> Optional[Dict[str, float]]:
+    ) -> dict[str, float] | None:
         """Make prediction for a sport.
 
         Args:
@@ -507,9 +507,9 @@ class BaselineModelLoader:
     def predict_batch(
         self,
         sport: Sport,
-        features_list: List[Dict[str, float]],
+        features_list: list[dict[str, float]],
         version: str = "v1",
-    ) -> List[Dict[str, float]]:
+    ) -> list[dict[str, float]]:
         """Make batch predictions for a sport.
 
         Args:
@@ -526,7 +526,7 @@ class BaselineModelLoader:
             predictions.append(pred)
         return predictions
 
-    def get_available_models(self) -> List[str]:
+    def get_available_models(self) -> list[str]:
         """Get list of all available models.
 
         Returns:
@@ -534,7 +534,7 @@ class BaselineModelLoader:
         """
         return list(self._models.keys())
 
-    def get_model_info(self, sport: Sport, version: str = "v1") -> Optional[Dict[str, Any]]:
+    def get_model_info(self, sport: Sport, version: str = "v1") -> dict[str, Any] | None:
         """Get metadata about a model.
 
         Args:
@@ -558,7 +558,7 @@ class BaselineModelLoader:
             "is_loaded": model.metadata.is_loaded,
         }
 
-    def list_loaded_models(self) -> List[Dict[str, Any]]:
+    def list_loaded_models(self) -> list[dict[str, Any]]:
         """List all loaded models with their metadata.
 
         Returns:
@@ -583,10 +583,10 @@ class BaselineModelLoader:
 
 
 # Global loader instance
-_loader: Optional[BaselineModelLoader] = None
+_loader: BaselineModelLoader | None = None
 
 
-def get_model_loader(project_root: Optional[Path] = None) -> BaselineModelLoader:
+def get_model_loader(project_root: Path | None = None) -> BaselineModelLoader:
     """Get or create the global model loader.
 
     Args:
@@ -610,29 +610,18 @@ if __name__ == "__main__":
     loader = get_model_loader()
     project_root = loader.project_root
 
-    print(f"Project root: {project_root}")
 
     # Try to load models
     for sport in Sport:
         version = "v1"
-        print(f"\nLoading {sport.value} {version} model...")
         model = loader.load_model(sport, version)
 
         if model:
-            print(f"✓ Model loaded successfully")
-            print(f"  Sport: {model.metadata.sport}")
-            print(f"  Version: {model.metadata.version}")
-            print(f"  Feature count: {model.metadata.feature_count}")
-            print(f"  Feature names: {model.feature_names[:5]}...")
 
             # Test prediction
-            print(f"\nTesting prediction with dummy features...")
-            test_features = {name: 0.5 for name in model.feature_names[:5]}
+            test_features = dict.fromkeys(model.feature_names[:5], 0.5)
             pred = model.predict_proba(test_features)
-            print(f"  Home win prob: {pred['home_win_prob']:.4f}")
-            print(f"  Away win prob: {pred['away_win_prob']:.4f}")
         else:
-            print(f"✗ Failed to load model")
+            pass
 
     # List all loaded models
-    print(f"\nLoaded models: {loader.list_loaded_models()}")

@@ -1,11 +1,12 @@
 """Volleyball-specific models."""
-from sqlalchemy import String, Integer, ForeignKey, DateTime, Float, Index, JSON, Column
-from sqlalchemy.dialects.postgresql import UUID, JSONB
-from sqlalchemy.orm import Mapped, mapped_column, relationship
-from datetime import datetime
+from datetime import UTC, datetime
 from enum import Enum
+from typing import Any
 from uuid import uuid4
-from typing import Dict, List, Any, Optional
+
+from sqlalchemy import JSON, Float, ForeignKey, Index, Integer, String
+from sqlalchemy.dialects.postgresql import JSONB, UUID
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.database import Base
 
@@ -59,7 +60,7 @@ class VolleyballMatchState(Base):
     technical_timeouts_taken: Mapped[list] = mapped_column(JSON, default=list, nullable=False)
     home_challenges: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     away_challenges: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
-    updated_at: Mapped[datetime] = mapped_column(default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(default=lambda: datetime.now(UTC), onupdate=lambda: datetime.now(UTC), nullable=False)
 
     match: Mapped["Match"] = relationship("Match", back_populates="volleyball_state")
 
@@ -110,7 +111,7 @@ class VolleyballSetStats(Base):
     digs_total: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     digs_excellent: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     digs_good: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
-    rotation_stats: Mapped[Dict[str, Any]] = mapped_column(JSONB, default=dict, nullable=False)
+    rotation_stats: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict, nullable=False)
     winner: Mapped[str | None] = mapped_column(String(10), nullable=True)
     duration_seconds: Mapped[int | None] = mapped_column(Integer, nullable=True)
 
@@ -124,7 +125,7 @@ class VolleyballSetStats(Base):
     def is_home_win(self) -> bool | None:
         if self.winner == "home":
             return True
-        elif self.winner == "away":
+        if self.winner == "away":
             return False
         return None
 
@@ -174,7 +175,7 @@ class VolleyballMatchEvent(Base):
     team: Mapped[str | None] = mapped_column(String(10), nullable=True)
     player_name: Mapped[str | None] = mapped_column(String(100), nullable=True)
     details: Mapped[dict] = mapped_column(JSONB, default=dict, nullable=False)
-    created_at: Mapped[datetime] = mapped_column(default=datetime.utcnow, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(default=lambda: datetime.now(UTC), nullable=False)
 
     # Composite index for common queries
     __table_args__ = (

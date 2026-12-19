@@ -1,10 +1,11 @@
 """User model for authentication and authorization."""
-from sqlalchemy import String, Boolean, DateTime, Index
-from sqlalchemy.dialects.postgresql import UUID
-from sqlalchemy.orm import Mapped, mapped_column, relationship
 from datetime import datetime, timedelta
-from uuid import uuid4
 from enum import Enum as PyEnum
+from uuid import uuid4
+
+from sqlalchemy import DateTime, Index, String
+from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.database import Base
 
@@ -97,14 +98,12 @@ class User(Base):
         """Check if user has valid API key."""
         if not self.api_key or not self.api_key_active:
             return False
-        if self.refresh_token_expires_at and datetime.utcnow() > self.refresh_token_expires_at:
-            return False
-        return True
+        return not (self.refresh_token_expires_at and datetime.utcnow() > self.refresh_token_expires_at)
 
     def generate_api_key(self) -> str:
         """Generate a new API key."""
-        import secrets
         import base64
+        import secrets
         self.api_key = base64.urlsafe_b64encode(secrets.token_bytes(32)).decode()
         self.api_key_active = True
         self.refresh_token = base64.urlsafe_b64encode(secrets.token_bytes(32)).decode()
@@ -125,10 +124,10 @@ class User(Base):
         """Check if user wants notifications for this alert type."""
         if alert_type == "value":
             return self.notify_on_value_opportunities
-        elif alert_type == "sharp_movement":
+        if alert_type == "sharp_movement":
             return self.notify_on_sharp_movements
-        elif alert_type == "set_shock":
+        if alert_type == "set_shock":
             return self.notify_on_set_shocks
-        elif alert_type == "game_shock":
+        if alert_type == "game_shock":
             return self.notify_on_game_shocks
         return True

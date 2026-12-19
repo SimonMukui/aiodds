@@ -1,16 +1,14 @@
 """Abstract base provider pattern with priority-based fallback."""
+import asyncio
+import logging
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 from datetime import datetime
-from typing import Dict, List, Optional, Any, Tuple
-from enum import Enum as PyEnum
-import logging
-import asyncio
+from typing import Any
 
 from app.analysis.providers.health_monitor import (
-    health_registry,
-    ProviderStatus,
     ProviderHealthMonitor,
+    health_registry,
 )
 
 logger = logging.getLogger(__name__)
@@ -40,8 +38,8 @@ class ProviderAuthError(ProviderError):
 class ProviderResult:
     """Result from a provider call."""
     success: bool
-    data: Optional[Any] = None
-    error: Optional[str] = None
+    data: Any | None = None
+    error: str | None = None
     latency_ms: float = 0.0
     provider: str = ""
     timestamp: datetime = field(default_factory=datetime.utcnow)
@@ -55,7 +53,7 @@ class PriorityProvider:
     """Wrapper for a provider with its priority and health monitor."""
     provider: "BaseProvider"
     priority: int
-    health_monitor: Optional[ProviderHealthMonitor] = None
+    health_monitor: ProviderHealthMonitor | None = None
 
     def is_healthy(self) -> bool:
         """Check if provider is healthy."""
@@ -73,38 +71,38 @@ class PriorityProvider:
 class BaseProvider(ABC):
     """Abstract base class for data providers with health monitoring."""
 
-    def __init__(self, name: str, base_url: str, api_key: Optional[str] = None, timeout: int = 30):
+    def __init__(self, name: str, base_url: str, api_key: str | None = None, timeout: int = 30):
         self.name = name
         self.base_url = base_url
         self.api_key = api_key
         self.timeout = timeout
         self._session = None
-        self._health_monitor: Optional[ProviderHealthMonitor] = None
+        self._health_monitor: ProviderHealthMonitor | None = None
 
     @property
-    def health_monitor(self) -> Optional[ProviderHealthMonitor]:
+    def health_monitor(self) -> ProviderHealthMonitor | None:
         """Get health monitor for this provider."""
         if self._health_monitor is None:
             self._health_monitor = health_registry.get_monitor(self.name)
         return self._health_monitor
 
     @abstractmethod
-    async def fetch_upcoming_matches(self, days_ahead: int = 7, **kwargs) -> List[Dict]:
+    async def fetch_upcoming_matches(self, days_ahead: int = 7, **kwargs) -> list[dict]:
         """Fetch upcoming matches."""
         pass
 
     @abstractmethod
-    async def fetch_live_matches(self, **kwargs) -> List[Dict]:
+    async def fetch_live_matches(self, **kwargs) -> list[dict]:
         """Fetch currently live matches."""
         pass
 
     @abstractmethod
-    async def fetch_match_details(self, match_id: str, **kwargs) -> Dict:
+    async def fetch_match_details(self, match_id: str, **kwargs) -> dict:
         """Fetch detailed match data."""
         pass
 
     @abstractmethod
-    async def fetch_odds(self, match_id: str, **kwargs) -> List[Dict]:
+    async def fetch_odds(self, match_id: str, **kwargs) -> list[dict]:
         """Fetch odds for a match."""
         pass
 
@@ -157,7 +155,7 @@ class BaseProvider(ABC):
 class PriorityProviderChain:
     """Chain of providers with priority-based fallback."""
 
-    def __init__(self, providers: List[PriorityProvider]):
+    def __init__(self, providers: list[PriorityProvider]):
         self.providers = sorted(providers, key=lambda p: p.priority)
         self._max_retries = 3
 
@@ -192,7 +190,7 @@ class PriorityProviderChain:
 
             provider = provider_wrapper.provider
 
-            for attempt in range(max_retries):
+            for _attempt in range(max_retries):
                 try:
                     start = datetime.utcnow()
 
@@ -221,7 +219,7 @@ class PriorityProviderChain:
                         provider=provider.name
                     )
 
-                except asyncio.TimeoutError:
+                except TimeoutError:
                     error = f"Timeout after {provider.timeout}s"
                     errors.append(f"{provider.name}: {error}")
                     logger.warning(f"Provider {provider.name} timeout: {error}")
@@ -241,7 +239,7 @@ class PriorityProviderChain:
 
                 except ProviderAuthError as e:
                     errors.append(f"{provider.name}: auth - {e}")
-                    logger.error(f"Provider {provider.name} auth error: {e}")
+                    logger.exception(f"Provider {provider.name} auth error: {e}")
 
                     if provider_wrapper.health_monitor:
                         provider_wrapper.health_monitor.record_failure(str(e))
@@ -271,7 +269,7 @@ class PriorityProviderChain:
         )
 
     @classmethod
-    def from_config(cls, config: Dict[str, PriorityProvider]) -> "PriorityProviderChain":
+    def from_config(cls, config: dict[str, PriorityProvider]) -> "PriorityProviderChain":
         """Create chain from configuration dictionary."""
         providers = [
             PriorityProvider(provider=prov, priority=prio)
@@ -286,7 +284,7 @@ class CachedProviderResult:
     data: Any
     from_cache: bool = False
     cache_ttl_seconds: int = 300
-    cached_at: Optional[datetime] = None
+    cached_at: datetime | None = None
     provider: str = ""
 
     def is_fresh(self, max_age_seconds: int = 300) -> bool:
@@ -298,7 +296,7 @@ class CachedProviderResult:
 
 
 # Utility function for provider registration
-def register_provider_chain(name: str, providers: List[PriorityProvider]) -> PriorityProviderChain:
+def register_provider_chain(name: str, providers: list[PriorityProvider]) -> PriorityProviderChain:
     """Register a provider chain with the health monitoring system."""
     for provider_wrapper in providers:
         if provider_wrapper.health_monitor:
@@ -323,7 +321,7 @@ def track_provider_call(provider_attribute: str = "provider"):
 
                 # Record success
                 provider = getattr(self, provider_attribute, None)
-                if provider and hasattr(provider, 'health_monitor') and provider.health_monitor:
+                if provider and hasattr(provider, "health_monitor") and provider.health_monitor:
                     provider.health_monitor.record_success(latency)
 
                 return result
@@ -332,7 +330,7 @@ def track_provider_call(provider_attribute: str = "provider"):
 
                 # Record failure
                 provider = getattr(self, provider_attribute, None)
-                if provider and hasattr(provider, 'health_monitor') and provider.health_monitor:
+                if provider and hasattr(provider, "health_monitor") and provider.health_monitor:
                     provider.health_monitor.record_failure(str(e))
 
                 raise

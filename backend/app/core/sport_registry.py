@@ -1,21 +1,20 @@
 """Sport registry for dynamic sport management and extensibility."""
+import logging
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
-from typing import Dict, List, Optional, Type, Set
-from enum import Enum
-import logging
+from enum import StrEnum
 
 logger = logging.getLogger(__name__)
 
 
-class SportCode(str, Enum):
+class SportCode(StrEnum):
     """Supported sport codes."""
     VOLLEYBALL = "volleyball"
     BASKETBALL = "basketball"
     CRICKET = "cricket"
 
 
-class MarketType(str, Enum):
+class MarketType(StrEnum):
     """Standard market types across sports."""
     MATCH_WINNER = "match_winner"
     SET_WINNER = "set_winner"
@@ -28,7 +27,7 @@ class MarketType(str, Enum):
     PLAYER_PROPS = "player_props"
 
 
-class PeriodType(str, Enum):
+class PeriodType(StrEnum):
     """Match period types."""
     PRE_MATCH = "pre_match"
     SET = "set"
@@ -54,9 +53,9 @@ class SportConfig:
     # Time
     has_clock: bool = False
     clock_direction: str = "countdown"  # "countdown" or "countup"
-    period_duration_seconds: Optional[int] = None
+    period_duration_seconds: int | None = None
     # Markets
-    supported_markets: List[MarketType] = field(default_factory=list)
+    supported_markets: list[MarketType] = field(default_factory=list)
     # Features
     has_rotations: bool = False
     has_player_positions: bool = False
@@ -66,14 +65,14 @@ class SportConfig:
     momentum_window_seconds: int = 300
     # Data requirements
     requires_detailed_events: bool = True
-    event_types: List[str] = field(default_factory=list)
+    event_types: list[str] = field(default_factory=list)
     # Model configuration
-    model_features: List[str] = field(default_factory=list)
+    model_features: list[str] = field(default_factory=list)
     calibration_method: str = "isotonic"
 
 
 # Sport configurations
-SPORT_CONFIGS: Dict[SportCode, SportConfig] = {
+SPORT_CONFIGS: dict[SportCode, SportConfig] = {
     SportCode.VOLLEYBALL: SportConfig(
         code=SportCode.VOLLEYBALL,
         name="Volleyball",
@@ -223,7 +222,7 @@ class SportModel(ABC):
         pass
 
     @abstractmethod
-    def get_feature_names(self) -> List[str]:
+    def get_feature_names(self) -> list[str]:
         """Get list of feature names this model expects."""
         pass
 
@@ -239,34 +238,34 @@ class SportProvider(ABC):
 
     @property
     @abstractmethod
-    def supported_sports(self) -> Set[SportCode]:
+    def supported_sports(self) -> set[SportCode]:
         """Sports this provider supports."""
         pass
 
     @abstractmethod
-    async def fetch_upcoming_matches(self, sport: SportCode, days_ahead: int = 7) -> List[dict]:
+    async def fetch_upcoming_matches(self, sport: SportCode, days_ahead: int = 7) -> list[dict]:
         """Fetch upcoming matches."""
         pass
 
     @abstractmethod
-    async def fetch_live_matches(self, sport: SportCode) -> List[dict]:
+    async def fetch_live_matches(self, sport: SportCode) -> list[dict]:
         """Fetch currently live matches."""
         pass
 
     @abstractmethod
-    async def fetch_match_details(self, sport: SportCode, match_id: str) -> Optional[dict]:
+    async def fetch_match_details(self, sport: SportCode, match_id: str) -> dict | None:
         """Fetch detailed match data."""
         pass
 
     @abstractmethod
-    async def fetch_odds(self, sport: SportCode, match_id: str) -> List[dict]:
+    async def fetch_odds(self, sport: SportCode, match_id: str) -> list[dict]:
         """Fetch odds for a match."""
         pass
 
     @abstractmethod
     async def fetch_historical_matches(
         self, sport: SportCode, start_date: str, end_date: str
-    ) -> List[dict]:
+    ) -> list[dict]:
         """Fetch historical matches for training."""
         pass
 
@@ -275,10 +274,10 @@ class SportRegistry:
     """Central registry for sport configurations, models, and providers."""
 
     def __init__(self):
-        self._configs: Dict[SportCode, SportConfig] = SPORT_CONFIGS.copy()
-        self._models: Dict[SportCode, SportModel] = {}
-        self._providers: List[SportProvider] = []
-        self._event_classes: Dict[SportCode, Type[SportEvent]] = {}
+        self._configs: dict[SportCode, SportConfig] = SPORT_CONFIGS.copy()
+        self._models: dict[SportCode, SportModel] = {}
+        self._providers: list[SportProvider] = []
+        self._event_classes: dict[SportCode, type[SportEvent]] = {}
 
     def get_config(self, sport: SportCode) -> SportConfig:
         """Get sport configuration."""
@@ -293,7 +292,7 @@ class SportRegistry:
         self._models[sport] = model
         logger.info(f"Registered model for {sport}")
 
-    def get_model(self, sport: SportCode) -> Optional[SportModel]:
+    def get_model(self, sport: SportCode) -> SportModel | None:
         """Get registered model for sport."""
         return self._models.get(sport)
 
@@ -302,23 +301,23 @@ class SportRegistry:
         self._providers.append(provider)
         logger.info(f"Registered provider: {provider.provider_name} for {provider.supported_sports}")
 
-    def get_providers(self, sport: SportCode) -> List[SportProvider]:
+    def get_providers(self, sport: SportCode) -> list[SportProvider]:
         """Get providers supporting a sport."""
         return [p for p in self._providers if sport in p.supported_sports]
 
-    def register_event_class(self, sport: SportCode, event_class: Type[SportEvent]) -> None:
+    def register_event_class(self, sport: SportCode, event_class: type[SportEvent]) -> None:
         """Register sport-specific event class."""
         self._event_classes[sport] = event_class
 
-    def get_event_class(self, sport: SportCode) -> Optional[Type[SportEvent]]:
+    def get_event_class(self, sport: SportCode) -> type[SportEvent] | None:
         """Get sport-specific event class."""
         return self._event_classes.get(sport)
 
-    def get_supported_sports(self) -> List[SportCode]:
+    def get_supported_sports(self) -> list[SportCode]:
         """Get list of all supported sports."""
         return list(self._configs.keys())
 
-    def get_supported_markets(self, sport: SportCode) -> List[MarketType]:
+    def get_supported_markets(self, sport: SportCode) -> list[MarketType]:
         """Get supported markets for a sport."""
         return self.get_config(sport).supported_markets
 

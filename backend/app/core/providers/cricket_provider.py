@@ -8,11 +8,11 @@ Priority order for data sources (free first, premium later):
 5. Mock data for development/validation
 """
 
-from app.core.providers.base_provider import SportProvider, ProviderHealthChecker, ProviderConfig
-from app.core.sport_registry import SportCode, SportConfig
-from typing import List, Dict, Optional
-import asyncio
+
 import aiohttp
+
+from app.core.providers.base_provider import ProviderConfig, ProviderHealthChecker, SportProvider
+from app.core.sport_registry import SportCode
 
 
 class CricketProvider(SportProvider):
@@ -25,7 +25,7 @@ class CricketProvider(SportProvider):
     def __init__(self, name: str, config: ProviderConfig):
         self._name = name
         self._config = config
-        self._session: Optional[aiohttp.ClientSession] = None
+        self._session: aiohttp.ClientSession | None = None
 
     @property
     def provider_name(self) -> str:
@@ -47,7 +47,7 @@ class CricketProvider(SportProvider):
             await self._session.close()
             self._session = None
 
-    async def fetch_upcoming_matches(self, sport: SportCode, days_ahead: int = 7) -> List[dict]:
+    async def fetch_upcoming_matches(self, sport: SportCode, days_ahead: int = 7) -> list[dict]:
         """Fetch upcoming cricket matches using free data sources first."""
         if sport != SportCode.CRICKET:
             return []
@@ -68,12 +68,11 @@ class CricketProvider(SportProvider):
             # Priority 4: TheSportsAPI (premium)
             matches = await self._fetch_from_thetasportsapi(session)
             return matches or []
-        except Exception as e:
+        except Exception:
             # Log and return empty list rather than failing - free first approach
-            print(f"Error fetching cricket upcoming matches: {e}")
             return []
 
-    async def _fetch_from_cricsheet(self, session: aiohttp.ClientSession) -> List[dict]:
+    async def _fetch_from_cricsheet(self, session: aiohttp.ClientSession) -> list[dict]:
         """Fetch cricket matches from cricsheet (free data downloads).
 
         cricsheet provides cricket match data as downloaded JSON/YAML files.
@@ -84,7 +83,7 @@ class CricketProvider(SportProvider):
         # In practice: parse actual cricsheet JSON/YAML downloads
         return await self._mock_matches(session)
 
-    async def _fetch_from_nba_stats_adapted(self, session: aiohttp.ClientSession) -> List[dict]:
+    async def _fetch_from_nba_stats_adapted(self, session: aiohttp.ClientSession) -> list[dict]:
         """Fetch cricket matches adapted from NBA stats API patterns (free data).
 
         The NBA stats API provides basketball data without requiring sport-specific
@@ -97,11 +96,11 @@ class CricketProvider(SportProvider):
         # the same free-data-source philosophy
         return await self._mock_matches(session)
 
-    async def _mock_matches(self, session: aiohttp.ClientSession) -> List[dict]:
+    async def _mock_matches(self, session: aiohttp.ClientSession) -> list[dict]:
         """Generate mock cricket matches for development."""
         matches = []
-        from datetime import datetime, timedelta
         import random
+        from datetime import datetime, timedelta
 
         for i in range(random.randint(5, 15)):
             start_time = datetime.utcnow() + timedelta(days=random.randint(0, 30))
@@ -116,14 +115,14 @@ class CricketProvider(SportProvider):
             })
         return matches
 
-    async def _fetch_from_sportmonks(self, session: aiohttp.ClientSession) -> List[dict]:
+    async def _fetch_from_sportmonks(self, session: aiohttp.ClientSession) -> list[dict]:
         """Fetch from Sportmonks API."""
         if not self._config.requires_api_key or not self._config.api_key:
             # Free mock mode or no key configured
             return await self._mock_matches(session)
 
         api_key = self._config.api_key
-        url = f"https://api.sportmonks.com/v3/cricket/fixtures"
+        url = "https://api.sportmonks.com/v3/cricket/fixtures"
         params = {
             "api_key": api_key,
             "season": "current",
@@ -135,7 +134,7 @@ class CricketProvider(SportProvider):
                 return self._parse_sportmonks_fixtures(data)
             return []
 
-    async def _parse_sportmonks_fixtures(self, data: dict) -> List[dict]:
+    async def _parse_sportmonks_fixtures(self, data: dict) -> list[dict]:
         """Parse Sportmonks cricket fixtures data."""
         matches = []
         # Sportmonks returns fixtures in a specific format
@@ -153,13 +152,13 @@ class CricketProvider(SportProvider):
                 })
         return matches
 
-    async def _fetch_from_thetasportsapi(self, session: aiohttp.ClientSession) -> List[dict]:
+    async def _fetch_from_thetasportsapi(self, session: aiohttp.ClientSession) -> list[dict]:
         """Fetch from TheSportsAPI."""
         if not self._config.requires_api_key or not self._config.api_key:
             return await self._mock_matches(session)
 
         api_key = self._config.api_key
-        url = f"https://api.the-sports.com/v1/cricket/matches"
+        url = "https://api.the-sports.com/v1/cricket/matches"
         params = {
             "access_key": api_key,
             "discipline_id": "2"  # Cricket discipline
@@ -170,7 +169,7 @@ class CricketProvider(SportProvider):
                 return self._parse_thetasportsapi_matches(data)
             return []
 
-    async def _parse_thetasportsapi_matches(self, data: dict) -> List[dict]:
+    async def _parse_thetasportsapi_matches(self, data: dict) -> list[dict]:
         """Parse TheSportsAPI cricket matches data."""
         matches = []
         # TheSportsAPI returns matches in a specific format
@@ -188,22 +187,21 @@ class CricketProvider(SportProvider):
                 })
         return matches
 
-    async def fetch_live_matches(self, sport: SportCode) -> List[dict]:
+    async def fetch_live_matches(self, sport: SportCode) -> list[dict]:
         """Fetch currently live cricket matches."""
         if sport != SportCode.CRICKET:
             return []
         session = await self._get_session()
         try:
             return await self._fetch_live_from_api(session)
-        except Exception as e:
-            print(f"Error fetching live cricket matches: {e}")
+        except Exception:
             return []
 
-    async def _fetch_live_from_api(self, session: aiohttp.ClientSession) -> List[dict]:
+    async def _fetch_live_from_api(self, session: aiohttp.ClientSession) -> list[dict]:
         """Fetch live cricket matches from API."""
         return await self._mock_live_matches(session)
 
-    async def _mock_live_matches(self, session: aiohttp.ClientSession) -> List[dict]:
+    async def _mock_live_matches(self, session: aiohttp.ClientSession) -> list[dict]:
         """Generate mock cricket live matches."""
         matches = []
         import random
@@ -223,7 +221,7 @@ class CricketProvider(SportProvider):
             })
         return matches
 
-    async def fetch_match_details(self, sport: SportCode, match_id: str) -> Optional[dict]:
+    async def fetch_match_details(self, sport: SportCode, match_id: str) -> dict | None:
         """Fetch detailed cricket match data."""
         if sport != SportCode.CRICKET:
             return None
@@ -233,11 +231,10 @@ class CricketProvider(SportProvider):
             if details:
                 return details
             return await self._mock_match_details(match_id)
-        except Exception as e:
-            print(f"Error fetching cricket match details: {e}")
+        except Exception:
             return await self._mock_match_details(match_id)
 
-    async def _fetch_from_api_details(self, session: aiohttp.ClientSession, match_id: str) -> Optional[dict]:
+    async def _fetch_from_api_details(self, session: aiohttp.ClientSession, match_id: str) -> dict | None:
         """Fetch match details from external API."""
         # Placeholder for actual API call
         return None
@@ -255,38 +252,36 @@ class CricketProvider(SportProvider):
             "venue": {"name": "Stadium"},
         }
 
-    async def fetch_odds(self, sport: SportCode, match_id: str) -> List[dict]:
+    async def fetch_odds(self, sport: SportCode, match_id: str) -> list[dict]:
         """Fetch odds for a cricket match."""
         if sport != SportCode.CRICKET:
             return []
         session = await self._get_session()
         try:
             return await self._fetch_odds_from_api(session, match_id)
-        except Exception as e:
-            print(f"Error fetching cricket odds: {e}")
+        except Exception:
             return []
 
-    async def _fetch_odds_from_api(self, session: aiohttp.ClientSession, match_id: str) -> List[dict]:
+    async def _fetch_odds_from_api(self, session: aiohttp.ClientSession, match_id: str) -> list[dict]:
         """Fetch odds from external API."""
         # Would integrate with TheOddsAPI, Pinnacle, Betfair, etc.
         return []
 
     async def fetch_historical_matches(
         self, sport: SportCode, start_date: str, end_date: str
-    ) -> List[dict]:
+    ) -> list[dict]:
         """Fetch historical cricket matches."""
         if sport != SportCode.CRICKET:
             return []
         session = await self._get_session()
         try:
             return await self._fetch_historical_from_api(session, sport, start_date, end_date)
-        except Exception as e:
-            print(f"Error fetching historical cricket matches: {e}")
+        except Exception:
             return []
 
     async def _fetch_historical_from_api(
         self, session: aiohttp.ClientSession, sport: SportCode, start_date: str, end_date: str
-    ) -> List[dict]:
+    ) -> list[dict]:
         """Fetch historical data from external API."""
         # Would integrate with cricsheet historical data, etc.
         return []

@@ -1,22 +1,25 @@
 """Historical data ingestion pipeline."""
+import logging
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
-from datetime import datetime, timedelta
-from typing import List, Dict, Optional, Set
+from datetime import datetime
 from uuid import UUID
-import asyncio
-import logging
 
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, and_
 
 from app.core.database import get_db_session
-from app.core.providers import provider_manager, HistoricalProvider
+from app.core.providers import HistoricalProvider, provider_manager
 from app.core.sport_registry import SportCode, get_registry
 from app.models import (
-    Sport, Competition, Venue, Team, Player, Match, MatchParticipant,
-    VolleyballMatchState, VolleyballSetStats, VolleyballMatchEvent,
-    VolleyballTeamRating,
+    Competition,
+    Match,
+    MatchParticipant,
+    Player,
+    Sport,
+    Team,
+    Venue,
+    VolleyballMatchEvent,
 )
 
 logger = logging.getLogger(__name__)
@@ -31,7 +34,7 @@ class IngestionResult:
     matches_updated: int = 0
     events_processed: int = 0
     players_processed: int = 0
-    errors: List[str] = None
+    errors: list[str] = None
     duration_seconds: float = 0.0
 
     def __post_init__(self):
@@ -150,7 +153,7 @@ class HistoricalIngestionPipeline(BaseIngestionPipeline):
         start_date: datetime,
         end_date: datetime,
         batch_size: int = 100,
-        provider_name: Optional[str] = None,
+        provider_name: str | None = None,
     ) -> IngestionResult:
         """Run historical ingestion for a date range."""
         start_time = datetime.utcnow()
@@ -180,13 +183,13 @@ class HistoricalIngestionPipeline(BaseIngestionPipeline):
             logger.info(f"Historical ingestion completed in {result.duration_seconds:.1f}s: {result}")
 
         except Exception as e:
-            logger.error(f"Historical ingestion failed: {e}")
+            logger.exception(f"Historical ingestion failed: {e}")
             result.errors.append(str(e))
             result.duration_seconds = (datetime.utcnow() - start_time).total_seconds()
 
         return result
 
-    async def _process_batch(self, matches: List[Dict], result: IngestionResult) -> None:
+    async def _process_batch(self, matches: list[dict], result: IngestionResult) -> None:
         """Process a batch of matches."""
         async with get_db_session() as db:
             sport = await self._get_or_create_sport(db)
@@ -196,13 +199,13 @@ class HistoricalIngestionPipeline(BaseIngestionPipeline):
                     await self._process_match(db, match_data, sport, result)
                     result.matches_processed += 1
                 except Exception as e:
-                    logger.error(f"Error processing match {match_data.get('external_id')}: {e}")
+                    logger.exception(f"Error processing match {match_data.get('external_id')}: {e}")
                     result.errors.append(f"Match {match_data.get('external_id')}: {e}")
 
             await db.commit()
 
     async def _process_match(
-        self, db: AsyncSession, match_data: Dict, sport: Sport, result: IngestionResult
+        self, db: AsyncSession, match_data: dict, sport: Sport, result: IngestionResult
     ) -> None:
         """Process a single match."""
         external_id = match_data.get("external_id")
@@ -311,7 +314,7 @@ class HistoricalIngestionPipeline(BaseIngestionPipeline):
 
         try:
             events = await self.provider.fetch_match_events(self.sport, match.external_id)
-            event_class = self.registry.get_event_class(self.sport)
+            self.registry.get_event_class(self.sport)
 
             for event_data in events:
                 # Create sport-specific event
@@ -324,7 +327,7 @@ class HistoricalIngestionPipeline(BaseIngestionPipeline):
             logger.warning(f"Could not ingest events for match {match.external_id}: {e}")
 
     async def _create_volleyball_event(
-        self, db: AsyncSession, match: Match, event_data: Dict
+        self, db: AsyncSession, match: Match, event_data: dict
     ) -> None:
         """Create volleyball match event."""
         event = VolleyballMatchEvent(
@@ -345,11 +348,10 @@ class LiveIngestionPipeline(BaseIngestionPipeline):
     def __init__(self, sport: SportCode):
         super().__init__(sport)
 
-    async def run(self, match_ids: List[str], provider_name: Optional[str] = None) -> IngestionResult:
+    async def run(self, match_ids: list[str], provider_name: str | None = None) -> IngestionResult:
         """Run live ingestion for specific matches."""
-        result = IngestionResult(sport=self.sport)
+        return IngestionResult(sport=self.sport)
         # Implementation for live updates
-        return result
 
 
 class OddsIngestionPipeline(BaseIngestionPipeline):
@@ -360,11 +362,10 @@ class OddsIngestionPipeline(BaseIngestionPipeline):
 
     async def run(
         self,
-        match_ids: List[str] = None,
+        match_ids: list[str] = None,
         start_date: datetime = None,
         end_date: datetime = None,
     ) -> IngestionResult:
         """Run odds ingestion."""
-        result = IngestionResult(sport=self.sport)
+        return IngestionResult(sport=self.sport)
         # Implementation for odds ingestion
-        return result

@@ -1,27 +1,36 @@
 """Alerts API endpoints."""
 
-from fastapi import APIRouter, Depends, Query, HTTPException
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, func, and_, or_, update
-from typing import Optional
+from datetime import UTC, datetime
 from uuid import UUID
-from datetime import datetime
+
+from fastapi import APIRouter, Depends, HTTPException, Query
+from pydantic import BaseModel
+from sqlalchemy import and_, func, select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
 from app.models.alert import Alert
-from app.models.opportunity import Opportunity
 from app.models.match import Match
-from app.schemas.alert import AlertResponse, AlertListResponse, AlertDetailResponse, AlertAcknowledgeRequest
+from app.models.opportunity import Opportunity
+from app.schemas.alert import (
+    AlertAcknowledgeRequest,
+    AlertDetailResponse,
+    AlertListResponse,
+    AlertResponse,
+)
+from app.schemas.query import AlertFilterParams
+
+router = APIRouter(prefix="", tags=["Alerts"])
 
 
-router = APIRouter(prefix="/alerts", tags=["Alerts"])
+class BulkAcknowledgeRequest(BaseModel):
+    """Request for bulk acknowledge."""
+    alert_ids: list[UUID]
 
 
 @router.get("", response_model=AlertListResponse)
 async def list_alerts(
-    classification: Optional[str] = Query(None, description="Filter by classification"),
-    severity: Optional[str] = Query(None, description="Filter by severity"),
-    acknowledged: Optional[bool] = Query(None, description="Filter by acknowledged status"),
+    filters: AlertFilterParams = Depends(),
     page: int = Query(1, ge=1, description="Page number"),
     limit: int = Query(20, ge=1, le=100, description="Items per page"),
     db: AsyncSession = Depends(get_db),
@@ -30,12 +39,12 @@ async def list_alerts(
     query = select(Alert).join(Opportunity, Alert.opportunity_id == Opportunity.id).join(Match, Opportunity.match_id == Match.id)
 
     conditions = []
-    if classification:
-        conditions.append(Alert.classification == classification)
-    if severity:
-        conditions.append(Alert.severity == severity)
-    if acknowledged is not None:
-        conditions.append(Alert.acknowledged == acknowledged)
+    if filters.alert_type:
+        conditions.append(Alert.alert_type == filters.alert_type.value)
+    if filters.level:
+        conditions.append(Alert.level == filters.level.value)
+    if filters.acknowledged is not None:
+        conditions.append(Alert.acknowledged == filters.acknowledged)
 
     if conditions:
         query = query.where(and_(*conditions))
@@ -100,10 +109,46 @@ async def acknowledge_alert(
         raise HTTPException(status_code=404, detail="Alert not found")
 
     alert.acknowledged = True
-    alert.acknowledged_at = datetime.utcnow()
+    alert.acknowledged_at = datetime.now(UTC)
     alert.acknowledged_by = request.user_id
 
     await db.commit()
     await db.refresh(alert)
 
     return AlertResponse.model_validate(alert)
+
+
+class BulkAcknowledgeResponse(BaseModel):
+    """Response for bulk acknowledge operation."""
+    acknowledged_count: int
+
+
+@router.post("/bulk-acknowledge", response_model=BulkAcknowledgeResponse)
+async def bulk_acknowledge_alerts(
+    request: BulkAcknowledgeRequest,
+    db: AsyncSession = Depends(get_db),
+):
+    """Bulk acknowledge multiple alerts."""
+    query = select(Alert).where(Alert.id.in_(request.alert_ids))
+    result = await db.execute(query)
+    alerts = result.scalars().all()
+
+    for alert in alerts:
+        alert.acknowledged = True
+        alert.acknowledged_at = datetime.now(UTC)
+
+    await db.commit()
+
+    return BulkAcknowledgeResponse(acknowledged_count=len(alerts))
+
+
+@router.get("/unacknowledged/count", response_model=dict)
+async def get_unacknowledged_count(
+    db: AsyncSession = Depends(get_db),
+):
+    """Get count of unacknowledged alerts."""
+    query = select(func.count()).where(not Alert.acknowledged)
+    result = await db.execute(query)
+    count = result.scalar() or 0
+
+    return {"count": count}

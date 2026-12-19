@@ -1,26 +1,25 @@
 """Matches API endpoints."""
 
-from fastapi import APIRouter, Depends, Query, HTTPException
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, func, and_, or_
-from typing import Optional
 from uuid import UUID
 
+from fastapi import APIRouter, Depends, HTTPException, Query
+from sqlalchemy import and_, func, or_, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from app.core.database import get_db
+from app.models.competition import Competition
 from app.models.match import Match
 from app.models.team import Team
-from app.models.competition import Competition
-from app.schemas.match import MatchResponse, MatchListResponse, MatchDetailResponse
+from app.schemas.match import MatchDetailResponse, MatchListResponse, MatchResponse
 
-
-router = APIRouter(prefix="/matches", tags=["Matches"])
+router = APIRouter(prefix="", tags=["Matches"])
 
 
 @router.get("", response_model=MatchListResponse)
 async def list_matches(
-    status: Optional[str] = Query(None, description="Filter by match status"),
-    sport: Optional[str] = Query(None, description="Filter by sport"),
-    search: Optional[str] = Query(None, description="Search in team/competition names"),
+    status: str | None = Query(None, description="Filter by match status"),
+    sport: str | None = Query(None, description="Filter by sport"),
+    search: str | None = Query(None, description="Search in team/competition names"),
     page: int = Query(1, ge=1, description="Page number"),
     limit: int = Query(20, ge=1, le=100, description="Items per page"),
     db: AsyncSession = Depends(get_db),
@@ -32,7 +31,7 @@ async def list_matches(
     if status:
         conditions.append(Match.status == status)
     if sport:
-        conditions.append(Match.sport == sport)
+        conditions.append(Match.sport_id == sport)
     if search:
         search_term = f"%{search}%"
         conditions.append(

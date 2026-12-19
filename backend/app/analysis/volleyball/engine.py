@@ -1,31 +1,26 @@
 """Volleyball Intelligence Engine - Main processing pipeline."""
 import asyncio
-from datetime import datetime
-from typing import List, Dict, Optional, Any, Tuple, Callable, AsyncGenerator, Union
-from uuid import UUID
 import logging
-import json
+from collections.abc import Callable
+from datetime import datetime
+from typing import Any
+from uuid import UUID
 
-from sqlalchemy import select, and_
-from sqlalchemy.orm import selectinload
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
-import numpy as np
+from sqlalchemy.orm import selectinload
 
-from app.core.database import Base
-from app.models import Match, VolleyballMatchState, VolleyballSetStats, VolleyballMatchEvent
-from app.models.match import MatchStatus
 from app.analysis.volleyball.features import (
     VolleyballFeatureExtractor,
     VolleyballFeatures,
     calculate_set_probability,
-    calculate_match_probability,
 )
 from app.analysis.volleyball.probability import (
     VolleyballProbabilityModel,
-    ProbabilityRequest,
     calculate_odds_from_probability,
 )
-
+from app.models import Match
+from app.models.match import MatchStatus
 
 logger = logging.getLogger(__name__)
 
@@ -33,7 +28,7 @@ logger = logging.getLogger(__name__)
 class VolleyballIntelligenceEngine:
     """Engine for processing volleyball match data and generating predictions."""
 
-    def __init__(self, db: Union[AsyncSession, Callable[[], AsyncSession]]):
+    def __init__(self, db: AsyncSession | Callable[[], AsyncSession]):
         """Initialize the engine with either a session or session getter.
 
         Args:
@@ -61,7 +56,7 @@ class VolleyballIntelligenceEngine:
         self,
         match: Match,
         include_live_state: bool = True,
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         """Process a match and generate comprehensive analysis.
 
         Returns:
@@ -96,7 +91,7 @@ class VolleyballIntelligenceEngine:
             })
 
         except Exception as e:
-            logger.error(f"Error processing match {match.id}: {e}")
+            logger.exception(f"Error processing match {match.id}: {e}")
             result["status"] = "error"
             result["error"] = str(e)
 
@@ -106,7 +101,7 @@ class VolleyballIntelligenceEngine:
         self,
         match: Match,
         features: VolleyballFeatures,
-    ) -> Dict[str, float]:
+    ) -> dict[str, float]:
         """Calculate match and set probabilities."""
         probabilities = {
             "home_win_prob": 0.5,
@@ -127,7 +122,6 @@ class VolleyballIntelligenceEngine:
         # Calculate set-by-set probabilities if we have state
         if match.volleyball_state:
             set_probs = []
-            sets_done = 0
 
             # Get set stats
             set_stats = {}
@@ -166,8 +160,8 @@ class VolleyballIntelligenceEngine:
         self,
         match: Match,
         features: VolleyballFeatures,
-        probabilities: Dict[str, float],
-    ) -> Dict[str, Any]:
+        probabilities: dict[str, float],
+    ) -> dict[str, Any]:
         """Generate match insights and analysis."""
         insights = {
             "momentum": self._analyze_momentum(match, features),
@@ -201,7 +195,7 @@ class VolleyballIntelligenceEngine:
         self,
         match: Match,
         features: VolleyballFeatures,
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         """Analyze team momentum."""
         return {
             "home_form": features.current_form_diff > 0,
@@ -210,7 +204,7 @@ class VolleyballIntelligenceEngine:
             "h2h_advantage": "home" if features.head_to_head_record > 0.6 else ("away" if features.head_to_head_record < 0.4 else "none"),
         }
 
-    def _analyze_tactics(self, features: VolleyballFeatures) -> Dict[str, Any]:
+    def _analyze_tactics(self, features: VolleyballFeatures) -> dict[str, Any]:
         """Analyze tactical factors."""
         return {
             "rotation_advantage": features.rotation_advantage,
@@ -223,7 +217,7 @@ class VolleyballIntelligenceEngine:
         self,
         match: Match,
         features: VolleyballFeatures,
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         """Analyze pressure situation."""
         pressure_context = {
             "is_deciding_set": False,
@@ -241,7 +235,7 @@ class VolleyballIntelligenceEngine:
 
         return pressure_context
 
-    def _features_to_dict(self, features: VolleyballFeatures) -> Dict[str, Any]:
+    def _features_to_dict(self, features: VolleyballFeatures) -> dict[str, Any]:
         """Convert features to dictionary."""
         return {
             "rating_diff": features.rating_diff,
@@ -257,8 +251,8 @@ class VolleyballIntelligenceEngine:
         self,
         match: Match,
         features: VolleyballFeatures,
-        probabilities: Dict[str, float],
-        insights: Dict[str, Any],
+        probabilities: dict[str, float],
+        insights: dict[str, Any],
     ):
         """Store analysis results (for historical tracking)."""
         # This would store to a separate analysis table
@@ -268,8 +262,8 @@ class VolleyballIntelligenceEngine:
     async def process_live_update(
         self,
         match_id: UUID,
-        update: Dict[str, Any],
-    ) -> Dict[str, Any]:
+        update: dict[str, Any],
+    ) -> dict[str, Any]:
         """Process a live match update and recalculate probabilities.
 
         This is the main entry point for the WebSocket live update handler.
@@ -306,13 +300,13 @@ class VolleyballIntelligenceEngine:
             })
 
         except Exception as e:
-            logger.error(f"Error processing live update for {match_id}: {e}")
+            logger.exception(f"Error processing live update for {match_id}: {e}")
             result["status"] = "error"
             result["error"] = str(e)
 
         return result
 
-    async def _get_match(self, match_id: UUID) -> Optional[Match]:
+    async def _get_match(self, match_id: UUID) -> Match | None:
         """Get match by ID with related data."""
         db = await self._get_session()
         result = await db.execute(
@@ -329,7 +323,7 @@ class VolleyballIntelligenceEngine:
     async def _apply_update(
         self,
         match: Match,
-        update: Dict[str, Any],
+        update: dict[str, Any],
     ):
         """Apply a live update to match state."""
         # Update match state based on event type
@@ -345,7 +339,7 @@ class VolleyballIntelligenceEngine:
     async def _handle_point_update(
         self,
         match: Match,
-        update: Dict[str, Any],
+        update: dict[str, Any],
     ):
         """Handle a point scored in the current set."""
         # Would create VolleyballMatchEvent and update state
@@ -354,7 +348,7 @@ class VolleyballIntelligenceEngine:
     async def _handle_set_change(
         self,
         match: Match,
-        update: Dict[str, Any],
+        update: dict[str, Any],
     ):
         """Handle a set completion and transition to next set."""
         logger.debug(f"Set change for match {match.id}")
@@ -362,7 +356,7 @@ class VolleyballIntelligenceEngine:
     async def _handle_match_end(
         self,
         match: Match,
-        update: Dict[str, Any],
+        update: dict[str, Any],
     ):
         """Handle match completion."""
         db = await self._get_session()
@@ -374,13 +368,13 @@ class VolleyballIntelligenceEngine:
     def _generate_live_insights(
         self,
         match: Match,
-        probabilities: Dict[str, float],
-    ) -> Dict[str, Any]:
+        probabilities: dict[str, float],
+    ) -> dict[str, Any]:
         """Generate insights for a live match update."""
         return {
             "current_score": {
-                "home": getattr(match, 'home_score', 0),
-                "away": getattr(match, 'away_score', 0),
+                "home": getattr(match, "home_score", 0),
+                "away": getattr(match, "away_score", 0),
             },
             "set_scores": [
                 {"home": s.home_points, "away": s.away_points}
@@ -414,7 +408,7 @@ class VolleyballIntelligenceEngine:
 
         if diff >= 3:
             return "home_momentum"
-        elif diff <= -3:
+        if diff <= -3:
             return "away_momentum"
         return "neutral"
 
@@ -423,7 +417,7 @@ class VolleyballIntelligenceEngine:
         team_id: UUID,
         sport_id: UUID,
         lookback_days: int = 90,
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         """Analyze team's recent match history."""
         since = datetime.utcnow().timestamp() - (lookback_days * 24 * 3600)
 
@@ -454,11 +448,10 @@ class VolleyballIntelligenceEngine:
                     margins.append(m.home_score - m.away_score)
                 else:
                     margins.append(m.away_score - m.home_score)
+            elif m.home_team_id == team_id:
+                margins.append(m.away_score - m.home_score)
             else:
-                if m.home_team_id == team_id:
-                    margins.append(m.away_score - m.home_score)
-                else:
-                    margins.append(m.home_score - m.away_score)
+                margins.append(m.home_score - m.away_score)
 
         win_rate = wins / len(matches)
         avg_margin = sum(margins) / len(margins) if margins else 0
@@ -475,8 +468,8 @@ class VolleyballIntelligenceEngine:
 
 async def process_volleyball_matches_batch(
     db: AsyncSession,
-    matches: List[Match],
-) -> List[Dict[str, Any]]:
+    matches: list[Match],
+) -> list[dict[str, Any]]:
     """Process multiple matches in batch."""
     engine = VolleyballIntelligenceEngine(db)
 

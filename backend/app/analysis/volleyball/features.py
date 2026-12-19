@@ -1,14 +1,13 @@
 """Volleyball-specific feature engineering for match probability prediction."""
-from dataclasses import dataclass
-from datetime import datetime, timedelta
-from typing import List, Dict, Optional, Any, Union, Callable
-from uuid import UUID
 import math
+from collections.abc import Callable
+from dataclasses import dataclass
+from uuid import UUID
 
-from sqlalchemy import select, and_
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models import Match, VolleyballMatchState, VolleyballSetStats, VolleyballMatchEvent
+from app.models import Match, VolleyballMatchState, VolleyballSetStats
 
 
 @dataclass
@@ -82,7 +81,7 @@ class VolleyballFeatureExtractor:
     POINTS_PER_SET = 25
     TIE_BREAK_POINTS = 15
 
-    def __init__(self, db: Union[AsyncSession, Callable[[], AsyncSession]]):
+    def __init__(self, db: AsyncSession | Callable[[], AsyncSession]):
         """Initialize the feature extractor.
 
         Args:
@@ -207,7 +206,7 @@ class VolleyballFeatureExtractor:
         if sets_behind > 0:
             # Behind in sets - high pressure (0 = most pressure)
             return max(0.1, 1.0 - (sets_behind * 0.15))
-        elif sets_ahead > 0:
+        if sets_ahead > 0:
             # Ahead in sets - reduced pressure
             return min(0.9, 0.7 + (sets_ahead * 0.1))
         return 0.5  # Tied
@@ -270,7 +269,7 @@ class VolleyballFeatureExtractor:
         rating = result.scalar_one_or_none()
         return rating.rating if rating else 1500.0
 
-    async def _get_recent_match_stats(self, match: Match) -> Dict[str, float]:
+    async def _get_recent_match_stats(self, match: Match) -> dict[str, float]:
         """Get recent statistical performance indicators."""
         # This would aggregate stats from recent matches
         # Simplified implementation for now
@@ -380,7 +379,7 @@ class VolleyballFeatureExtractor:
 
         return features
 
-    def features_to_dict(self, features: VolleyballFeatures) -> Dict[str, float]:
+    def features_to_dict(self, features: VolleyballFeatures) -> dict[str, float]:
         """Convert features to dictionary for model input."""
         return {
             # Match context
@@ -472,7 +471,7 @@ def calculate_set_probability(home_points: int, away_points: int, home_advantage
 
 
 def calculate_match_probability(
-    set_probs: List[float],
+    set_probs: list[float],
     sets_to_win: int = 3,
     home_advantage: float = 0.05,
 ) -> float:
@@ -499,7 +498,7 @@ def calculate_match_probability(
         return 0.0
 
     # Remaining sets needed
-    sets_remaining = sets_to_win - max(home_wins, away_wins)
+    sets_to_win - max(home_wins, away_wins)
 
     # Current set probability (last computed)
     current_prob = set_probs[-1] if set_probs else 0.5

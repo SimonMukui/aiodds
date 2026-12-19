@@ -1,16 +1,14 @@
 """Provider health monitoring and metrics."""
-from abc import ABC
-from dataclasses import dataclass, field
-from datetime import datetime, timedelta
-from enum import Enum
-from typing import Dict, List, Optional, Callable, Awaitable
-from uuid import UUID
 import asyncio
+import contextlib
 import logging
 import time
+from collections.abc import Awaitable, Callable
+from dataclasses import dataclass, field
+from datetime import datetime
+from enum import Enum
 
-from app.core.providers.base_provider import SportProvider
-from app.core.providers import ProviderManager, HistoricalProvider, LiveProvider, OddsProvider
+from app.core.providers import ProviderManager
 from app.core.sport_registry import SportCode
 
 logger = logging.getLogger(__name__)
@@ -28,26 +26,26 @@ class HealthStatus(Enum):
 class HealthCheckResult:
     """Result of a health check."""
     provider_name: str
-    sport: Optional[SportCode]
+    sport: SportCode | None
     status: HealthStatus
     latency_ms: float
     timestamp: datetime
-    error: Optional[str] = None
-    details: Dict = field(default_factory=dict)
+    error: str | None = None
+    details: dict = field(default_factory=dict)
 
 
 @dataclass
 class ProviderMetrics:
     """Metrics for a provider."""
     provider_name: str
-    sport: Optional[SportCode]
+    sport: SportCode | None
     total_requests: int = 0
     successful_requests: int = 0
     failed_requests: int = 0
     total_latency_ms: float = 0.0
-    last_success: Optional[datetime] = None
-    last_failure: Optional[datetime] = None
-    last_error: Optional[str] = None
+    last_success: datetime | None = None
+    last_failure: datetime | None = None
+    last_error: str | None = None
     consecutive_failures: int = 0
     consecutive_successes: int = 0
 
@@ -81,11 +79,11 @@ class HealthChecker:
         self.failure_threshold = failure_threshold
         self.success_threshold = success_threshold
 
-        self._metrics: Dict[str, ProviderMetrics] = {}
-        self._health_status: Dict[str, HealthStatus] = {}
+        self._metrics: dict[str, ProviderMetrics] = {}
+        self._health_status: dict[str, HealthStatus] = {}
         self._running = False
-        self._task: Optional[asyncio.Task] = None
-        self._callbacks: List[Callable[[HealthCheckResult], Awaitable[None]]] = []
+        self._task: asyncio.Task | None = None
+        self._callbacks: list[Callable[[HealthCheckResult], Awaitable[None]]] = []
 
     def register_callback(self, callback: Callable[[HealthCheckResult], Awaitable[None]]) -> None:
         """Register a callback for health status changes."""
@@ -105,10 +103,8 @@ class HealthChecker:
         self._running = False
         if self._task:
             self._task.cancel()
-            try:
+            with contextlib.suppress(asyncio.CancelledError):
                 await self._task
-            except asyncio.CancelledError:
-                pass
         logger.info("Provider health checker stopped")
 
     async def _health_check_loop(self) -> None:
@@ -117,11 +113,11 @@ class HealthChecker:
             try:
                 await self.check_all_providers()
             except Exception as e:
-                logger.error(f"Health check loop error: {e}")
+                logger.exception(f"Health check loop error: {e}")
 
             await asyncio.sleep(self.check_interval)
 
-    async def check_all_providers(self) -> List[HealthCheckResult]:
+    async def check_all_providers(self) -> list[HealthCheckResult]:
         """Check health of all registered providers."""
         results = []
 
@@ -156,7 +152,7 @@ class HealthChecker:
                 status = HealthStatus.UNHEALTHY
                 error = "Health check returned False"
 
-        except asyncio.TimeoutError:
+        except TimeoutError:
             latency_ms = self.timeout * 1000
             status = HealthStatus.UNHEALTHY
             error = f"Timeout after {self.timeout}s"
@@ -189,7 +185,7 @@ class HealthChecker:
                 try:
                     await callback(result)
                 except Exception as e:
-                    logger.error(f"Health callback error: {e}")
+                    logger.exception(f"Health callback error: {e}")
 
         return result
 
@@ -217,7 +213,7 @@ class HealthChecker:
             metrics.consecutive_failures += 1
             metrics.consecutive_successes = 0
 
-    def get_metrics(self, provider_name: str = None, sport: SportCode = None) -> List[ProviderMetrics]:
+    def get_metrics(self, provider_name: str = None, sport: SportCode = None) -> list[ProviderMetrics]:
         """Get metrics for providers."""
         results = list(self._metrics.values())
 
@@ -228,7 +224,7 @@ class HealthChecker:
 
         return results
 
-    def get_health_status(self, provider_name: str = None, sport: SportCode = None) -> Dict[str, HealthStatus]:
+    def get_health_status(self, provider_name: str = None, sport: SportCode = None) -> dict[str, HealthStatus]:
         """Get current health status."""
         result = {}
         for key, status in self._health_status.items():
@@ -245,7 +241,7 @@ class HealthChecker:
         key = f"{provider_name}:{sport.value}"
         return self._health_status.get(key) == HealthStatus.HEALTHY
 
-    def get_best_provider(self, sport: SportCode, provider_type: type = None) -> Optional[BaseProvider]:
+    def get_best_provider(self, sport: SportCode, provider_type: type = None) -> BaseProvider | None:
         """Get the best healthy provider for a sport."""
         providers = self.provider_manager.get_providers_for_sport(sport)
 
@@ -273,7 +269,7 @@ class ProviderMetricsCollector:
     def __init__(self, health_checker: HealthChecker):
         self.health_checker = health_checker
 
-    def get_summary(self) -> Dict:
+    def get_summary(self) -> dict:
         """Get metrics summary."""
         metrics = self.health_checker.get_metrics()
 
@@ -281,8 +277,8 @@ class ProviderMetricsCollector:
         total_success = sum(m.successful_requests for m in metrics)
         total_failed = sum(m.failed_requests for m in metrics)
 
-        by_provider: Dict[str, Dict] = {}
-        by_sport: Dict[str, Dict] = {}
+        by_provider: dict[str, dict] = {}
+        by_sport: dict[str, dict] = {}
 
         for m in metrics:
             # By provider
@@ -334,7 +330,7 @@ class ProviderMetricsCollector:
 
 
 # Global health checker instance
-_health_checker: Optional[HealthChecker] = None
+_health_checker: HealthChecker | None = None
 
 
 def get_health_checker(provider_manager: ProviderManager = None) -> HealthChecker:

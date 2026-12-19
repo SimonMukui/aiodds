@@ -1,40 +1,31 @@
 from __future__ import annotations
 
-import sys
-from pathlib import Path
 import json
-import os
-import random
 from datetime import datetime, timedelta
-from typing import Any, Dict, List, Tuple, Optional
+from typing import Any
 from uuid import uuid4
 
+from app.core.providers.mock_provider import MockHistoricalProvider
 from app.core.sport_registry import SportCode
-from app.sports.volleyball.features import (
-    VolleyballMatchFeatures,
-    VolleyballFeatureBuilder,
-)
 from app.sports.basketball.features import (
-    BasketballMatchFeatures,
     BasketballFeatureBuilder,
 )
 from app.sports.cricket.features import (
-    CricketMatchFeatures,
     CricketFeatureBuilder,
 )
-from app.core.providers.mock_provider import MockHistoricalProvider
-
+from app.sports.volleyball.features import (
+    VolleyballFeatureBuilder,
+)
 
 # ---------------------------------------------------------------------------
 # Dataset record format
 # ---------------------------------------------------------------------------
 
-DatasetRecord = Dict[str, Any]
+DatasetRecord = dict[str, Any]
 
 
-def _make_mock_match(match_data: Dict[str, Any]):
+def _make_mock_match(match_data: dict[str, Any]):
     """Create a minimal mock Match object for feature builders."""
-    import uuid
     return type("MockMatch", (), {
         "id": uuid4(),
         "home_team_id": uuid4(),
@@ -42,15 +33,13 @@ def _make_mock_match(match_data: Dict[str, Any]):
     })()
 
 
-def basketball_feature_vector(match_data: Dict[str, Any]) -> Tuple[List[float], float]:
+def basketball_feature_vector(match_data: dict[str, Any]) -> tuple[list[float], float]:
     """
     Build a basketball feature vector and label from match data dict.
 
     Returns:
         (features: List[float] of length 35, label: float in [0,1])
     """
-    from app.sports.basketball.features import BasketballFeatureBuilder
-    import uuid
 
     match = _make_mock_match(match_data)
 
@@ -91,15 +80,13 @@ def basketball_feature_vector(match_data: Dict[str, Any]) -> Tuple[List[float], 
     return vector, label
 
 
-def cricket_feature_vector(match_data: Dict[str, Any]) -> Tuple[List[float], float]:
+def cricket_feature_vector(match_data: dict[str, Any]) -> tuple[list[float], float]:
     """
     Build a cricket feature vector and label from match data dict.
 
     Returns:
         (features: List[float] of length 35, label: float in [0,1])
     """
-    from app.sports.cricket.features import CricketFeatureBuilder
-    import uuid
 
     match = _make_mock_match(match_data)
 
@@ -137,7 +124,7 @@ def cricket_feature_vector(match_data: Dict[str, Any]) -> Tuple[List[float], flo
     return vector, label
 
 
-def volleyball_feature_vector(match_data: Dict[str, Any]) -> Tuple[List[float], float]:
+def volleyball_feature_vector(match_data: dict[str, Any]) -> tuple[list[float], float]:
     """
     Build a volleyball feature vector and label from match data dict.
 
@@ -152,8 +139,6 @@ def volleyball_feature_vector(match_data: Dict[str, Any]) -> Tuple[List[float], 
         features were computable; with it, all 56 are available via
         features.to_model_input().
     """
-    from app.sports.volleyball.features import VolleyballFeatureBuilder
-    import uuid
 
     match = _make_mock_match(match_data)
 
@@ -197,7 +182,7 @@ def volleyball_feature_vector(match_data: Dict[str, Any]) -> Tuple[List[float], 
 
 async def _fetch_historical_match_data(
     sport: str, match_id: str
-) -> Optional[Dict]:
+) -> dict | None:
     """Fetch historical match data from mock provider."""
     provider = MockHistoricalProvider()
     # Use a reasonable date range - 30 days before now
@@ -220,7 +205,7 @@ async def _fetch_historical_match_data(
     return None
 
 
-def ingest_basketball_match(match_id: str, provider: str = "mock") -> Optional[DatasetRecord]:
+def ingest_basketball_match(match_id: str, provider: str = "mock") -> DatasetRecord | None:
     """Ingest a single basketball match from the historical provider."""
     import asyncio
 
@@ -246,7 +231,7 @@ def ingest_basketball_match(match_id: str, provider: str = "mock") -> Optional[D
     }
 
 
-def ingest_cricket_match(match_id: str, provider: str = "mock") -> Optional[DatasetRecord]:
+def ingest_cricket_match(match_id: str, provider: str = "mock") -> DatasetRecord | None:
     """Ingest a single cricket match from the historical provider."""
     import asyncio
 
@@ -273,7 +258,7 @@ def ingest_cricket_match(match_id: str, provider: str = "mock") -> Optional[Data
     }
 
 
-def ingest_volleyball_match(match_id: str, provider: str = "mock") -> Optional[DatasetRecord]:
+def ingest_volleyball_match(match_id: str, provider: str = "mock") -> DatasetRecord | None:
     """Ingest a single volleyball match from the historical provider."""
     import asyncio
 
@@ -304,10 +289,10 @@ def ingest_volleyball_match(match_id: str, provider: str = "mock") -> Optional[D
 # ---------------------------------------------------------------------------
 
 def ingest_all_basketball_matches(
-    match_ids: List[str], provider: str = "mock"
-) -> List[DatasetRecord]:
+    match_ids: list[str], provider: str = "mock"
+) -> list[DatasetRecord]:
     """Ingest multiple basketball matches."""
-    records: List[DatasetRecord] = []
+    records: list[DatasetRecord] = []
     for mid in match_ids:
         record = ingest_basketball_match(mid, provider)
         if record:
@@ -316,10 +301,10 @@ def ingest_all_basketball_matches(
 
 
 def ingest_all_cricket_matches(
-    match_ids: List[str], provider: str = "mock"
-) -> List[DatasetRecord]:
+    match_ids: list[str], provider: str = "mock"
+) -> list[DatasetRecord]:
     """Ingest multiple cricket matches."""
-    records: List[DatasetRecord] = []
+    records: list[DatasetRecord] = []
     for mid in match_ids:
         record = ingest_cricket_match(mid, provider)
         if record:
@@ -328,10 +313,10 @@ def ingest_all_cricket_matches(
 
 
 def ingest_all_volleyball_matches(
-    match_ids: List[str], provider: str = "mock"
-) -> List[DatasetRecord]:
+    match_ids: list[str], provider: str = "mock"
+) -> list[DatasetRecord]:
     """Ingest multiple volleyball matches."""
-    records: List[DatasetRecord] = []
+    records: list[DatasetRecord] = []
     for mid in match_ids:
         record = ingest_volleyball_match(mid, provider)
         if record:
@@ -344,11 +329,11 @@ def ingest_all_volleyball_matches(
 # ---------------------------------------------------------------------------
 
 def chronologic_split(
-    records: List[DatasetRecord],
+    records: list[DatasetRecord],
     train_ratio: float = 0.5,
     val_ratio: float = 0.2,
     seed: int = 42,
-) -> Tuple[List[DatasetRecord], List[DatasetRecord], List[DatasetRecord]]:
+) -> tuple[list[DatasetRecord], list[DatasetRecord], list[DatasetRecord]]:
     """
     Split records chronologically.
 
@@ -370,18 +355,18 @@ def chronologic_split(
 
 
 def stratified_split_by_format(
-    records: List[DatasetRecord],
+    records: list[DatasetRecord],
     train_ratio: float = 0.5,
     val_ratio: float = 0.2,
     seed: int = 42,
-) -> Tuple[List[DatasetRecord], List[DatasetRecord], List[DatasetRecord]]:
+) -> tuple[list[DatasetRecord], list[DatasetRecord], list[DatasetRecord]]:
     """
     Split records stratified by format (cricket only ensure format coverage).
     For basketball and volleyball, falls back to chronological split.
     """
     from collections import defaultdict
 
-    groups: Dict[str, List[DatasetRecord]] = defaultdict(list)
+    groups: dict[str, list[DatasetRecord]] = defaultdict(list)
     for r in records:
         sport = r["sport"]
         if sport == "cricket":
@@ -391,7 +376,7 @@ def stratified_split_by_format(
             groups["default"].append(r)
 
     # For each format group, do chronological split
-    all_splits: List[DatasetRecord] = []
+    all_splits: list[DatasetRecord] = []
 
     for _fmt, group in groups.items():
         sorted_group = sorted(group, key=lambda r: r["metadata"].get("date", ""))
@@ -421,15 +406,15 @@ def stratified_split_by_format(
 # Dataset validation
 # ---------------------------------------------------------------------------
 
-def verify_feature_counts(records: List[DatasetRecord]) -> Dict[str, Any]:
+def verify_feature_counts(records: list[DatasetRecord]) -> dict[str, Any]:
     """
     Verify that all records have the expected feature vector length.
 
     Returns dict mapping sport -> feature count, with any discrepancies.
     """
     expected = {"basketball": 35, "cricket": 35, "volleyball": 56}
-    actual: Dict[str, int] = {"basketball": 0, "cricket": 0, "volleyball": 0}
-    discrepancies: Dict[str, List[int]] = {"basketball": [], "cricket": [], "volleyball": []}
+    actual: dict[str, int] = {"basketball": 0, "cricket": 0, "volleyball": 0}
+    discrepancies: dict[str, list[int]] = {"basketball": [], "cricket": [], "volleyball": []}
 
     for r in records:
         sport = r["sport"]
@@ -459,7 +444,7 @@ def main():
     cricket_ids = [f"cricket-{uuid.uuid4()}" for _ in range(5)]
     volleyball_ids = [f"volley-{uuid.uuid4()}" for _ in range(5)]
 
-    all_records: List[DatasetRecord] = []
+    all_records: list[DatasetRecord] = []
 
     all_records.extend(ingest_all_basketball_matches(basketball_ids))
     all_records.extend(ingest_all_cricket_matches(cricket_ids))
@@ -487,7 +472,7 @@ def main():
 
     # Chronological split
     train, val, test = chronologic_split(all_records, 0.5, 0.2)
-    print(f"\n=== Chronological Split ===")
+    print("\n=== Chronological Split ===")
     print(f"Train: {len(train)}, Val: {len(val)}, Test: {len(test)} (total: {len(train)+len(val)+len(test)})")
 
 

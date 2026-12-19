@@ -1,9 +1,11 @@
 """Provider interfaces for data ingestion."""
-from app.core.sport_registry import SportProvider, SportCode
-from abc import ABC, abstractmethod
-from typing import List, Dict, Optional, AsyncGenerator
-from datetime import datetime
 import asyncio
+from abc import ABC, abstractmethod
+from collections.abc import AsyncGenerator
+from datetime import datetime
+from typing import Dict, List, Optional
+
+from app.core.sport_registry import SportCode, SportProvider
 
 
 class HistoricalProvider(SportProvider, ABC):
@@ -12,21 +14,21 @@ class HistoricalProvider(SportProvider, ABC):
     @abstractmethod
     async def fetch_historical_matches(
         self, sport: SportCode, start_date: datetime, end_date: datetime
-    ) -> List[Dict]:
+    ) -> list[dict]:
         """Fetch historical matches for training/backtesting."""
         pass
 
     @abstractmethod
     async def fetch_match_events(
         self, sport: SportCode, match_id: str
-    ) -> List[Dict]:
+    ) -> list[dict]:
         """Fetch detailed event timeline for a match."""
         pass
 
     @abstractmethod
     async def fetch_player_stats(
         self, sport: SportCode, match_id: str
-    ) -> List[Dict]:
+    ) -> list[dict]:
         """Fetch player-level statistics."""
         pass
 
@@ -36,15 +38,15 @@ class LiveProvider(SportProvider, ABC):
 
     @abstractmethod
     async def subscribe_live_updates(
-        self, sport: SportCode, match_ids: List[str]
-    ) -> AsyncGenerator[Dict, None]:
+        self, sport: SportCode, match_ids: list[str]
+    ) -> AsyncGenerator[dict, None]:
         """Subscribe to live match updates."""
         pass
 
     @abstractmethod
     async def fetch_live_odds(
         self, sport: SportCode, match_id: str
-    ) -> List[Dict]:
+    ) -> list[dict]:
         """Fetch current live odds."""
         pass
 
@@ -55,21 +57,21 @@ class OddsProvider(SportProvider, ABC):
     @abstractmethod
     async def fetch_pre_match_odds(
         self, sport: SportCode, match_id: str
-    ) -> List[Dict]:
+    ) -> list[dict]:
         """Fetch pre-match odds from all bookmakers."""
         pass
 
     @abstractmethod
     async def fetch_odds_history(
         self, sport: SportCode, match_id: str
-    ) -> List[Dict]:
+    ) -> list[dict]:
         """Fetch odds movement history."""
         pass
 
     @abstractmethod
     async def get_best_odds(
         self, sport: SportCode, match_id: str, market: str, selection: str
-    ) -> Optional[Dict]:
+    ) -> dict | None:
         """Get best available odds for a selection."""
         pass
 
@@ -78,8 +80,8 @@ class ProviderManager:
     """Manages multiple providers with priority and fallback."""
 
     def __init__(self):
-        self._providers: Dict[SportCode, List[SportProvider]] = {}
-        self._provider_priority: Dict[str, int] = {}  # provider_name -> priority (lower = higher priority)
+        self._providers: dict[SportCode, list[SportProvider]] = {}
+        self._provider_priority: dict[str, int] = {}  # provider_name -> priority (lower = higher priority)
 
     def register(self, provider: SportProvider, priority: int = 100) -> None:
         """Register a provider with priority."""
@@ -93,11 +95,11 @@ class ProviderManager:
         for sport in self._providers:
             self._providers[sport].sort(key=lambda p: self._provider_priority.get(p.provider_name, 100))
 
-    def get_providers(self, sport: SportCode) -> List[SportProvider]:
+    def get_providers(self, sport: SportCode) -> list[SportProvider]:
         """Get all providers for a sport, sorted by priority."""
         return self._providers.get(sport, [])
 
-    def get_best_provider(self, sport: SportCode) -> Optional[SportProvider]:
+    def get_best_provider(self, sport: SportCode) -> SportProvider | None:
         """Get highest priority provider for a sport."""
         providers = self.get_providers(sport)
         return providers[0] if providers else None
@@ -136,8 +138,8 @@ def get_provider_manager() -> ProviderManager:
 # Health monitoring exports
 from app.core.providers.health import (
     HealthChecker,
-    HealthStatus,
     HealthCheckResult,
+    HealthStatus,
     ProviderMetrics,
     ProviderMetricsCollector,
     get_health_checker,

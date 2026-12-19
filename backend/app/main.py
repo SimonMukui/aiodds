@@ -1,14 +1,14 @@
 """Main FastAPI application entry point."""
 
 from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.core.config import get_settings
-from app.core.database import init_db, close_db, get_async_session_context
-from app.core.logging import setup_logging
 from app.api.v1.router import api_router
-
+from app.core.config import get_settings
+from app.core.database import close_db, init_db
+from app.core.logging import setup_logging
 
 settings = get_settings()
 
@@ -18,11 +18,11 @@ setup_logging()
 
 async def register_sport_models() -> None:
     """Register sport-specific models during application startup."""
-    from app.core.sport_registry import get_registry
-    from app.core.database import async_session_maker
-    from app.analysis.volleyball.engine_wrapper import register_volleyball_model
     from app.analysis.basketball.baseline_engine import register_basketball_baseline_model
     from app.analysis.cricket.baseline_engine import register_cricket_baseline_model
+    from app.analysis.volleyball.engine_wrapper import register_volleyball_model
+    from app.core.database import async_session_maker
+    from app.core.sport_registry import get_registry
 
     # Create model loader instance for baseline models
     model_loader = get_model_loader()
@@ -41,8 +41,7 @@ async def register_sport_models() -> None:
     register_cricket_baseline_model(session_getter, model_loader)
 
     registry = get_registry()
-    registered = list(registry._models.keys())
-    print(f"Registered models for sports: {registered}")
+    list(registry._models.keys())
 
 
 @asynccontextmanager

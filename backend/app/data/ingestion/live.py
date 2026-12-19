@@ -1,19 +1,19 @@
 """Live data ingestion pipeline."""
-from dataclasses import dataclass
-from datetime import datetime
-from typing import List, Dict, Optional, Callable, Awaitable
-from uuid import UUID
 import asyncio
 import logging
+from collections.abc import Awaitable, Callable
+from dataclasses import dataclass
+from datetime import datetime
+from uuid import UUID
 
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, and_
 
+from app.api.websocket import publish_match_state_change, publish_match_update
 from app.core.database import get_db_session
-from app.core.providers import provider_manager, LiveProvider
+from app.core.providers import LiveProvider, provider_manager
 from app.core.sport_registry import SportCode, get_registry
 from app.models import Match, VolleyballMatchState
-from app.api.websocket import publish_match_update, publish_match_state_change
 
 logger = logging.getLogger(__name__)
 
@@ -25,8 +25,8 @@ class LiveUpdate:
     match_external_id: str
     update_type: str  # score, state, odds, event
     timestamp: datetime
-    data: Dict
-    period: Optional[int] = None
+    data: dict
+    period: int | None = None
 
 
 class LiveIngestionPipeline:
@@ -37,10 +37,10 @@ class LiveIngestionPipeline:
         self.registry = get_registry()
         self.config = self.registry.get_config(sport)
         self._running = False
-        self._tasks: List[asyncio.Task] = []
-        self._update_handlers: Dict[str, List[Callable[[LiveUpdate], Awaitable[None]]]] = {}
+        self._tasks: list[asyncio.Task] = []
+        self._update_handlers: dict[str, list[Callable[[LiveUpdate], Awaitable[None]]]] = {}
 
-    async def start(self, match_ids: List[str] = None, interval_seconds: int = 5) -> None:
+    async def start(self, match_ids: list[str] = None, interval_seconds: int = 5) -> None:
         """Start live ingestion for matches."""
         if self._running:
             logger.warning("Live ingestion already running")
@@ -70,7 +70,7 @@ class LiveIngestionPipeline:
         self._tasks.clear()
         logger.info(f"Stopped live ingestion for {self.sport}")
 
-    async def _get_live_match_ids(self) -> List[str]:
+    async def _get_live_match_ids(self) -> list[str]:
         """Get external IDs of currently live matches."""
         provider = provider_manager.get_best_provider(self.sport)
         if not provider or not isinstance(provider, LiveProvider):
@@ -106,17 +106,17 @@ class LiveIngestionPipeline:
                 try:
                     await self._process_update(match_id, match_external_id, update)
                 except Exception as e:
-                    logger.error(f"Error processing live update for {match_external_id}: {e}")
+                    logger.exception(f"Error processing live update for {match_external_id}: {e}")
 
                 await asyncio.sleep(interval_seconds)
 
         except asyncio.CancelledError:
             pass
         except Exception as e:
-            logger.error(f"Live ingestion loop error for {match_external_id}: {e}")
+            logger.exception(f"Live ingestion loop error for {match_external_id}: {e}")
 
     async def _process_update(
-        self, match_id: str, match_external_id: str, update: Dict
+        self, match_id: str, match_external_id: str, update: dict
     ) -> None:
         """Process a live update from provider."""
         update_type = update.get("type", "unknown")
@@ -157,7 +157,7 @@ class LiveIngestionPipeline:
             try:
                 await handler(live_update)
             except Exception as e:
-                logger.error(f"Handler error for {update_type}: {e}")
+                logger.exception(f"Handler error for {update_type}: {e}")
 
     async def _update_match_state(self, match_id: str, update: LiveUpdate) -> None:
         """Update match state in database."""
@@ -236,7 +236,7 @@ class LiveIngestionPipeline:
 
 
 # Global pipeline instances
-_live_pipelines: Dict[SportCode, LiveIngestionPipeline] = {}
+_live_pipelines: dict[SportCode, LiveIngestionPipeline] = {}
 
 
 def get_live_pipeline(sport: SportCode) -> LiveIngestionPipeline:

@@ -1,8 +1,6 @@
 """Pydantic schemas for Alert model."""
-from typing import List, Optional, Dict, Any
-from uuid import UUID
-
 from datetime import datetime
+from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict
 
@@ -18,7 +16,10 @@ class AlertResponse(BaseModel):
     details: dict
     status: str
     created_at: datetime
-    sent_at: Optional[datetime] = None
+    sent_at: datetime | None = None
+    acknowledged: bool = False
+    acknowledged_by: str | None = None
+    acknowledged_at: datetime | None = None
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -26,7 +27,7 @@ class AlertResponse(BaseModel):
 class AlertListResponse(BaseModel):
     """List response model for alerts."""
 
-    data: List[AlertResponse]
+    data: list[AlertResponse]
     pagination: dict
 
     model_config = ConfigDict(from_attributes=True)
@@ -43,7 +44,10 @@ class AlertDetailResponse(BaseModel):
     details: dict
     status: str
     created_at: datetime
-    sent_at: Optional[datetime] = None
+    sent_at: datetime | None = None
+    acknowledged: bool = False
+    acknowledged_by: str | None = None
+    acknowledged_at: datetime | None = None
 
     model_config = ConfigDict(from_attributes=True)
 
