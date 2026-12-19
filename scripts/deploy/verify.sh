@@ -17,7 +17,7 @@ PASS_COUNT=0
 
 log_pass() {
     echo -e "${GREEN}[PASS]${NC} $1"
-    ((PASS_COUNT++))
+    PASS_COUNT=$((PASS_COUNT + 1))
 }
 
 log_error() {
@@ -41,7 +41,7 @@ PROJECT_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 check_ci_cd_workflow() {
     log_info "Checking CI/CD workflow..."
 
-    local CI_CD_WORKFLOW="${PROJECT_ROOT}/backend/.github/workflows/ci-cd.yml"
+    local CI_CD_WORKFLOW="${PROJECT_ROOT}/.github/workflows/ci-cd.yml"
 
     if [[ -f "${CI_CD_WORKFLOW}" ]]; then
         log_pass "CI/CD workflow file exists"
@@ -109,9 +109,39 @@ check_model_registry() {
         return 1
     fi
 
-    # Check for model entries
-    local model_count
-    model_count=$(jq -r 'to_entries[] | select(.key | contains(":")) | .key' "${MODEL_REGISTRY}" 2>/dev/null | wc -l)
+    # Create a temporary Python script to check the registry
+    # Using a temp file avoids shell escaping issues with single quotes in Python code
+    local CHECK_SCRIPT
+    CHECK_SCRIPT=$(mktemp --suffix=.py 2>/dev/null || echo "$TEMP_DIR/check_$$.py")
+
+    cat > "${CHECK_SCRIPT}" << 'PYEOF'
+import json
+import sys
+
+model_registry_path = sys.argv[1] if len(sys.argv) > 1 else "backend/orchestration/model_registry.json"
+
+try:
+    with open(model_registry_path) as f:
+        r = json.load(f)
+
+    model_count = len([k for k in r.keys() if ':' in k])
+    artifact_count = len([v for v in r.values() if v.get('artifact_path')])
+    checksum_count = len([v for v in r.values() if v.get('checksum')])
+
+    print(f"{model_count},{artifact_count},{checksum_count}")
+except Exception as e:
+    print("0,0,0", file=sys.stderr)
+    sys.exit(1)
+PYEOF
+
+    local result
+    result=$(python "${CHECK_SCRIPT}" "${MODEL_REGISTRY}" 2>/dev/null) || result="0,0,0"
+
+    # Clean up temp file
+    rm -f "${CHECK_SCRIPT}" 2>/dev/null || true
+
+    # Parse result
+    IFS=',' read -r model_count artifact_count checksum_count <<< "${result}"
 
     if [[ ${model_count} -ge 3 ]]; then
         log_pass "Found ${model_count} registered models"
@@ -119,19 +149,11 @@ check_model_registry() {
         log_warn "Expected at least 3 model entries, found ${model_count}"
     fi
 
-    # Check for artifact paths
-    local artifact_count
-    artifact_count=$(jq -r '.[] | select(.artifact_path != null and .artifact_path != "") | .artifact_path' "${MODEL_REGISTRY}" 2>/dev/null | wc -l)
-
     if [[ ${artifact_count} -gt 0 ]]; then
         log_pass "${artifact_count} models have artifact paths"
     else
         log_warn "No models have artifact paths"
     fi
-
-    # Check for checksums
-    local checksum_count
-    checksum_count=$(jq -r '.[] | select(.checksum != null and .checksum != "") | .checksum' "${MODEL_REGISTRY}" 2>/dev/null | wc -l)
 
     if [[ ${checksum_count} -gt 0 ]]; then
         log_pass "${checksum_count} models have checksums"
@@ -198,7 +220,7 @@ check_model_extractor() {
         log_pass "Model extraction script exists"
 
         # Check script syntax
-        if python3 -m py_compile "${MODEL_EXTRACTOR}" 2>/dev/null; then
+        if python -m py_compile "${MODEL_EXTRACTOR}" 2>/dev/null; then
             log_pass "Model extraction script syntax is valid"
         else
             log_error "Model extraction script has syntax errors"
