@@ -1,0 +1,58 @@
+# Celery Worker image for AIOdds
+# Used for Celery workers, beat scheduler, and Flower monitoring
+# Phase 7.3: Container Registry Configuration
+
+# Stage 1: Builder
+FROM python:3.12-slim AS builder
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PATH="/opt/venv/bin:$PATH"
+
+# Install runtime dependencies
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    curl \
+    && rm -rf /var/lib/apt/lists/*
+
+# Setup virtual environment
+RUN python -m venv /opt/venv
+
+# Install dependencies
+COPY requirements.txt .
+RUN pip install --no-cache-dir --upgrade pip && \
+    pip install --no-cache-dir -r requirements.txt
+
+# Stage 2: Runtime
+FROM python:3.12-slim AS runtime
+
+# OCI labels for Container Registry
+ARG GITHUB_REPOSITORY_URL=""
+ARG GITHUB_SHA=""
+ARG GITHUB_REPOSITORY=""
+
+LABEL org.opencontainers.image.source=${GITHUB_REPOSITORY_URL}
+LABEL org.opencontainers.image.version=${GITHUB_SHA}
+LABEL org.opencontainers.image.title="AIOdds Celery Worker"
+LABEL org.opencontainers.image.description="AIOdds Celery worker for background tasks"
+LABEL org.opencontainers.image.authors="Claude Code"
+LABEL org.opencontainers.image.licenses=MIT
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PATH="/opt/venv/bin:$PATH" \
+    PYTHONPATH="/app"
+
+WORKDIR /app
+
+# Copy virtual environment and application code
+COPY --from=builder /opt/venv /opt/venv
+COPY app ./app
+COPY orchestration ./orchestration
+COPY app/sports ./app/sports
+
+# Health check for worker management endpoint
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+    CMD python -c "import sys; print('OK')" || exit 1
+
+# Default command for Celery worker
+CMD ["celery", "-A", "app.workers.celery", "worker", "--log-level=info", "--concurrency=4"]

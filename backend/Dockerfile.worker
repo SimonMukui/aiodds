@@ -1,7 +1,10 @@
 # Worker image for Celery background tasks
-# Phase 7.3: Container Registry Configuration
 # Stage 1: Builder
 FROM python:3.12-slim AS builder
+
+ARG GITHUB_REPOSITORY_URL=""
+ARG GITHUB_SHA=""
+ARG GITHUB_REPOSITORY=""
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
@@ -16,12 +19,17 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 RUN python -m venv /opt/venv
 
 # Install dependencies
-COPY backend/requirements.txt .
+COPY requirements.txt .
 RUN pip install --no-cache-dir --upgrade pip && \
     pip install --no-cache-dir -r requirements.txt
 
 # Stage 2: Runtime
 FROM python:3.12-slim AS runtime
+
+# Build args for OCI labels
+ARG GITHUB_REPOSITORY_URL=""
+ARG GITHUB_SHA=""
+ARG GITHUB_REPOSITORY=""
 
 # OCI labels for Container Registry
 LABEL org.opencontainers.image.source=${GITHUB_REPOSITORY_URL}
@@ -40,17 +48,13 @@ WORKDIR /app
 
 # Copy virtual environment and application code
 COPY --from=builder /opt/venv /opt/venv
-COPY backend/app ./app
-COPY backend/app/sports ./app/sports
-COPY backend/app/core ./app/core
-COPY backend/app/providers ./app/providers
-
-# Copy model artifacts (extracted by model-extraction job)
-# Models are registered at runtime from artifacts/models/ path
+COPY app ./app
+COPY orchestration ./orchestration
+COPY app/sports ./app/sports
 
 # Health check for worker management endpoint
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
     CMD python -c "import sys; print('OK')" || exit 1
 
 # Default command for Celery worker
-CMD ["celery", "-A", "app.core.tasks", "worker", "--log-level=info", "--concurrency=4"]
+CMD ["celery", "-A", "app.workers.celery", "worker", "--log-level=info", "--concurrency=4"]

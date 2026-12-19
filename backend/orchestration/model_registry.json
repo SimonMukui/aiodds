@@ -14,7 +14,7 @@
       "batch_size": 32
     },
     "metrics_summary": {},
-    "verification_status": "ARTIFACT_VERIFIED",
+    "verification_status": "EXTRACTION_VERIFIED",
     "sport_separation": {
       "sport": "basketball",
       "includes_cricket_format_split": false,
@@ -32,10 +32,12 @@
       "split_strategy": "chronologic_split",
       "evidence_commit": "wf_baseline_v1"
     },
-    "created_at": "2026-12-18T23:35:19.311641+00:00",
-    "artifact_path": "artifacts/models/basketball_baseline_logistic/v1.pkl",
-    "lifecycle_status": "PROD_READY",
-    "checksum": "fdd9ac1f0e4ede249079996503df6ce17cc9d7cf062942b8268312875e94326e"
+    "created_at": "2026-12-19T02:30:56.364022+00:00",
+    "artifact_path": "app/sports/basketball/models/basketball_baseline_logistic/v1.pkl",
+    "lifecycle_status": "ACTIVE",
+    "checksum": "sha256:ff0084f80ca5c77304cfbb0fffe7efa324d26ffcca30aa88dbb2bdecc00f1dbd",
+    "file_size": 1179,
+    "extraction_timestamp": "2026-12-19T04:52:48.164966+00:00"
   },
   "cricket:cricket_baseline_logistic:v1": {
     "disclaimer": "15 records (5 per sport) are mock-provider generated, not production-ready. These records support software verification only and do not establish predictive accuracy.",
@@ -52,11 +54,15 @@
       "batch_size": 32
     },
     "metrics_summary": {},
-    "verification_status": "ARTIFACT_VERIFIED",
+    "verification_status": "EXTRACTION_VERIFIED",
     "sport_separation": {
       "sport": "cricket",
       "includes_cricket_format_split": true,
-      "format_subgroups": ["test", "t20", "odi"]
+      "format_subgroups": [
+        "test",
+        "t20",
+        "odi"
+      ]
     },
     "evidence_references": [
       {
@@ -70,10 +76,12 @@
       "split_strategy": "stratified_split_by_format",
       "evidence_commit": "wf_baseline_v1"
     },
-    "created_at": "2026-12-18T23:35:19.313642+00:00",
-    "artifact_path": "artifacts/models/cricket_baseline_logistic/v1.pkl",
-    "lifecycle_status": "PROD_READY",
-    "checksum": "54e6c3eed450cf03af3d1602790f6dafcb79bb142876a1a7da7dcfacebe7b1cd"
+    "created_at": "2026-12-19T02:30:56.364549+00:00",
+    "artifact_path": "app/sports/cricket/models/cricket_baseline_logistic/v1.pkl",
+    "lifecycle_status": "ACTIVE",
+    "checksum": "sha256:6f4cfa903181ab844e066f13b328cd94a5adc3337ad50091f10b9d4f49f11e2a",
+    "file_size": 1222,
+    "extraction_timestamp": "2026-12-19T04:52:48.164990+00:00"
   },
   "volleyball:volleyball_baseline_logistic:v1": {
     "disclaimer": "15 records (5 per sport) are mock-provider generated, not production-ready. These records support software verification only and do not establish predictive accuracy.",
@@ -90,7 +98,7 @@
       "batch_size": 32
     },
     "metrics_summary": {},
-    "verification_status": "ARTIFACT_VERIFIED",
+    "verification_status": "EXTRACTION_VERIFIED",
     "sport_separation": {
       "sport": "volleyball",
       "includes_cricket_format_split": false,
@@ -108,9 +116,16 @@
       "split_strategy": "chronologic_split",
       "evidence_commit": "wf_baseline_v1"
     },
-    "created_at": "2026-12-18T23:35:19.317150+00:00",
-    "artifact_path": "artifacts/models/volleyball_baseline_logistic/v1.pkl",
-    "lifecycle_status": "PROD_READY",
-    "checksum": "5f00bee82240ef0d9265ce2c748e24d72d3fb4a4a2721330b15bd8275a7a4764"
+    "created_at": "2026-12-19T02:30:56.365181+00:00",
+    "artifact_path": "app/sports/volleyball/models/volleyball_baseline_logistic/v1.pkl",
+    "lifecycle_status": "ACTIVE",
+    "checksum": "sha256:df413dc231b24bc8674202ba41db52e4a62d50a8723486d0dd5e5ba60a1f0499",
+    "file_size": 1926,
+    "extraction_timestamp": "2026-12-19T04:52:48.164998+00:00"
+  },
+  "_metadata": {
+    "last_updated": "2026-12-19T04:52:48.165002+00:00",
+    "extraction_method": "extract_models.py",
+    "artifacts_extracted": 3
   }
 }

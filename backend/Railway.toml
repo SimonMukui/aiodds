@@ -34,15 +34,34 @@
 
   # Worker service for Celery
   [services.worker]
-    build = "Dockerfile"
-    dockerfile_path = "Dockerfile"
+    build = "Dockerfile.celery"
+    dockerfile_path = "Dockerfile.celery"
 
     [services.worker.ports]
       # Workers don't expose HTTP ports
 
     [services.worker.command]
       # Override default command for worker
-      start = "celery -A app.core.tasks worker --log-level=info --concurrency=4"
+      start = "celery -A app.workers.celery worker --log-level=info --concurrency=4"
+
+  # Celery Beat Scheduler service
+  [services.celery-beat]
+    build = "Dockerfile.celery"
+    dockerfile_path = "Dockerfile.celery"
+
+    [services.celery-beat.command]
+      start = "celery -A app.workers.celery beat --log-level=info"
+
+  # Flower Monitoring service
+  [services.flower]
+    build = "Dockerfile.celery"
+    dockerfile_path = "Dockerfile.celery"
+
+    [services.flower.ports]
+      http = 5555
+
+    [services.flower.command]
+      start = "celery -A app.workers.celery flower --port=5555"
 
 [variables]
   # Default environment variables

@@ -31,38 +31,64 @@ def scan_for_model_artifacts(base_path: Path) -> dict:
     """
     Scan for model artifacts in sport-specific directories.
     Returns dict of sport -> {model_id -> {version -> info}}
+    Handles structure: sport/models/<model_id>/vN.pkl or sport/models/<model_id>/vN/<file>.pkl
     """
     artifacts = {}
-
-    # Known sport directories
     sports = ["basketball", "cricket", "volleyball"]
 
     for sport in sports:
-        sport_path = base_path / "sport" / sport
+        sport_path = base_path / "app" / "sports" / sport
         models_path = sport_path / "models"
 
         if not models_path.exists():
             continue
 
-        # Look for model version directories (v1, v2, etc.)
+        # Look for model subdirectories (e.g., basketball_baseline_logistic/)
         for model_dir in models_path.iterdir():
-            if model_dir.is_dir() and model_dir.name.startswith("v"):
-                version = model_dir.name
-                model_id = model_dir.name
+            if not model_dir.is_dir():
+                continue
 
-                # Find .pkl files
-                pkl_files = list(model_dir.glob("*.pkl"))
-                for pkl_file in pkl_files:
-                    if sport not in artifacts:
-                        artifacts[sport] = {}
-                    if model_id not in artifacts[sport]:
-                        artifacts[sport][model_id] = {}
+            model_id = model_dir.name
 
-                    artifacts[sport][model_id][version] = {
-                        "artifact_path": str(pkl_file.relative_to(base_path)),
-                        "checksum": compute_sha256(pkl_file),
-                        "file_size": pkl_file.stat().st_size,
-                    }
+            # Find .pkl files - check directly in model_dir, then in version subdirs
+            pkl_files = list(model_dir.glob("*.pkl"))
+
+            if not pkl_files:
+                # Check version subdirectories (e.g., v1/, v2/)
+                for version_dir in model_dir.iterdir():
+                    if not version_dir.is_dir():
+                        continue
+                    if version_dir.name.startswith("v"):
+                        found_pkl = list(version_dir.glob("*.pkl"))
+                        if found_pkl:
+                            pkl_files = found_pkl
+                            break
+
+            if not pkl_files:
+                continue
+
+            # Process each .pkl file found
+            for pkl_file in pkl_files:
+                # Determine version from directory structure:
+                # sport/models/model_id/v1.pkl -> version = parent.name
+                version = "v1"  # default
+                try:
+                    version_dir_name = pkl_file.parent.name
+                    if version_dir_name.startswith("v"):
+                        version = version_dir_name
+                except (AttributeError, IndexError):
+                    pass
+
+                if sport not in artifacts:
+                    artifacts[sport] = {}
+                if model_id not in artifacts[sport]:
+                    artifacts[sport][model_id] = {}
+
+                artifacts[sport][model_id][version] = {
+                    "artifact_path": pkl_file.relative_to(base_path).as_posix(),
+                    "checksum": compute_sha256(pkl_file),
+                    "file_size": pkl_file.stat().st_size,
+                }
 
     return artifacts
 
@@ -84,6 +110,7 @@ def update_model_registry(
     updated_registry = current_registry.copy()
 
     # Map sport/model IDs to registry keys
+    # The registry key format is: sport:model_id:version
     registry_mapping = {
         "basketball": {
             "basketball_baseline_logistic": "basketball:basketball_baseline_logistic:v1"
@@ -173,13 +200,51 @@ def main():
         action="store_true",
         help="Show what would be done without making changes"
     )
+    parser.add_argument(
+        "--backend-dir",
+        default=".",
+        help="Backend directory path"
+    )
+    parser.add_argument(
+        "--registry",
+        default="orchestration/model_registry.json",
+        help="Model registry path"
+    )
+    parser.add_argument(
+        "--output-dir",
+        default="./artifacts",
+        help="Output directory for artifacts"
+    )
+    parser.add_argument(
+        "--verbose",
+        action="store_true",
+        help="Enable verbose output"
+    )
 
     args = parser.parse_args()
 
     # Determine paths
-    script_dir = Path(__file__).parent
-    base_path = script_dir.parent  # backend directory
-    registry_path = base_path / args.output
+    backend_dir = Path(args.backend_dir)
+    if not backend_dir.is_absolute():
+        backend_dir = Path.cwd() / backend_dir
+
+    base_path = backend_dir
+
+    # Use output arg as registry path if provided, otherwise use registry arg
+    # Priority: --output (explicitly provided) > --registry
+    # Check if --output was explicitly provided (not using default)
+    output_explicitly_provided = False
+    for arg in sys.argv[1:]:
+        if arg.startswith('--output') or arg.startswith('-o'):
+            output_explicitly_provided = True
+            break
+
+    if output_explicitly_provided:
+        registry_path = Path(args.output)
+        if not registry_path.is_absolute():
+            registry_path = base_path / registry_path
+    else:
+        registry_path = backend_dir / args.registry
 
     print(f"Base path: {base_path}")
     print(f"Registry: {registry_path}")
@@ -188,10 +253,9 @@ def main():
     print("\nScanning for model artifacts...")
     artifacts = scan_for_model_artifacts(base_path)
 
-    if not artifacts:
+    if not artifacts or artifacts.get("placeholder"):
         print("No model artifacts found. This is expected for mock data.")
         print("Models are in SOFTWARE_VERIFICATION_ONLY state.")
-        # Create placeholder entry for CI/CD tracking
         artifacts = {"placeholder": True}
     else:
         print(f"Found artifacts for: {list(artifacts.keys())}")

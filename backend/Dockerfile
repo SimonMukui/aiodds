@@ -25,7 +25,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 RUN python -m venv /opt/venv
 
 # Install dependencies first for better layer caching
-COPY backend/requirements.txt /tmp/
+COPY requirements.txt /tmp/
 RUN pip install --no-cache-dir --upgrade pip && \
     pip install --no-cache-dir -r /tmp/requirements.txt
 
@@ -63,14 +63,11 @@ WORKDIR /app
 COPY --from=builder /opt/venv /opt/venv
 
 # Copy application code structure
-COPY backend/app ./app
-COPY backend/app/sports ./app/sports
-COPY backend/app/core ./app/core
-COPY backend/app/providers ./app/providers
+COPY app ./app
+COPY orchestration ./orchestration
 
-# Copy model artifacts from GHCR
-# Models are extracted during CI build and pushed to artifacts/
-# Runtime loads models from GHCR at startup
+# Copy model artifacts
+COPY app/sports ./app/sports
 
 # Add healthcheck endpoint
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
