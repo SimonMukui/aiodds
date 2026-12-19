@@ -48,7 +48,7 @@ class BasketballBaselineModel(SportModel):
         self._session_getter = session_getter
         self._model_loader = model_loader or get_model_loader()
         self._sport_specific_features = None
-        self._calibration_data = {
+        self._calibration_data: dict[str, list] = {
             "predictions": [],
             "outcomes": [],
         }
@@ -63,10 +63,17 @@ class BasketballBaselineModel(SportModel):
         if self._model_loader is None:
             return []
 
-        metadata = self._model_loader.get_model_info(Sport.BASKETBALL, "v1")
-        if metadata:
-            return metadata.get("feature_schema_version", "").split("-")[0]
-        return []
+        model_key = f"{Sport.BASKETBALL.value}:v1"
+        model = self._model_loader._models.get(model_key)
+
+        # If not in cache, try loading it
+        if model is None:
+            loaded_model = self._model_loader.load_model(Sport.BASKETBALL, "v1")
+            if loaded_model is not None:
+                return loaded_model.feature_names
+            return []
+
+        return model.feature_names
 
     async def predict_pre_match(self, match_id: str, features: dict) -> dict:
         """Generate pre-match prediction using the baseline logistic regression model.

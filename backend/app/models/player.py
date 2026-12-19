@@ -1,4 +1,5 @@
 """Player model."""
+from __future__ import annotations
 
 from datetime import UTC, datetime
 from uuid import uuid4
@@ -39,9 +40,9 @@ class Player(Base):
     updated_at: Mapped[datetime] = mapped_column(default=lambda: datetime.now(UTC), onupdate=lambda: datetime.now(UTC), nullable=False)
 
     # Relationships
-    sport: Mapped["Sport"] = relationship("Sport", back_populates="players")
-    team: Mapped["Team | None"] = relationship("Team", back_populates="players")
-    match_participants_as_coach: Mapped[list["MatchParticipant"]] = relationship("MatchParticipant", foreign_keys="MatchParticipant.coach_id")
+    sport: Mapped["Sport"] = relationship("Sport", back_populates="players")  # noqa: F821
+    team: Mapped["Team | None"] = relationship("Team", back_populates="players")  # noqa: F821
+    match_participants_as_coach: Mapped[list["MatchParticipant"]] = relationship("MatchParticipant", foreign_keys="MatchParticipant.coach_id")  # noqa: F821
 
     __table_args__ = (
         UniqueConstraint("sport_id", "external_id", name="uq_player_sport_external"),

@@ -1,11 +1,12 @@
-import { formatDistanceToNow } from 'date-fns'
+// import { formatDistanceToNow } from 'date-fns' // unused import
 
 interface MatchCardProps {
   match: any
   compact?: boolean
+  onClick?: (id: string) => void
 }
 
-export function MatchCard({ match, compact = false }: MatchCardProps) {
+export function MatchCard({ match, compact = false, onClick }: MatchCardProps) {
   const isLive = match.status === 'live'
   const homeTeam = match.home_team
   const awayTeam = match.away_team
@@ -51,8 +52,12 @@ export function MatchCard({ match, compact = false }: MatchCardProps) {
     )
   }
 
+  const handleClick = (e: React.MouseEvent) => {
+    if (onClick) onClick(match.id)
+  }
+
   return (
-    <div className="card">
+    <div className="card" data-testid="match-card" onClick={handleClick}>
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-2">
           <span className="text-2xl">{getSportIcon()}</span>

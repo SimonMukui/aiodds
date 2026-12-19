@@ -1,7 +1,7 @@
 """Volleyball feature engineering for live probability models."""
 
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID
 
@@ -417,7 +417,7 @@ class VolleyballFeatureBuilder:
 
         # Time elapsed
         if match_start_time:
-            features.time_elapsed_minutes = (datetime.utcnow() - match_start_time).total_seconds() / 60.0
+            features.time_elapsed_minutes = (datetime.now(UTC) - match_start_time).total_seconds() / 60.0
 
         # Data quality
         features.events_analyzed = len(recent_events) if recent_events else 0

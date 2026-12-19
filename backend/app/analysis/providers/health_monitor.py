@@ -1,8 +1,9 @@
 """Provider health monitoring system for data source reliability."""
 import logging
+import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import UTC, datetime
 from enum import Enum as PyEnum
 
 logger = logging.getLogger(__name__)
@@ -27,7 +28,7 @@ class HealthCheckResult:
     total_checks: int
     success_rate: float
     error_message: str | None = None
-    checked_at: datetime = field(default_factory=datetime.utcnow)
+    checked_at: datetime = field(default_factory=lambda: datetime.now(UTC))
 
     def to_dict(self) -> dict:
         return {
@@ -60,6 +61,9 @@ class ProviderHealthConfig:
 
 class ProviderHealthMonitor:
     """Monitors health of data providers with configurable thresholds."""
+
+    # Maximum number of errors to keep in history
+    MAX_ERRORS_TO_KEEP: int = 100
 
     def __init__(self, config: ProviderHealthConfig | None = None):
         self.config = config or ProviderHealthConfig(provider_name="default")
@@ -129,8 +133,8 @@ class ProviderHealthMonitor:
 
     def record_success(self, latency_ms: float) -> HealthCheckResult:
         """Record a successful check."""
-        self._last_check = datetime.utcnow()
-        self._last_success = datetime.utcnow()
+        self._last_check = datetime.now(UTC)
+        self._last_success = datetime.now(UTC)
         self._consecutive_failures = 0
         self._total_checks += 1
         self._successful_checks += 1
@@ -141,12 +145,13 @@ class ProviderHealthMonitor:
 
     def record_failure(self, error_message: str) -> HealthCheckResult:
         """Record a failed check."""
-        self._last_check = datetime.utcnow()
+        self._last_check = datetime.now(UTC)
         self._consecutive_failures += 1
         self._total_checks += 1
         self._errors.append(error_message)
-        if len(self._errors) > 100:
-            self._errors = self._errors[-100:]  # Keep last 100 errors
+        # Keep only the most recent errors
+        if len(self._errors) > self.MAX_ERRORS_TO_KEEP:  # noqa: PLR2004
+            self._errors = self._errors[-self.MAX_ERRORS_TO_KEEP:]
 
         return self._create_result()
 
@@ -166,8 +171,8 @@ class ProviderHealthMonitor:
             for callback in self._check_callbacks:
                 try:
                     callback(self._get_current_result())
-                except Exception as e:
-                    logger.exception(f"Error in health check callback: {e}")
+                except Exception:  # noqa: TRY401
+                    logger.exception("Error in health check callback")
 
         return self._get_current_result()
 
@@ -255,15 +260,11 @@ class HealthMonitorRegistry:
         """Check if provider should be checked now."""
         if provider_name not in self._global_checks:
             return True
-
-        self._global_checks.get(provider_name)
-        with open("/dev/null", "w"):  # Placeholder for actual timing
-            pass
         return True  # Always check for simplicity in this implementation
 
     def mark_checked(self, provider_name: str) -> None:
         """Mark that provider was checked."""
-        self._global_checks[provider_name] = datetime.utcnow()
+        self._global_checks[provider_name] = datetime.now(UTC)
 
     def get_status_summary(self) -> dict:
         """Get summary of all provider statuses."""
@@ -286,7 +287,7 @@ class HealthMonitorRegistry:
             "providers": {
                 name: m.status.value for name, m in self._monitors.items()
             },
-            "last_updated": datetime.utcnow().isoformat(),
+            "last_updated": datetime.now(UTC).isoformat(),
         }
 
     def to_dict(self) -> dict:
@@ -307,7 +308,9 @@ def get_health_registry() -> HealthMonitorRegistry:
 
 
 # Provider health check decorator
-def health_check(monitor_name: str | None = None):
+def health_check(
+    monitor_name: str | None = None,
+) -> Callable[[Callable], Callable]:
     """
     Decorator to automatically track provider health for a function.
 
@@ -316,8 +319,9 @@ def health_check(monitor_name: str | None = None):
         async def fetch_data():
             ...
     """
-    def decorator(func):
-        async def wrapper(*args, **kwargs):
+
+    def decorator(func: Callable) -> Callable:
+        async def wrapper(*args: object, **kwargs: object) -> object:
             registry = get_health_registry()
             provider_name = monitor_name or func.__name__
 
@@ -325,19 +329,20 @@ def health_check(monitor_name: str | None = None):
             if not monitor:
                 return await func(*args, **kwargs)
 
-            import time
             start = time.time()
 
             try:
                 result = await func(*args, **kwargs)
-                latency = (time.time() - start) * 1000
-                monitor.record_success(latency)
-                return result
             except Exception as e:
                 monitor.record_failure(str(e))
                 raise
+            else:
+                latency = (time.time() - start) * 1000
+                monitor.record_success(latency)
+                return result
 
         return wrapper
+
     return decorator
 
 

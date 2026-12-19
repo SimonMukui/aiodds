@@ -1,6 +1,8 @@
 """Abstract base provider pattern with priority-based fallback."""
+
 import asyncio
 import logging
+import time
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -16,27 +18,32 @@ logger = logging.getLogger(__name__)
 
 class ProviderError(Exception):
     """Base exception for provider errors."""
+
     pass
 
 
 class ProviderTimeoutError(ProviderError):
     """Timeout while fetching from provider."""
+
     pass
 
 
 class ProviderRateLimitError(ProviderError):
     """Rate limit exceeded."""
+
     pass
 
 
 class ProviderAuthError(ProviderError):
     """Authentication failed."""
+
     pass
 
 
 @dataclass
 class ProviderResult:
     """Result from a provider call."""
+
     success: bool
     data: Any | None = None
     error: str | None = None
@@ -45,12 +52,14 @@ class ProviderResult:
     timestamp: datetime = field(default_factory=datetime.utcnow)
 
     def __bool__(self) -> bool:
+        """Return True if the provider result indicates success."""
         return self.success
 
 
 @dataclass
 class PriorityProvider:
     """Wrapper for a provider with its priority and health monitor."""
+
     provider: "BaseProvider"
     priority: int
     health_monitor: ProviderHealthMonitor | None = None
@@ -71,7 +80,8 @@ class PriorityProvider:
 class BaseProvider(ABC):
     """Abstract base class for data providers with health monitoring."""
 
-    def __init__(self, name: str, base_url: str, api_key: str | None = None, timeout: int = 30):
+    def __init__(self, name: str, base_url: str, api_key: str | None = None, timeout: int = 30) -> None:  # noqa: ANN201
+        """Initialize the provider with its configuration."""
         self.name = name
         self.base_url = base_url
         self.api_key = api_key
@@ -87,44 +97,45 @@ class BaseProvider(ABC):
         return self._health_monitor
 
     @abstractmethod
-    async def fetch_upcoming_matches(self, days_ahead: int = 7, **kwargs) -> list[dict]:
+    async def fetch_upcoming_matches(self, days_ahead: int = 7, **kwargs: Any) -> list[dict]:  # noqa: ANN003, ANN401
         """Fetch upcoming matches."""
         pass
 
     @abstractmethod
-    async def fetch_live_matches(self, **kwargs) -> list[dict]:
+    async def fetch_live_matches(self, **kwargs: Any) -> list[dict]:  # noqa: ANN003, ANN401
         """Fetch currently live matches."""
         pass
 
     @abstractmethod
-    async def fetch_match_details(self, match_id: str, **kwargs) -> dict:
+    async def fetch_match_details(self, match_id: str, **kwargs: Any) -> dict:  # noqa: ANN003, ANN401
         """Fetch detailed match data."""
         pass
 
     @abstractmethod
-    async def fetch_odds(self, match_id: str, **kwargs) -> list[dict]:
+    async def fetch_odds(self, match_id: str, **kwargs: Any) -> list[dict]:  # noqa: ANN003, ANN401
         """Fetch odds for a match."""
         pass
 
     async def health_check(self) -> bool:
         """Perform health check on this provider."""
-        import time
         start = time.time()
 
         try:
             # Attempt a lightweight health check
             await self._do_health_check()
+        except Exception as e:  # noqa: BLE001
             latency = (time.time() - start) * 1000
-
-            if self._health_monitor:
-                self._health_monitor.record_success(latency)
-            return True
-        except Exception as e:
             if self._health_monitor:
                 self._health_monitor.record_failure(str(e))
             return False
 
-    async def _do_health_check(self) -> None:
+        latency = (time.time() - start) * 1000
+
+        if self._health_monitor:
+            self._health_monitor.record_success(latency)
+        return True
+
+    async def _do_health_check(self) -> None:  # noqa: B027
         """Implement provider-specific health check logic."""
         pass
 
@@ -155,20 +166,15 @@ class BaseProvider(ABC):
 class PriorityProviderChain:
     """Chain of providers with priority-based fallback."""
 
-    def __init__(self, providers: list[PriorityProvider]):
+    def __init__(self, providers: list[PriorityProvider]) -> None:  # noqa: ANN201
+        """Initialize the provider chain with sorted providers."""
         self.providers = sorted(providers, key=lambda p: p.priority)
         self._max_retries = 3
 
     async def fetch_with_fallback(
-        self,
-        method: str,
-        *args,
-        max_retries: int = 3,
-        use_healthy_only: bool = True,
-        **kwargs
+        self, method: str, *args, max_retries: int = 3, use_healthy_only: bool = True, **kwargs,  # noqa: ANN002, ANN003, PLR0912
     ) -> ProviderResult:
-        """
-        Execute a fetch method with automatic fallback to alternative providers.
+        """Execute a fetch method with automatic fallback to alternative providers.
 
         Args:
             method: Method name to call on providers
@@ -179,6 +185,7 @@ class PriorityProviderChain:
 
         Returns:
             ProviderResult with success status and data/error
+
         """
         errors = []
 
@@ -192,31 +199,28 @@ class PriorityProviderChain:
 
             for _attempt in range(max_retries):
                 try:
-                    start = datetime.utcnow()
+                    start = datetime.utcnow()  # noqa: DTZ003
 
                     # Get the method
                     if not hasattr(provider, method):
-                        raise ProviderError(f"Provider {provider.name} doesn't support method {method}")
+                        msg = f"Provider {provider.name} doesn't support method {method}"
+                        raise ProviderError(msg)  # noqa: TRY401, TRY003
 
                     method_fn = getattr(provider, method)
 
                     # Execute with timeout
                     result_data = await asyncio.wait_for(
-                        method_fn(*args, **kwargs),
-                        timeout=provider.timeout
+                        method_fn(*args, **kwargs), timeout=provider.timeout,
                     )
 
-                    latency = (datetime.utcnow() - start).total_seconds() * 1000
+                    latency = (datetime.utcnow() - start).total_seconds() * 1000  # noqa: DTZ003
 
                     # Record success
                     if provider_wrapper.health_monitor:
                         provider_wrapper.health_monitor.record_success(latency)
 
                     return ProviderResult(
-                        success=True,
-                        data=result_data,
-                        latency_ms=latency,
-                        provider=provider.name
+                        success=True, data=result_data, latency_ms=latency, provider=provider.name,
                     )
 
                 except TimeoutError:
@@ -239,7 +243,7 @@ class PriorityProviderChain:
 
                 except ProviderAuthError as e:
                     errors.append(f"{provider.name}: auth - {e}")
-                    logger.exception(f"Provider {provider.name} auth error: {e}")
+                    logger.exception(f"Provider {provider.name} auth error")
 
                     if provider_wrapper.health_monitor:
                         provider_wrapper.health_monitor.record_failure(str(e))
@@ -262,18 +266,13 @@ class PriorityProviderChain:
                         provider_wrapper.health_monitor.record_failure(str(e))
 
         # All providers failed
-        return ProviderResult(
-            success=False,
-            error="; ".join(errors),
-            errors=errors
-        )
+        return ProviderResult(success=False, error="; ".join(errors))
 
     @classmethod
     def from_config(cls, config: dict[str, PriorityProvider]) -> "PriorityProviderChain":
         """Create chain from configuration dictionary."""
         providers = [
-            PriorityProvider(provider=prov, priority=prio)
-            for prio, prov in config.items()
+            PriorityProvider(provider=prov, priority=prio) for prio, prov in config.items()
         ]
         return cls(providers)
 
@@ -281,6 +280,7 @@ class PriorityProviderChain:
 @dataclass
 class CachedProviderResult:
     """Result with caching metadata."""
+
     data: Any
     from_cache: bool = False
     cache_ttl_seconds: int = 300
@@ -291,7 +291,7 @@ class CachedProviderResult:
         """Check if result is still fresh."""
         if not self.cached_at:
             return False
-        age = (datetime.utcnow() - self.cached_at).total_seconds()
+        age = (datetime.utcnow() - self.cached_at).total_seconds()  # noqa: DTZ003
         return age < max_age_seconds
 
 
@@ -306,26 +306,16 @@ def register_provider_chain(name: str, providers: list[PriorityProvider]) -> Pri
 
 
 # Decorator for tracking provider calls
-def track_provider_call(provider_attribute: str = "provider"):
-    """
-    Decorator to automatically track provider calls for health monitoring.
-    """
-    def decorator(func):
-        async def wrapper(self, *args, **kwargs):
-            import time
+def track_provider_call(provider_attribute: str = "provider"):  # noqa: ANN001, ANN401
+    """Track provider calls for health monitoring."""
+
+    def decorator(func):  # noqa: ANN001
+        async def wrapper(self, *args, **kwargs):  # noqa: ANN001, ANN002, ANN003, ANN401
             start = time.time()
 
             try:
                 result = await func(self, *args, **kwargs)
-                latency = (time.time() - start) * 1000
-
-                # Record success
-                provider = getattr(self, provider_attribute, None)
-                if provider and hasattr(provider, "health_monitor") and provider.health_monitor:
-                    provider.health_monitor.record_success(latency)
-
-                return result
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001
                 latency = (time.time() - start) * 1000
 
                 # Record failure
@@ -335,5 +325,15 @@ def track_provider_call(provider_attribute: str = "provider"):
 
                 raise
 
+            latency = (time.time() - start) * 1000
+
+            # Record success
+            provider = getattr(self, provider_attribute, None)
+            if provider and hasattr(provider, "health_monitor") and provider.health_monitor:
+                provider.health_monitor.record_success(latency)
+
+            return result
+
         return wrapper
+
     return decorator

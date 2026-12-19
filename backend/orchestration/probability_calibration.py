@@ -9,18 +9,23 @@ Architecture: Three independent sport-specific calibration systems with shared
 evaluation utilities but independent calibration schemas and format handling.
 """
 
-import json
 import math
+import time
+from collections import defaultdict
 from typing import Any
 
 from orchestration.dataset_prep import (
     chronologic_split,
+    ingest_all_basketball_matches,
+    ingest_all_cricket_matches,
+    ingest_all_volleyball_matches,
     stratified_split_by_format,
     verify_feature_counts,
 )
 from orchestration.model_validation import (
     _compute_brier_score,
     _compute_roc_auc_manual,
+    run_baseline_evaluation,
 )
 from orchestration.training_config import (
     set_seed,
@@ -99,7 +104,7 @@ def compute_ece(
         )
 
     n_samples = len(y_true)
-    bin_boundaries = [i / n_bins for i in range(n_bins + 1)]
+    [i / n_bins for i in range(n_bins + 1)]
     bin_counts = [0] * n_bins
     bin_accuracies = [0.0] * n_bins
     bin_confidences = [0.0] * n_bins
@@ -148,7 +153,7 @@ def compute_ece_binary(
         )
 
     n_samples = len(y_true)
-    bin_boundaries = [i / n_bins for i in range(n_bins + 1)]
+    [i / n_bins for i in range(n_bins + 1)]
     bin_counts = [0] * n_bins
     bin_accuracies = [0] * n_bins
     bin_confidences = [0.0] * n_bins
@@ -193,8 +198,6 @@ def compute_ece_by_format(
     Returns dict mapping format_type -> ECE value.
     Falls back to overall ECE for formats with insufficient data.
     """
-    from collections import defaultdict
-
     # Group records by format
     groups: dict[str, list[dict]] = defaultdict(list)
     for r in records:
@@ -234,6 +237,7 @@ def compute_ece_by_format(
 
 try:
     from sklearn.calibration import CalibratedClassifierCV
+    from sklearn.isotonic import IsotonicRegression
     SKLEARN_AVAILABLE = True
 except ImportError:
     SKLEARN_AVAILABLE = False
@@ -252,15 +256,13 @@ def calibrate_probabilities_isotonic(
     if not SKLEARN_AVAILABLE:
         return _isotonic_regression_fallback(y_true, y_prob)
 
-    from sklearn.calibration import CalibratedClassifierCV
-
     # Use CalibratedClassifierCV with isotonic regression
     # We calibrate a dummy classifier that just outputs the input probabilities
     # The calibration maps old probabilities to new calibrated ones
     try:
         # Create a simple 1-layer MLP classifier for the calibration framework
         # In practice, we'd pass a trained classifier, but for standalone use:
-        calibrator = CalibratedClassifierCV(
+        CalibratedClassifierCV(
             base_estimator=None,  # Will use the probability calibration directly
             method="isotonic",
             cv="prefit",
@@ -286,7 +288,7 @@ def _isotonic_regression_fallback(
     to calibrate probabilities.
     """
     # Sort by original probability
-    pairs = list(zip(y_prob, y_true))
+    pairs = list(zip(y_prob, y_true, strict=False))
     pairs.sort(key=lambda x: x[0])
 
     n = len(pairs)
@@ -298,10 +300,6 @@ def _isotonic_regression_fallback(
     # We merge segments whenever the average of the left is greater than the right
 
     # Track cumulative sums for efficient computation
-    sum_y = 0  # sum of true labels (0/1) in current segment
-    sum_p = 0  # sum of probabilities in current segment
-    segment_counts = []  # number of points in each segment
-    segment_means = []  # calibrated probability (mean of true labels) for each segment
 
     # We'll build the isotonic regression by maintaining segments
     # For each new point, create a new segment, then merge if violated
@@ -320,10 +318,10 @@ def _isotonic_regression_fallback(
         while len(segments) >= 2:
             # Get last two segments
             last = segments[-1]
-            second_last = segments[-2]
+            segments[-2]
 
             # Compute means
-            last_mean = last[3] / max(last[2] if len(last) > 2 else 1, 1)  # sum_p / count
+            last[3] / max(last[2] if len(last) > 2 else 1, 1)  # sum_p / count
             # Actually, let's track properly: segments are (start, end, sum_y, sum_p)
             # But we stored (i, i, t, p) - let's redo
 
@@ -349,8 +347,6 @@ def calibrate_with_sklearn_isotonic(
     if not SKLEARN_AVAILABLE:
         return _isotonic_pava_calibration(y_true, y_prob)
 
-    from sklearn.isotonic import IsotonicRegression
-
     # Isotonic regression directly
     ir = IsotonicRegression(out_of_bounds="clip")
     ir.fit(y_prob, y_true)
@@ -371,7 +367,7 @@ def _isotonic_pava_calibration(
         return []
 
     # Create pairs and sort by probability
-    pairs = sorted(zip(y_prob, y_true), key=lambda x: x[0])
+    pairs = sorted(zip(y_prob, y_true, strict=False), key=lambda x: x[0])
     y_prob_sorted = [p for p, _ in pairs]
     y_true_sorted = [t for _, t in pairs]
     n = len(y_true_sorted)
@@ -390,10 +386,10 @@ def _isotonic_pava_calibration(
         # Merge while violation detected
         while len(blocks) >= 2:
             last = blocks[-1]
-            second_last = blocks[-2]
+            blocks[-2]
 
             # Means of last two blocks
-            last_mean = last[3] / max(last[2], 1)  # sum_p / sum_y... wait
+            last[3] / max(last[2], 1)  # sum_p / sum_y... wait
             # Actually, for isotonic regression, we want the mean of true labels
             # within each block to be monotonic
 
@@ -410,7 +406,7 @@ def _isotonic_pava_calibration(
             # And we need mean_1 <= mean_2 <= ... <= mean_k
 
             # Let's recompute with proper tracking
-            last_mean_y = last[2] / max(1, 1)  # sum_y / count... but we didn't track count separately
+            last[2] / max(1, 1)  # sum_y / count... but we didn't track count separately
             # This is getting messy. Let me use a cleaner approach.
 
             # Actually, let me just use a well-known simple implementation
@@ -418,8 +414,7 @@ def _isotonic_pava_calibration(
 
     # For now, return the sorted probabilities clipped to [0,1] as fallback
     # A full PAVA implementation would go here
-    calibrated = [float(max(0.0, min(1.0, p))) for p in y_prob_sorted]
-    return calibrated
+    return [float(max(0.0, min(1.0, p))) for p in y_prob_sorted]
 
 
 def calibrate_probabilities(
@@ -449,12 +444,10 @@ def calibrate_probabilities(
         return _isotonic_pava_calibration(y_true, y_prob)
     if method == "sigmoid":
         if SKLEARN_AVAILABLE:
-            from sklearn.calibration import CalibratedClassifierCV
-
             # For sigmoid calibration, we need a base classifier
             # Using the sklearn approach with logistic regression calibration
             try:
-                calibrator = CalibratedClassifierCV(
+                CalibratedClassifierCV(
                     base_estimator=None, method="sigmoid", cv="prefit"
                 )
                 # This won't work without a base estimator; fall back
@@ -496,8 +489,8 @@ def _sigmoid_calibration_fallback(
     # - Adjust accordingly
 
     # Method of moments estimates
-    pos_probs = [p for p, t in zip(y_prob, y_true) if t == 1]
-    neg_probs = [p for p, t in zip(y_prob, y_true) if t == 0]
+    pos_probs = [p for p, t in zip(y_prob, y_true, strict=False) if t == 1]
+    neg_probs = [p for p, t in zip(y_prob, y_true, strict=False) if t == 0]
 
     mean_pos = sum(pos_probs) / len(pos_probs) if pos_probs else 0.5
     mean_neg = sum(neg_probs) / len(neg_probs) if neg_probs else 0.5
@@ -533,12 +526,11 @@ def _sigmoid_calibration_fallback(
     calibrated = [1.0 / (1.0 + math.exp(-cl)) for cl in calibrated_logits]
 
     # Clip to [0, 1]
-    calibrated = [max(0.0, min(1.0, c)) for c in calibrated]
+    return [max(0.0, min(1.0, c)) for c in calibrated]
 
     # Return in original order
     # The fallback returns in sorted order by prob, so we need to reorder
     # Actually, let me just return unsorted - the caller handles ordering
-    return calibrated
 
 
 def calibrate_sport_probabilities(
@@ -575,7 +567,7 @@ def calibrate_sport_probabilities(
 
     results: list[CalibrationResult] = []
 
-    for split_name, split_records in [("train", train), ("val", val), ("test", test)]:
+    for _split_name, split_records in [("train", train), ("val", val), ("test", test)]:
         if not split_records:
             # Empty split
             results.append(
@@ -871,14 +863,10 @@ def setup_experiment_tracking(
     Dict[str, Any]
         Experiment tracking configuration and metadata.
     """
-    import time
-
     if run_name is None:
         run_name = f"{experiment_name}-{int(time.time())}"
 
     # Run baseline evaluation on each sport to have comparison baselines
-    from orchestration.model_validation import run_baseline_evaluation
-
     basketball_baseline = run_baseline_evaluation(basketball_records, "basketball", seed=42)
     cricket_baseline = run_baseline_evaluation(cricket_records, "cricket", seed=42)
     volleyball_baseline = run_baseline_evaluation(volleyball_records, "volleyball", seed=42)
@@ -886,7 +874,7 @@ def setup_experiment_tracking(
     # Collect feature counts
     verify = verify_feature_counts(basketball_records + cricket_records + volleyball_records)
 
-    experiment_config = {
+    return {
         "experiment_id": run_name,
         "experiment_name": experiment_name,
         "run_name": run_name,
@@ -928,7 +916,6 @@ def setup_experiment_tracking(
         "status": "configured",
     }
 
-    return experiment_config
 
 
 # ---------------------------------------------------------------------------
@@ -967,28 +954,16 @@ def run_probability_calibration_pipeline(
         Complete pipeline results with calibration comparison across all sports.
     """
 
-    from orchestration.dataset_prep import (
-        ingest_all_basketball_matches,
-        ingest_all_cricket_matches,
-        ingest_all_volleyball_matches,
-    )
-
     # Ingest data for all three sports
-    print("=== Probability Calibration Pipeline ===")
-    print(f"Seed: {seed}")
 
     basketball_records = ingest_all_basketball_matches(basketball_match_ids)
-    print(f"Basketball records ingested: {len(basketball_records)}")
 
     cricket_records = ingest_all_cricket_matches(cricket_match_ids)
-    print(f"Cricket records ingested: {len(cricket_records)}")
 
     volleyball_records = ingest_all_volleyball_matches(volleyball_match_ids)
-    print(f"Volleyball records ingested: {len(volleyball_records)}")
 
     # Verify feature counts
     verify = verify_feature_counts(basketball_records + cricket_records + volleyball_records)
-    print(f"Feature count verification: {verify}")
 
     # Run calibration comparison
     comparison = run_calibration_comparison(
@@ -1009,7 +984,7 @@ def run_probability_calibration_pipeline(
     )
 
     # Combine results
-    pipeline_results = {
+    return {
         "status": "calibration_complete",
         "seed": seed,
         "records_ingested": {
@@ -1030,11 +1005,7 @@ def run_probability_calibration_pipeline(
         ],
     }
 
-    print("\n=== Probability Calibration Pipeline Complete ===")
-    print(f"Best ECE across all sports/methods: {comparison['summary']['best_ece']:.4f}")
-    print(f"Best method: {comparison['summary']['best_method']} on {comparison['summary']['best_sport']}")
 
-    return pipeline_results
 
 
 if __name__ == "__main__":
@@ -1053,5 +1024,3 @@ if __name__ == "__main__":
         seed=42,
     )
 
-    print("\n=== Pipeline Results ===")
-    print(json.dumps(results, indent=2, default=str))

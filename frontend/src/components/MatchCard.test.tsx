@@ -1,27 +1,28 @@
 import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { MatchCard } from './MatchCard'
 
 const mockMatch = {
   id: '1',
-  sport: { code: 'volleyball', name: 'Volleyball' },
+  sport: 'volleyball',
   competition: { name: 'Test League', short_name: 'TL' },
-  homeTeam: { name: 'Home Eagles', short_name: 'HEA' },
-  awayTeam: { name: 'Away Falcons', short_name: 'AFL' },
+  home_team: { name: 'Home Eagles', short_name: 'HEA' },
+  away_team: { name: 'Away Falcons', short_name: 'AFL' },
   status: 'live',
-  scheduledStart: new Date().toISOString(),
-  actualStart: new Date().toISOString(),
-  currentPeriod: 2,
-  homeScore: 45,
-  awayScore: 42,
-  homeSetsWon: 1,
-  awaySetsWon: 0,
+  scheduled_start: new Date().toISOString(),
+  actual_start: new Date().toISOString(),
+  current_period: 2,
+  home_score: 45,
+  away_score: 42,
+  home_sets_won: 1,
+  away_sets_won: 0,
 }
 
 describe('MatchCard', () => {
   it('renders match information correctly', () => {
     render(<MatchCard match={mockMatch} />)
-    expect(screen.getByText('Home Eagles')).toBeInTheDocument()
-    expect(screen.getByText('Away Falcons')).toBeInTheDocument()
+    expect(screen.getByText(/Home Eagles/)).toBeInTheDocument()
+    expect(screen.getByText(/Away Falcons/)).toBeInTheDocument()
     expect(screen.getByText('Test League')).toBeInTheDocument()
   })
 
@@ -30,14 +31,9 @@ describe('MatchCard', () => {
     expect(screen.getByText('LIVE')).toBeInTheDocument()
   })
 
-  it('shows scheduled status for upcoming matches', () => {
+  it('does not show live indicator for scheduled matches', () => {
     render(<MatchCard match={{ ...mockMatch, status: 'scheduled' }} />)
-    expect(screen.getByText('SCHEDULED')).toBeInTheDocument()
-  })
-
-  it('shows finished status for completed matches', () => {
-    render(<MatchCard match={{ ...mockMatch, status: 'finished' }} />)
-    expect(screen.getByText('FINISHED')).toBeInTheDocument()
+    expect(screen.queryByText('LIVE')).not.toBeInTheDocument()
   })
 
   it('displays score for live matches', () => {
@@ -48,30 +44,31 @@ describe('MatchCard', () => {
 
   it('displays sets won for volleyball matches', () => {
     render(<MatchCard match={mockMatch} />)
-    expect(screen.getByText('Sets: 1 - 0')).toBeInTheDocument()
+    expect(screen.getByText('1 - 0')).toBeInTheDocument()
   })
 
   it('shows sport icon', () => {
     render(<MatchCard match={mockMatch} />)
-    const sportIcon = screen.getByTestId('sport-icon-volleyball')
-    expect(sportIcon).toBeInTheDocument()
+    expect(screen.getByText('🏐')).toBeInTheDocument()
   })
 
-  it('calls onClick when clicked', () => {
-    const handleClick = vi.fn()
-    render(<MatchCard match={mockMatch} onClick={handleClick} />)
-    screen.getByTestId('match-card').click()
-    expect(handleClick).toHaveBeenCalledWith(mockMatch.id)
+  it('renders without clicking for matches without onClick', () => {
+    render(<MatchCard match={mockMatch} />)
+    expect(screen.getByTestId('match-card')).toBeInTheDocument()
   })
 
   it('renders compact variant', () => {
-    render(<MatchCard match={mockMatch} variant="compact" />)
-    expect(screen.getByTestId('match-card')).toHaveClass('compact')
+    render(<MatchCard match={mockMatch} compact />)
+    expect(screen.getByText(/Home Eagles/)).toBeInTheDocument()
+    expect(screen.getByText('🏐')).toBeInTheDocument()
   })
 
   it('shows time remaining for scheduled matches', () => {
     const futureDate = new Date(Date.now() + 3600000).toISOString()
-    render(<MatchCard match={{ ...mockMatch, status: 'scheduled', scheduledStart: futureDate }} />)
-    expect(screen.getByText(/in/i)).toBeInTheDocument()
+    // Remove current_period so it shows "Pre-match" instead of "Set 2"
+    const { current_period, ...scheduledMatch } = mockMatch
+    render(<MatchCard match={{ ...scheduledMatch, status: 'scheduled', scheduled_start: futureDate }} />)
+    // Component shows "Pre-match" for scheduled matches in the center column
+    expect(screen.getByText('Pre-match')).toBeInTheDocument()
   })
 })

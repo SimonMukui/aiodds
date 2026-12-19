@@ -33,7 +33,7 @@ class MockModel:
     models. It mimics the sklearn LogisticRegression API.
     """
 
-    def __init__(self, sport: str = "unknown", model_id: str = None,
+    def __init__(self, sport: str = "unknown", model_id: str | None = None,
                  version: str = "v1", coef: Any = None,
                  intercept: Any = None, feature_count: int = 35):
         """Initialize the mock model."""
@@ -148,11 +148,16 @@ class MockModel:
         proba = self.predict_proba(X)
         return (proba[:, 1] >= 0.5).astype(int)
 
+    @property
+    def feature_count(self) -> int:
+        """Get the number of features."""
+        return getattr(self, "_feature_count", len(self.feature_names) if self.feature_names else 0)
+
     def __setstate__(self, state):
         """Restore state after unpickling - regenerate feature_names from sport."""
         self.__dict__.update(state)
         # Ensure feature_names is generated based on sport
-        if not hasattr(self, "feature_names"):
+        if not hasattr(self, "feature_names") or not self.feature_names:
             self._feature_count = getattr(self, "_feature_count",
                                           len(getattr(self, "coef_", [])))
             self.feature_names = self._generate_feature_names()
@@ -200,6 +205,7 @@ class BaselineModelMetadata:
     is_loaded: bool = False
     feature_count: int = 0
     last_loaded_at: str | None = None
+    feature_importance: dict[str, float] = field(default_factory=dict)
     license: str = "MIT"
     authors: str = "Claude Code"
     source: str = "https://github.com/aiodds/aiodds"
@@ -410,11 +416,10 @@ class BaselineModelLoader:
             # Set up namespace for pickle deserialization
             # The pickle files contain MockModel objects that were pickled with __main__ namespace
             # We need to ensure MockModel is available in __main__ before unpickling
-            import app.core.model_loader as model_loader_mod
             if "__main__" not in sys.modules:
                 sys.modules["__main__"] = sys.modules[__name__]
-            # Ensure MockModel is accessible
-            sys.modules["__main__"].MockModel = model_loader_mod.MockModel
+            # Ensure MockModel is accessible in __main__ for pickle deserialization
+            sys.modules["__main__"].MockModel = MockModel  # type: ignore[attr-defined]
 
             # Load the pickle file
             with open(model_path, "rb") as f:
@@ -430,12 +435,18 @@ class BaselineModelLoader:
                 feature_count = model.feature_count
             elif isinstance(model_data, dict):
                 # Alternative format: dict with model and metadata
-                model = model_data.get("model")
+                model = model_data.get("model")  # type: ignore[assignment]
                 feature_names = model_data.get("feature_names", [])
                 metadata_data = model_data.get("metadata", {})
                 sport_name = metadata_data.get("sport", sport.value)
                 model_version = metadata_data.get("version", version)
                 feature_count = len(feature_names) if feature_names else 0
+                # model can be None here, check below
+                if model is None:
+                    error_msg = "Invalid model file: missing model object in dict"
+                    self._loading_errors[model_key] = error_msg
+                    logger.error(error_msg)
+                    return None
             else:
                 # Unknown format - try to extract what we can
                 model = model_data
@@ -518,12 +529,13 @@ class BaselineModelLoader:
             version: Model version string
 
         Returns:
-            List of prediction dictionaries
+            List of prediction dictionaries (None predictions filtered out)
         """
-        predictions = []
+        predictions: list[dict[str, float]] = []
         for features in features_list:
             pred = self.predict(sport, features, version)
-            predictions.append(pred)
+            if pred is not None:
+                predictions.append(pred)
         return predictions
 
     def get_available_models(self) -> list[str]:

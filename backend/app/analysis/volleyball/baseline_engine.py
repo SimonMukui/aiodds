@@ -63,10 +63,17 @@ class VolleyballBaselineModel(SportModel):
         if self._model_loader is None:
             return []
 
-        model = self._model_loader._models.get(f"{Sport.VOLLEYBALL.value}:v1")
-        if model is not None:
-            return model.feature_names
-        return []
+        model_key = f"{Sport.VOLLEYBALL.value}:v1"
+        model = self._model_loader._models.get(model_key)
+
+        # If not in cache, try loading it
+        if model is None:
+            loaded_model = self._model_loader.load_model(Sport.VOLLEYBALL, "v1")
+            if loaded_model is not None:
+                return loaded_model.feature_names
+            return []
+
+        return model.feature_names
 
     async def predict_pre_match(self, match_id: str, features: dict) -> dict:
         """Generate pre-match prediction using the baseline logistic regression model.

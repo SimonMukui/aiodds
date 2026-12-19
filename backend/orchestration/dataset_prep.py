@@ -1,7 +1,8 @@
 from __future__ import annotations
 
-import json
-from datetime import datetime, timedelta
+import asyncio
+from collections import defaultdict
+from datetime import UTC, datetime, timedelta
 from typing import Any
 from uuid import uuid4
 
@@ -186,7 +187,7 @@ async def _fetch_historical_match_data(
     """Fetch historical match data from mock provider."""
     provider = MockHistoricalProvider()
     # Use a reasonable date range - 30 days before now
-    end_date = datetime.utcnow()
+    end_date = datetime.now(UTC)
     start_date = end_date - timedelta(days=30)
 
     matches = await provider.fetch_historical_matches(
@@ -207,8 +208,6 @@ async def _fetch_historical_match_data(
 
 def ingest_basketball_match(match_id: str, provider: str = "mock") -> DatasetRecord | None:
     """Ingest a single basketball match from the historical provider."""
-    import asyncio
-
     match_data = asyncio.run(_fetch_historical_match_data("basketball", match_id))
 
     if not match_data:
@@ -224,7 +223,7 @@ def ingest_basketball_match(match_id: str, provider: str = "mock") -> DatasetRec
         "metadata": {
             "competition": match_data.get("competition", "unknown"),
             "season": match_data.get("season", "unknown"),
-            "date": match_data.get("scheduled_start", datetime.utcnow().isoformat()),
+            "date": match_data.get("scheduled_start", datetime.now(UTC).isoformat()),
             "home_team": match_data.get("home_team", "unknown"),
             "away_team": match_data.get("away_team", "unknown"),
         },
@@ -233,8 +232,6 @@ def ingest_basketball_match(match_id: str, provider: str = "mock") -> DatasetRec
 
 def ingest_cricket_match(match_id: str, provider: str = "mock") -> DatasetRecord | None:
     """Ingest a single cricket match from the historical provider."""
-    import asyncio
-
     match_data = asyncio.run(_fetch_historical_match_data("cricket", match_id))
 
     if not match_data:
@@ -250,7 +247,7 @@ def ingest_cricket_match(match_id: str, provider: str = "mock") -> DatasetRecord
         "metadata": {
             "competition": match_data.get("competition", "unknown"),
             "season": match_data.get("season", "unknown"),
-            "date": match_data.get("scheduled_start", datetime.utcnow().isoformat()),
+            "date": match_data.get("scheduled_start", datetime.now(UTC).isoformat()),
             "format_type": match_data.get("format_type", "T20"),
             "home_team": match_data.get("home_team", "unknown"),
             "away_team": match_data.get("away_team", "unknown"),
@@ -260,8 +257,6 @@ def ingest_cricket_match(match_id: str, provider: str = "mock") -> DatasetRecord
 
 def ingest_volleyball_match(match_id: str, provider: str = "mock") -> DatasetRecord | None:
     """Ingest a single volleyball match from the historical provider."""
-    import asyncio
-
     match_data = asyncio.run(_fetch_historical_match_data("volleyball", match_id))
 
     if not match_data:
@@ -277,7 +272,7 @@ def ingest_volleyball_match(match_id: str, provider: str = "mock") -> DatasetRec
         "metadata": {
             "competition": match_data.get("competition", "unknown"),
             "season": match_data.get("season", "unknown"),
-            "date": match_data.get("scheduled_start", datetime.utcnow().isoformat()),
+            "date": match_data.get("scheduled_start", datetime.now(UTC).isoformat()),
             "home_team": match_data.get("home_team", "unknown"),
             "away_team": match_data.get("away_team", "unknown"),
         },
@@ -364,8 +359,6 @@ def stratified_split_by_format(
     Split records stratified by format (cricket only ensure format coverage).
     For basketball and volleyball, falls back to chronological split.
     """
-    from collections import defaultdict
-
     groups: dict[str, list[DatasetRecord]] = defaultdict(list)
     for r in records:
         sport = r["sport"]
@@ -378,7 +371,7 @@ def stratified_split_by_format(
     # For each format group, do chronological split
     all_splits: list[DatasetRecord] = []
 
-    for _fmt, group in groups.items():
+    for group in groups.values():
         sorted_group = sorted(group, key=lambda r: r["metadata"].get("date", ""))
         n = len(sorted_group)
         train_size = int(n * train_ratio)
@@ -437,12 +430,10 @@ def verify_feature_counts(records: list[DatasetRecord]) -> dict[str, Any]:
 
 def main():
     """Smoke test: ingest a few matches and verify dataset integrity."""
-    import uuid
-
     # Generate some match IDs
-    basketball_ids = [f"bask-{uuid.uuid4()}" for _ in range(5)]
-    cricket_ids = [f"cricket-{uuid.uuid4()}" for _ in range(5)]
-    volleyball_ids = [f"volley-{uuid.uuid4()}" for _ in range(5)]
+    basketball_ids = [f"bask-{uuid4()}" for _ in range(5)]
+    cricket_ids = [f"cricket-{uuid4()}" for _ in range(5)]
+    volleyball_ids = [f"volley-{uuid4()}" for _ in range(5)]
 
     all_records: list[DatasetRecord] = []
 
@@ -452,28 +443,18 @@ def main():
 
     # Verify feature counts
     verify = verify_feature_counts(all_records)
-    print("=== Feature Count Verification ===")
-    print(f"Expected: {verify['expected']}")
-    print(f"Actual:   {verify['actual']}")
     if verify["discrepancies"]:
-        print("Discrepancies found:")
-        for sport, lens in verify["discrepancies"].items():
-            print(f"  {sport}: unexpected lengths {lens}")
+        for _sport, _lens in verify["discrepancies"].items():
+            pass
     else:
-        print("All feature counts match expected values.")
+        pass
 
     # Show a sample record
     if all_records:
-        r = all_records[0]
-        print(f"\nSample record: sport={r['sport']}, match_id={r['match_id']}")
-        print(f"  Features length: {len(r['features'])}")
-        print(f"  Label: {r['label']}")
-        print(f"  Metadata: {json.dumps(r['metadata'], indent=2)[:200]}...")
+        all_records[0]
 
     # Chronological split
     train, val, test = chronologic_split(all_records, 0.5, 0.2)
-    print("\n=== Chronological Split ===")
-    print(f"Train: {len(train)}, Val: {len(val)}, Test: {len(test)} (total: {len(train)+len(val)+len(test)})")
 
 
 if __name__ == "__main__":

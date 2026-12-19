@@ -1,6 +1,6 @@
 """Base models and enums for all sports."""
 
-from datetime import datetime
+from datetime import UTC, datetime
 from enum import StrEnum
 from uuid import UUID, uuid4
 
@@ -95,8 +95,8 @@ class SportModel(Base):
     name = Column(String(100), nullable=False)
     description = Column(Text)
     is_active = Column(Boolean, default=True)
-    created_at = Column(DateTime, default=datetime.utcnow)
-    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    created_at = Column(DateTime, default=lambda: datetime.now(UTC))
+    updated_at = Column(DateTime, default=lambda: datetime.now(UTC), onupdate=lambda: datetime.now(UTC))
 
 
 class CompetitionModel(Base):
@@ -116,8 +116,8 @@ class CompetitionModel(Base):
     end_date = Column(DateTime)
     is_active = Column(Boolean, default=True)
     metadata = Column(JSONB, default=dict)
-    created_at = Column(DateTime, default=datetime.utcnow)
-    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    created_at = Column(DateTime, default=lambda: datetime.now(UTC))
+    updated_at = Column(DateTime, default=lambda: datetime.now(UTC), onupdate=lambda: datetime.now(UTC))
 
     sport = relationship("SportModel")
     __table_args__ = (
@@ -140,8 +140,8 @@ class TeamModel(Base):
     is_national = Column(Boolean, default=False)
     venue_id = Column(PGUUID(as_uuid=True), ForeignKey("venues.id"), nullable=True)
     metadata = Column(JSONB, default=dict)
-    created_at = Column(DateTime, default=datetime.utcnow)
-    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    created_at = Column(DateTime, default=lambda: datetime.now(UTC))
+    updated_at = Column(DateTime, default=lambda: datetime.now(UTC), onupdate=lambda: datetime.now(UTC))
 
     sport = relationship("SportModel")
     venue = relationship("VenueModel")
@@ -166,8 +166,8 @@ class VenueModel(Base):
     altitude = Column(Integer)  # meters
     timezone = Column(String(50))
     metadata = Column(JSONB, default=dict)
-    created_at = Column(DateTime, default=datetime.utcnow)
-    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    created_at = Column(DateTime, default=lambda: datetime.now(UTC))
+    updated_at = Column(DateTime, default=lambda: datetime.now(UTC), onupdate=lambda: datetime.now(UTC))
 
     sport = relationship("SportModel")
 
@@ -196,8 +196,8 @@ class MatchModel(Base):
     winner_id = Column(PGUUID(as_uuid=True), ForeignKey("teams.id"), nullable=True)
     match_data = Column(JSONB, default=dict)  # Sport-specific state
     metadata = Column(JSONB, default=dict)
-    created_at = Column(DateTime, default=datetime.utcnow)
-    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    created_at = Column(DateTime, default=lambda: datetime.now(UTC))
+    updated_at = Column(DateTime, default=lambda: datetime.now(UTC), onupdate=lambda: datetime.now(UTC))
 
     sport = relationship("SportModel")
     competition = relationship("CompetitionModel")
@@ -225,8 +225,8 @@ class MatchParticipantModel(Base):
     substitutes = Column(JSONB, default=list)
     coach_id = Column(PGUUID(as_uuid=True), ForeignKey("players.id"), nullable=True)
     metadata = Column(JSONB, default=dict)
-    created_at = Column(DateTime, default=datetime.utcnow)
-    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    created_at = Column(DateTime, default=lambda: datetime.now(UTC))
+    updated_at = Column(DateTime, default=lambda: datetime.now(UTC), onupdate=lambda: datetime.now(UTC))
 
     match = relationship("MatchModel")
     team = relationship("TeamModel")
@@ -257,8 +257,8 @@ class PlayerModel(Base):
     bowling_style = Column(String(50))  # cricket
     is_active = Column(Boolean, default=True)
     metadata = Column(JSONB, default=dict)
-    created_at = Column(DateTime, default=datetime.utcnow)
-    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    created_at = Column(DateTime, default=lambda: datetime.now(UTC))
+    updated_at = Column(DateTime, default=lambda: datetime.now(UTC), onupdate=lambda: datetime.now(UTC))
 
     sport = relationship("SportModel")
     team = relationship("TeamModel")

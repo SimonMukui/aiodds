@@ -2,7 +2,7 @@
 import logging
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import UTC, datetime
 from uuid import UUID
 
 from sqlalchemy import select
@@ -156,7 +156,7 @@ class HistoricalIngestionPipeline(BaseIngestionPipeline):
         provider_name: str | None = None,
     ) -> IngestionResult:
         """Run historical ingestion for a date range."""
-        start_time = datetime.utcnow()
+        start_time = datetime.now(UTC)
         result = IngestionResult(sport=self.sport)
 
         if not self.provider:
@@ -179,13 +179,13 @@ class HistoricalIngestionPipeline(BaseIngestionPipeline):
                 if i % (batch_size * 5) == 0:
                     logger.info(f"Processed {i + len(batch)}/{len(matches)} matches")
 
-            result.duration_seconds = (datetime.utcnow() - start_time).total_seconds()
+            result.duration_seconds = (datetime.now(UTC) - start_time).total_seconds()
             logger.info(f"Historical ingestion completed in {result.duration_seconds:.1f}s: {result}")
 
         except Exception as e:
             logger.exception(f"Historical ingestion failed: {e}")
             result.errors.append(str(e))
-            result.duration_seconds = (datetime.utcnow() - start_time).total_seconds()
+            result.duration_seconds = (datetime.now(UTC) - start_time).total_seconds()
 
         return result
 

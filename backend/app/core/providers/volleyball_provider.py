@@ -8,6 +8,8 @@ Priority order for data sources (free first, premium later):
 5. Mock data for development/validation
 """
 
+import random
+from datetime import UTC, datetime, timedelta
 
 import aiohttp
 
@@ -67,7 +69,10 @@ class VolleyballProvider(SportProvider):
                 return matches
             # Priority 4: TheSportsAPI (premium)
             matches = await self._fetch_from_thetasportsapi(session)
-            return matches or []
+            if matches:
+                return matches
+            # Fallback: mock matches
+            return await self._mock_matches(session, days_ahead)
         except Exception:
             # Log and return empty list rather than failing - free first approach
             return []
@@ -172,14 +177,12 @@ class VolleyballProvider(SportProvider):
                 })
         return matches
 
-    async def _mock_matches(self, session: aiohttp.ClientSession) -> list[dict]:
+    async def _mock_matches(self, session: aiohttp.ClientSession, days_ahead: int = 7) -> list[dict]:
         """Generate mock volleyball matches for development."""
         matches = []
-        import random
-        from datetime import datetime, timedelta
 
         for i in range(random.randint(5, 15)):
-            start_time = datetime.utcnow() + timedelta(hours=random.randint(1, days_ahead * 24))
+            start_time = datetime.now(UTC) + timedelta(hours=random.randint(1, days_ahead * 24))
             matches.append({
                 "external_id": f"volley_{self._name}_{i}",
                 "sport": SportCode.VOLLEYBALL.value,
@@ -210,7 +213,6 @@ class VolleyballProvider(SportProvider):
     async def _mock_live_matches(self, session: aiohttp.ClientSession) -> list[dict]:
         """Generate mock live volleyball matches."""
         matches = []
-        import random
 
         for i in range(random.randint(0, 5)):
             matches.append({
@@ -251,7 +253,7 @@ class VolleyballProvider(SportProvider):
             "id": match_id,
             "external_id": match_id,
             "sport": SportCode.VOLLEYBALL.value,
-            "status": random.choice(["scheduled", "live", "finished"]),
+            "status": random.choice(["scheduled", "live", "finished"]),  # noqa: S311
             "home_team": {"name": "Home Team", "id": "1"},
             "away_team": {"name": "Away Team", "id": "2"},
             "competition": {"name": "Volleyball League"},

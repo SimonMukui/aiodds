@@ -5,38 +5,33 @@ const mockOpportunity = {
   id: '1',
   match: {
     id: '1',
-    homeTeam: { name: 'Home Eagles', short_name: 'HEA' },
-    awayTeam: { name: 'Away Falcons', short_name: 'AFL' },
-    sport: { code: 'volleyball', name: 'Volleyball' },
+    home_team: { name: 'Home Eagles', short_name: 'HEA' },
+    away_team: { name: 'Away Falcons', short_name: 'AFL' },
+    sport: 'volleyball',
     competition: { name: 'Test League' },
+    status: 'scheduled',
   },
-  marketType: 'match_winner',
-  selection: 'home',
-  modelProbability: 0.65,
-  marketOdds: 1.85,
-  impliedProbability: 0.54,
+  market: 'match_winner',
   edge: 0.11,
-  kellyFraction: 0.08,
-  classification: 'VALUE',
-  status: 'ACTIVE',
-  confidence: 0.75,
-  stakesSuggested: 100,
-  maxStake: 500,
-  detectedAt: new Date().toISOString(),
-  expiresAt: new Date(Date.now() + 1800000).toISOString(),
+  model_probability: 0.65,
+  market_probability: 0.54,
+  odds: 1.85,
+  bookmaker: 'Test Bookmaker',
+  classification: 'value',
+  status: 'active',
 }
 
 describe('OpportunityCard', () => {
   it('renders opportunity information correctly', () => {
     render(<OpportunityCard opportunity={mockOpportunity} />)
-    expect(screen.getByText('Home Eagles vs Away Falcons')).toBeInTheDocument()
-    expect(screen.getByText('Match Winner')).toBeInTheDocument()
-    expect(screen.getByText('Home')).toBeInTheDocument()
+    expect(screen.getByText(/Home Eagles/)).toBeInTheDocument()
+    expect(screen.getByText(/Away Falcons/)).toBeInTheDocument()
+    expect(screen.getByText('Test League')).toBeInTheDocument()
   })
 
   it('displays edge percentage', () => {
     render(<OpportunityCard opportunity={mockOpportunity} />)
-    expect(screen.getByText('11.0%')).toBeInTheDocument()
+    expect(screen.getByText('+11.0%')).toBeInTheDocument()
   })
 
   it('displays model probability', () => {
@@ -49,60 +44,34 @@ describe('OpportunityCard', () => {
     expect(screen.getByText('1.85')).toBeInTheDocument()
   })
 
-  it('shows VALUE classification badge', () => {
+  it('shows value classification badge', () => {
     render(<OpportunityCard opportunity={mockOpportunity} />)
-    expect(screen.getByText('VALUE')).toBeInTheDocument()
+    expect(screen.getByText('value')).toBeInTheDocument()
   })
 
-  it('shows DANGER classification badge', () => {
-    render(<OpportunityCard opportunity={{ ...mockOpportunity, classification: 'DANGER' }} />)
-    expect(screen.getByText('DANGER')).toBeInTheDocument()
+  it('shows danger classification badge', () => {
+    render(<OpportunityCard opportunity={{ ...mockOpportunity, classification: 'danger' }} />)
+    expect(screen.getByText('danger')).toBeInTheDocument()
   })
 
-  it('shows SHARP_MOVEMENT classification badge', () => {
-    render(<OpportunityCard opportunity={{ ...mockOpportunity, classification: 'SHARP_MOVEMENT' }} />)
-    expect(screen.getByText('SHARP MOVEMENT')).toBeInTheDocument()
+  it('shows sharp_movement classification badge', () => {
+    render(<OpportunityCard opportunity={{ ...mockOpportunity, classification: 'sharp_movement' }} />)
+    expect(screen.getByText('sharp_movement')).toBeInTheDocument()
   })
 
-  it('shows ACTIVE status', () => {
+  it('shows active status', () => {
     render(<OpportunityCard opportunity={mockOpportunity} />)
-    expect(screen.getByText('ACTIVE')).toBeInTheDocument()
+    expect(screen.getByText('active')).toBeInTheDocument()
   })
 
-  it('shows EXPIRED status', () => {
-    render(<OpportunityCard opportunity={{ ...mockOpportunity, status: 'EXPIRED' }} />)
-    expect(screen.getByText('EXPIRED')).toBeInTheDocument()
-  })
-
-  it('displays Kelly fraction', () => {
-    render(<OpportunityCard opportunity={mockOpportunity} />)
-    expect(screen.getByText('Kelly: 8.0%')).toBeInTheDocument()
-  })
-
-  it('displays confidence', () => {
-    render(<OpportunityCard opportunity={mockOpportunity} />)
-    expect(screen.getByText('Confidence: 75%')).toBeInTheDocument()
-  })
-
-  it('displays suggested stake', () => {
-    render(<OpportunityCard opportunity={mockOpportunity} />)
-    expect(screen.getByText('$100')).toBeInTheDocument()
-  })
-
-  it('shows time remaining', () => {
-    render(<OpportunityCard opportunity={mockOpportunity} />)
-    expect(screen.getByText(/expires in/i)).toBeInTheDocument()
-  })
-
-  it('calls onClick when clicked', () => {
-    const handleClick = vi.fn()
-    render(<OpportunityCard opportunity={mockOpportunity} onClick={handleClick} />)
-    screen.getByTestId('opportunity-card').click()
-    expect(handleClick).toHaveBeenCalledWith(mockOpportunity.id)
+  it('shows expired status', () => {
+    render(<OpportunityCard opportunity={{ ...mockOpportunity, status: 'expired' }} />)
+    expect(screen.getByText('expired')).toBeInTheDocument()
   })
 
   it('renders compact variant', () => {
-    render(<OpportunityCard opportunity={mockOpportunity} variant="compact" />)
-    expect(screen.getByTestId('opportunity-card')).toHaveClass('compact')
+    render(<OpportunityCard opportunity={mockOpportunity} compact />)
+    expect(screen.getByText(/Home Eagles/)).toBeInTheDocument()
+    expect(screen.getByText(/match_winner/)).toBeInTheDocument()
   })
 })

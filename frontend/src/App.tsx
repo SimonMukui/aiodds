@@ -1,4 +1,5 @@
-import { Routes, Route } from 'react-router-dom'
+import React from 'react'
+import { Routes, Route, useEffect } from 'react-router-dom'
 import { Dashboard } from './pages/Dashboard'
 import { Matches } from './pages/Matches'
 import { MatchDetail } from './pages/MatchDetail'
@@ -13,7 +14,7 @@ function App() {
   const { initialize } = useAuthStore()
 
   // Initialize auth on app load
-  React.useEffect(() => {
+  useEffect(() => {
     initialize()
   }, [initialize])
 

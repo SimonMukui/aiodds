@@ -591,7 +591,3 @@ def downgrade() -> None:
     op.drop_table("venues")
     op.drop_table("competitions")
     op.drop_table("sports")
-
-    # Drop extensions (optional, might be used by other schemas)
-    # op.execute('DROP EXTENSION IF EXISTS "uuid-ossp"')
-    # op.execute('DROP EXTENSION IF EXISTS "pgcrypto"')

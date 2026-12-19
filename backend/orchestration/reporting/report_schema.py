@@ -141,7 +141,7 @@ class BaselineEvaluation(BaseModel):
     )
 
     @validator("verification_status", pre=True)
-    def enforce_software_verification_for_mock_data(cls, v, values):
+    def enforce_software_verification_for_mock_data(self, v, values):
         """Enforce SOFTWARE_VERIFICATION_ONLY when using mock-provider generated records."""
         return v
 
@@ -260,7 +260,7 @@ class ExecutionReport(BaseModel):
     )
 
     @validator("verification_status")
-    def enforce_verification_status_marker(cls, v):
+    def enforce_verification_status_marker(self, v):
         """Ensure verification_status is always set."""
         if v is None:
             return VerificationStatus.SOFTWARE_VERIFICATION_ONLY

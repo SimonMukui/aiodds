@@ -1,4 +1,6 @@
 """Basketball-specific models."""
+from __future__ import annotations
+
 from enum import Enum
 from uuid import uuid4
 
@@ -50,7 +52,7 @@ class BasketballTeamRating(Base):
     losses: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     win_rate: Mapped[float] = mapped_column(Float, default=0.0, nullable=False)
 
-    team: Mapped["Team"] = relationship("Team", back_populates="basketball_ratings")
+    team: Mapped["Team"] = relationship("Team", back_populates="basketball_ratings")  # noqa: F821
 
     def update_after_match(self, won: bool, points_for: int, points_against: int) -> None:
         """Update rating after a match using Elo-style update."""
@@ -95,7 +97,7 @@ class BasketballMatchState(Base):
     shot_attempt: Mapped[str | None] = mapped_column(String(20), nullable=True)
     shot_result: Mapped[str | None] = mapped_column(String(10), nullable=True)
 
-    match: Mapped["Match"] = relationship("Match", back_populates="basketball_state")
+    match: Mapped["Match"] = relationship("Match", back_populates="basketball_state")  # noqa: F821
 
     __table_args__ = (
         Index("ix_basketball_state_match_quarter", "match_id", "current_quarter", unique=True),
@@ -142,7 +144,7 @@ class BasketballSetStats(Base):
     assists: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     personal_fouls: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
 
-    match: Mapped["Match"] = relationship("Match", back_populates="basketball_set_stats")
+    match: Mapped["Match"] = relationship("Match", back_populates="basketball_set_stats")  # noqa: F821
 
     __table_args__ = (
         Index("ix_basketball_stats_match_team_quarter", "match_id", "team_id", "quarter", unique=True),
@@ -188,3 +190,8 @@ class BasketballSetStats(Base):
             "assists": self.assists,
             "personal_fouls": self.personal_fouls,
         }
+
+
+# Backreferences for relationships
+from app.models.match import Match
+from app.models.team import Team

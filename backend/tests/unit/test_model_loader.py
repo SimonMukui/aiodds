@@ -7,6 +7,9 @@ import pytest
 
 from app.core.model_loader import BaselineModel, BaselineModelLoader, MockModel, Sport
 
+# Project root is the backend directory where app/ lives
+PROJECT_ROOT = Path(__file__).parent.parent.parent
+
 
 class TestModelLoader:
     """Test BaselineModelLoader class."""
@@ -14,8 +17,7 @@ class TestModelLoader:
     @pytest.fixture
     def loader(self):
         """Create a model loader instance."""
-        # Project root is the backend directory where app/ lives
-        return BaselineModelLoader(project_root=Path.cwd())
+        return BaselineModelLoader(project_root=PROJECT_ROOT)
 
     def test_load_basketball_model(self, loader):
         """Test loading basketball model from pickle file."""
@@ -59,7 +61,7 @@ class TestModelFeatureCount:
     @pytest.fixture
     def loader(self):
         """Create a model loader instance."""
-        return BaselineModelLoader(project_root=Path.cwd())
+        return BaselineModelLoader(project_root=PROJECT_ROOT)
 
     def test_basketball_feature_count(self, loader):
         """Basketball model should have 35 features."""
@@ -86,7 +88,7 @@ class TestModelPrediction:
     @pytest.fixture
     def loader(self):
         """Create a model loader instance."""
-        return BaselineModelLoader(project_root=Path.cwd())
+        return BaselineModelLoader(project_root=PROJECT_ROOT)
 
     def test_basketball_prediction(self, loader):
         """Test basketball model prediction returns valid probabilities."""
@@ -140,7 +142,7 @@ class TestModelPickleDeserialization:
 
     def test_pickle_loads_with_main_module_registration(self):
         """Test that pickle files can be loaded when MockModel is registered."""
-        project_root = Path.cwd()
+        project_root = PROJECT_ROOT
 
         for sport in ["basketball", "cricket", "volleyball"]:
             pickle_file = project_root / "app" / "sports" / sport / "models" / f"{sport}_baseline_logistic" / "v1.pkl"

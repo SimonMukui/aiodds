@@ -416,7 +416,7 @@ def validate_report(markdown_text: str, report_type: str = "general") -> dict:
         "high_severity_count": high_severity,
         "medium_severity_count": medium_severity,
         "low_severity_count": low_severity,
-        "violation_types": list(set(v["type"] for v in violations)),
+        "violation_types": list({v["type"] for v in violations}),
     }
 
     return {
@@ -488,7 +488,7 @@ def validate_blocker_risk_report(blocker_risks_text: str) -> dict:
     issue_texts = [m.strip() for m in issue_matches]
 
     seen_issues = set()
-    for i, issue in enumerate(issue_texts):
+    for _i, issue in enumerate(issue_texts):
         issue_key = issue.lower()[:50]  # First 50 chars as key
         if issue_key in seen_issues:
             violations.append({

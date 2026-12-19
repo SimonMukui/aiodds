@@ -5,9 +5,10 @@ import logging
 import time
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import UTC, datetime
 from enum import Enum
 
+from app.analysis.providers.base import BaseProvider
 from app.core.providers import ProviderManager
 from app.core.sport_registry import SportCode
 
@@ -112,8 +113,8 @@ class HealthChecker:
         while self._running:
             try:
                 await self.check_all_providers()
-            except Exception as e:
-                logger.exception(f"Health check loop error: {e}")
+            except Exception:
+                logger.exception("Health check loop error")
 
             await asyncio.sleep(self.check_interval)
 
@@ -156,7 +157,7 @@ class HealthChecker:
             latency_ms = self.timeout * 1000
             status = HealthStatus.UNHEALTHY
             error = f"Timeout after {self.timeout}s"
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001
             latency_ms = (time.perf_counter() - start_time) * 1000
             status = HealthStatus.UNHEALTHY
             error = str(e)
@@ -166,7 +167,7 @@ class HealthChecker:
             sport=sport,
             status=status,
             latency_ms=latency_ms,
-            timestamp=datetime.utcnow(),
+            timestamp=datetime.now(UTC),
             error=error,
         )
 
@@ -184,8 +185,8 @@ class HealthChecker:
             for callback in self._callbacks:
                 try:
                     await callback(result)
-                except Exception as e:
-                    logger.exception(f"Health callback error: {e}")
+                except BaseException:
+                    logger.exception("Health callback error")
 
         return result
 
@@ -325,7 +326,7 @@ class ProviderMetricsCollector:
             "overall_success_rate": total_success / total_requests if total_requests > 0 else 0,
             "by_provider": by_provider,
             "by_sport": by_sport,
-            "timestamp": datetime.utcnow().isoformat(),
+            "timestamp": datetime.now(UTC).isoformat(),
         }
 
 

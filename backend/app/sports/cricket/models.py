@@ -1,4 +1,6 @@
 """Cricket-specific models."""
+from __future__ import annotations
+
 from enum import Enum
 from uuid import uuid4
 
@@ -43,7 +45,8 @@ class CricketInnings(Base):
     is_complete: Mapped[bool] = mapped_column(default=False, nullable=False)
     is_final: Mapped[bool] = mapped_column(default=False, nullable=False)
 
-    match: Mapped["Match"] = relationship("Match", back_populates="cricket_innings")
+    match: Mapped["Match"] = relationship("Match", back_populates="cricket_innings")  # noqa: F821
+    breakdown: Mapped[list["CricketInningsBreakdown"]] = relationship("CricketInningsBreakdown", back_populates="innings")  # noqa: F821
 
     __table_args__ = (
         Index("ix_cricket_innings_match", "match_id", "innings_number", unique=True),
@@ -159,7 +162,7 @@ class CricketMatchState(Base):
     last_over_runs: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     last_over_wickets: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
 
-    match: Mapped["Match"] = relationship("Match", back_populates="cricket_match_state")
+    match: Mapped["Match"] = relationship("Match", back_populates="cricket_match_state")  # noqa: F821
 
     __table_args__ = (
         Index("ix_cricket_state_match_innings", "match_id", "innings_number"),
@@ -214,7 +217,7 @@ class CricketTeamRating(Base):
     losses: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     win_rate: Mapped[float] = mapped_column(Float, default=0.0, nullable=False)
 
-    team: Mapped["Team"] = relationship("Team", back_populates="cricket_team_ratings")
+    team: Mapped["Team"] = relationship("Team", back_populates="cricket_team_ratings")  # noqa: F821
 
     def update_after_match(self, won: bool, runs_for: int, runs_against: int) -> None:
         """Update rating after a cricket match using Elo-style update."""
@@ -233,3 +236,8 @@ class CricketTeamRating(Base):
         else:
             self.losses += 1
         self.win_rate = self.wins / self.matches_played if self.matches_played > 0 else 0.0
+
+
+# Module-level imports to resolve circular references for SQLAlchemy relationships
+from app.models.match import Match  # noqa: E402, F401
+from app.models.team import Team  # noqa: E402, F401

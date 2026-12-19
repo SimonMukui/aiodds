@@ -8,36 +8,35 @@ Path convention:
   models/{sport}/{model_id}/v1.pkl → models/basketball/basketball_baseline_logistic/v1.pkl
 
 Usage:
-    python orchestration/extract_model_artifacts.py
+    python orchestration/extract_model_artifacts.py [OPTIONS]
+
+Options:
+    --backend-dir PATH      Path to backend directory (default: auto-detect)
+    --output-dir PATH       Output directory for artifacts (default: same as backend-dir/orchestration)
+    --registry PATH         Path to model registry JSON (default: backend-dir/orchestration/model_registry.json)
+    --force                 Force extraction even if artifacts already exist with same checksum
+    --dry-run               Show what would be extracted without extracting
+    --verbose               Enable verbose output (DEBUG level logging)
+    --no-commit             Skip git auto-commit step
+    --help                  Show this help message
 """
 
+import argparse
 import hashlib
 import json
 import logging
-import os
 import subprocess
 import sys
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-# Configure logging
+# Configure logging (will be reconfigured in main() if verbose)
 logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s - %(levelname)s - %(message)s"
 )
 logger = logging.getLogger(__name__)
-
-# Base paths - handle both script execution and exec() contexts
-if "__file__" in dir():
-    PROJECT_ROOT = Path(__file__).parent.parent
-else:
-    # When executed via exec(), use current working directory
-    PROJECT_ROOT = Path.cwd().parent if Path.cwd().name == "orchestration" else Path.cwd() / ".."
-PROJECT_ROOT = PROJECT_ROOT.resolve()
-SPORTS_DIR = PROJECT_ROOT / "app" / "sports"
-MODEL_ARCHIVES_DIR = PROJECT_ROOT / "orchestration"
-REGISTRY_PATH = MODEL_ARCHIVES_DIR / "model_registry.json"
 
 
 def compute_sha256(file_path: Path) -> str:
@@ -95,7 +94,6 @@ def find_model_artifacts(sports_dir: Path) -> dict[str, list[Path]]:
                 if not model_id_dir.is_dir():
                     continue
 
-                model_id = model_id_dir.name
                 v1_pkl = model_id_dir / "v1.pkl"
                 if v1_pkl.exists() and v1_pkl.is_file():
                     sport_artifacts.append(v1_pkl)
@@ -127,8 +125,8 @@ def read_modelspec(model_dir: Path) -> dict[str, Any] | None:
     try:
         with open(modelspec_path, encoding="utf-8") as f:
             return json.load(f)
-    except json.JSONDecodeError as e:
-        logger.error(f"Failed to parse modelspec.json: {modelspec_path}: {e}")
+    except json.JSONDecodeError:
+        logger.exception(f"Failed to parse modelspec.json: {modelspec_path}")
         return None
 
 
@@ -160,6 +158,138 @@ def extract_model_id_from_path(artifact_path: Path) -> str | None:
     return None
 
 
+# Global configuration - will be set by parse_args()
+PROJECT_ROOT: Path | None = None
+SPORTS_DIR: Path | None = None
+MODEL_ARCHIVES_DIR: Path | None = None
+REGISTRY_PATH: Path | None = None
+
+# CLI options
+FORCE_EXTRACTION = False
+DRY_RUN = False
+NO_COMMIT = False
+
+
+def parse_args(args: list[str] | None = None) -> argparse.Namespace:
+    """Parse command line arguments.
+
+    Parameters
+    ----------
+    args : Optional[List[str]]
+        Arguments to parse. If None, uses sys.argv.
+
+    Returns
+    -------
+    argparse.Namespace
+        Parsed arguments.
+    """
+    parser = argparse.ArgumentParser(
+        description="Extract model artifacts and update model registry",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog="""
+Path convention:
+  models/{sport}/{model_id}/v1.pkl → models/basketball/basketball_baseline_logistic/v1.pkl
+
+Examples:
+  %(prog)s                              Extract all models to default location
+  %(prog)s --backend-dir /path/to/backend
+  %(prog)s --registry ./my_registry.json --verbose
+  %(prog)s --dry-run                    Preview what would be extracted
+"""
+    )
+
+    parser.add_argument(
+        "--backend-dir",
+        type=Path,
+        default=None,
+        help="Path to backend directory (default: auto-detect from script location)"
+    )
+
+    parser.add_argument(
+        "--output-dir",
+        type=Path,
+        default=None,
+        help="Output directory for artifacts (default: backend-dir/orchestration)"
+    )
+
+    parser.add_argument(
+        "--registry",
+        type=Path,
+        default=None,
+        help="Path to model registry JSON (default: backend-dir/orchestration/model_registry.json)"
+    )
+
+    parser.add_argument(
+        "--force",
+        action="store_true",
+        help="Force extraction even if artifacts already exist with same checksum"
+    )
+
+    parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="Show what would be extracted without extracting"
+    )
+
+    parser.add_argument(
+        "--verbose",
+        action="store_true",
+        help="Enable verbose output (DEBUG level logging)"
+    )
+
+    parser.add_argument(
+        "--no-commit",
+        action="store_true",
+        help="Skip git auto-commit step"
+    )
+
+    return parser.parse_args(args)
+
+
+def configure_paths(args: argparse.Namespace) -> None:
+    """Configure global paths based on arguments.
+
+    Parameters
+    ----------
+    args : argparse.Namespace
+        Parsed command line arguments.
+    """
+    global PROJECT_ROOT, SPORTS_DIR, MODEL_ARCHIVES_DIR, REGISTRY_PATH
+    global FORCE_EXTRACTION, DRY_RUN, NO_COMMIT
+
+    # Set CLI flags
+    FORCE_EXTRACTION = args.force
+    DRY_RUN = args.dry_run
+    NO_COMMIT = args.no_commit
+
+    # Determine project root (backend directory)
+    if args.backend_dir:
+        PROJECT_ROOT = args.backend_dir.resolve()
+    else:
+        # Auto-detect: script is in backend/orchestration, parent is backend
+        PROJECT_ROOT = Path(__file__).parent.parent.resolve()
+
+    # Set other paths
+    SPORTS_DIR = PROJECT_ROOT / "app" / "sports"
+
+    # Output directory / orchestration dir
+    if args.output_dir:
+        MODEL_ARCHIVES_DIR = args.output_dir.resolve()
+    else:
+        MODEL_ARCHIVES_DIR = PROJECT_ROOT / "orchestration"
+
+    # Registry path
+    if args.registry:
+        REGISTRY_PATH = args.registry.resolve()
+    else:
+        REGISTRY_PATH = MODEL_ARCHIVES_DIR / "model_registry.json"
+
+    # Configure logging level
+    if args.verbose:
+        logging.getLogger().setLevel(logging.DEBUG)
+        logger.debug("Verbose logging enabled")
+
+
 def load_registry() -> dict[str, Any]:
     """Load the existing model registry.
 
@@ -168,6 +298,9 @@ def load_registry() -> dict[str, Any]:
     Dict[str, Any]
         Registry contents, empty dict if not found or invalid.
     """
+    if REGISTRY_PATH is None:
+        raise RuntimeError("Paths not configured. Call configure_paths() first.")
+
     if not REGISTRY_PATH.exists():
         logger.info(f"Registry file does not exist, creating new: {REGISTRY_PATH}")
         return {}
@@ -175,8 +308,8 @@ def load_registry() -> dict[str, Any]:
     try:
         with open(REGISTRY_PATH, encoding="utf-8") as f:
             return json.load(f)
-    except json.JSONDecodeError as e:
-        logger.error(f"Failed to parse registry file: {REGISTRY_PATH}: {e}")
+    except json.JSONDecodeError:
+        logger.exception(f"Failed to parse registry file: {REGISTRY_PATH}")
         return {}
 
 
@@ -193,14 +326,21 @@ def save_registry(registry: dict[str, Any]) -> bool:
     bool
         True if save succeeded, False otherwise.
     """
+    if REGISTRY_PATH is None:
+        raise RuntimeError("Paths not configured. Call configure_paths() first.")
+
+    if DRY_RUN:
+        logger.info(f"[DRY-RUN] Would save registry to {REGISTRY_PATH}")
+        return True
+
     try:
-        os.makedirs(REGISTRY_PATH.parent, exist_ok=True)
+        REGISTRY_PATH.parent.mkdir(parents=True, exist_ok=True)
         with open(REGISTRY_PATH, "w", encoding="utf-8") as f:
             json.dump(registry, f, indent=2)
         logger.info(f"Saved registry to {REGISTRY_PATH}")
         return True
-    except OSError as e:
-        logger.error(f"Failed to save registry: {e}")
+    except OSError:
+        logger.exception("Failed to save registry")
         return False
 
 
@@ -285,13 +425,15 @@ def update_registry(
     return True
 
 
-def get_relative_artifact_path(absolute_path: Path) -> str:
+def get_relative_artifact_path(absolute_path: Path, root: Path) -> str:
     """Get relative path from project root for storage in registry.
 
     Parameters
     ----------
     absolute_path : Path
         Absolute path to the artifact.
+    root : Path
+        Project root path to make relative to.
 
     Returns
     -------
@@ -299,7 +441,7 @@ def get_relative_artifact_path(absolute_path: Path) -> str:
         Relative path string with forward slashes (cross-platform).
     """
     try:
-        rel_path = absolute_path.relative_to(PROJECT_ROOT)
+        rel_path = absolute_path.relative_to(root)
         # Use forward slashes for cross-platform compatibility
         return str(rel_path).replace("\\", "/")
     except ValueError:
@@ -314,6 +456,9 @@ def run_extraction() -> dict[str, Any]:
     Dict[str, Any]
         Summary of the extraction process.
     """
+    if SPORTS_DIR is None or REGISTRY_PATH is None or PROJECT_ROOT is None:
+        raise RuntimeError("Paths not configured. Call configure_paths() first.")
+
     summary: dict[str, Any] = {
         "start_time": datetime.now(UTC).isoformat(),
         "sports_scanned": [],
@@ -339,7 +484,6 @@ def run_extraction() -> dict[str, Any]:
 
         for artifact_path in artifact_paths:
             try:
-                # Extract sport from path (already known, but verify structure)
                 # Compute checksum
                 checksum = compute_sha256(artifact_path)
 
@@ -351,14 +495,33 @@ def run_extraction() -> dict[str, Any]:
                     summary["errors"].append(error_msg)
                     continue
 
+                # Default version
+                version = "v1"
+
+                # Check if already registered with same checksum (unless --force)
+                registry_key = f"{sport}:{model_id}:{version}"
+                if not FORCE_EXTRACTION and registry_key in registry:
+                    existing = registry[registry_key]
+                    existing_checksum = existing.get("checksum", "")
+                    if existing_checksum == checksum:
+                        logger.info(f"Model {registry_key} already registered with same checksum, skipping")
+                        summary["models_skipped"].append({
+                            "sport": sport,
+                            "model_id": model_id,
+                            "version": version,
+                            "reason": "checksum_matches",
+                        })
+                        continue
+
+                if DRY_RUN:
+                    logger.info(f"[DRY-RUN] Would extract: {artifact_path}")
+                    continue
+
                 # Read modelspec.json
                 modelspec = read_modelspec(artifact_path.parent)
 
                 # Get relative artifact path
-                relative_path = get_relative_artifact_path(artifact_path)
-
-                # Default version
-                version = "v1"
+                relative_path = get_relative_artifact_path(artifact_path, PROJECT_ROOT)
 
                 # Update registry
                 updated = update_registry(
@@ -382,47 +545,50 @@ def run_extraction() -> dict[str, Any]:
 
             except Exception as e:
                 error_msg = f"Error processing {artifact_path}: {e}"
-                logger.error(error_msg)
+                logger.exception(error_msg)
                 summary["errors"].append(error_msg)
 
     # Save registry if changes were made
     if len(registry) > initial_registry_size:
-        if save_registry(registry):
+        if DRY_RUN:
+            logger.info(f"[DRY-RUN] Would save registry with {len(registry) - initial_registry_size} new entries")
+        elif save_registry(registry):
             summary["registry_updated"] = True
 
     # Commit changes
-    try:
-        # Stage changes
-        subprocess.run(
-            ["git", "add", str(REGISTRY_PATH)],
-            cwd=str(PROJECT_ROOT),
-            check=True,
-            capture_output=True,
-        )
+    if not DRY_RUN and not NO_COMMIT:
+        try:
+            # Stage changes
+            subprocess.run(
+                ["git", "add", str(REGISTRY_PATH)],
+                cwd=str(PROJECT_ROOT),
+                check=True,
+                capture_output=True,
+            )
 
-        # Get list of updated/saved models for commit message
-        saved_models = [f"{m['sport']}/{m['model_id']}" for m in summary["models_extracted"]]
-        if saved_models:
-            commit_msg = f"ci: register model artifact for {', '.join(saved_models)}"
-        else:
-            commit_msg = "ci: update model registry (checksum updates)"
+            # Get list of updated/saved models for commit message
+            saved_models = [f"{m['sport']}/{m['model_id']}" for m in summary["models_extracted"]]
+            if saved_models:
+                commit_msg = f"ci: register model artifact for {', '.join(saved_models)}"
+            else:
+                commit_msg = "ci: update model registry (checksum updates)"
 
-        # Commit
-        result = subprocess.run(
-            ["git", "commit", "-m", commit_msg],
-            cwd=str(PROJECT_ROOT),
-            check=True,
-            capture_output=True,
-        )
-        summary["committed"].append(commit_msg)
-        logger.info(f"Committed changes: {commit_msg}")
+            # Commit
+            subprocess.run(
+                ["git", "commit", "-m", commit_msg],
+                cwd=str(PROJECT_ROOT),
+                check=True,
+                capture_output=True,
+            )
+            summary["committed"].append(commit_msg)
+            logger.info(f"Committed changes: {commit_msg}")
 
-    except subprocess.CalledProcessError as e:
-        logger.warning(f"Git operation failed (may already be committed): {e}")
-        if e.stderr:
-            logger.debug(f"Git stderr: {e.stderr.decode()}")
-    except Exception as e:
-        logger.warning(f"Git commit failed: {e}")
+        except subprocess.CalledProcessError as e:
+            logger.warning(f"Git operation failed (may already be committed): {e}")
+            if e.stderr:
+                logger.debug(f"Git stderr: {e.stderr.decode()}")
+        except Exception as e:
+            logger.warning(f"Git commit failed: {e}")
 
     summary["end_time"] = datetime.now(UTC).isoformat()
     summary["registry_entries_added"] = len(summary["models_extracted"])
@@ -438,10 +604,23 @@ def main() -> int:
     int
         Exit code (0 for success, 1 for errors).
     """
+    # Parse arguments
+    args = parse_args()
+
+    # Configure paths and options
+    configure_paths(args)
+
     logger.info("Starting model artifact extraction")
     logger.info(f"Project root: {PROJECT_ROOT}")
     logger.info(f"Sports directory: {SPORTS_DIR}")
     logger.info(f"Registry path: {REGISTRY_PATH}")
+
+    if DRY_RUN:
+        logger.info("DRY-RUN mode: no changes will be made")
+    if FORCE_EXTRACTION:
+        logger.info("Force mode: extracting all artifacts regardless of existing checksums")
+    if NO_COMMIT:
+        logger.info("No-commit mode: skipping git auto-commit")
 
     summary = run_extraction()
 
@@ -457,6 +636,11 @@ def main() -> int:
             logger.info(f"  - {m['sport']}/{m['model_id']} v{m['version']}")
             logger.info(f"    path: {m['artifact_path']}")
             logger.info(f"    checksum: {m['checksum'][:16]}...")
+
+    if summary.get("models_skipped"):
+        logger.info(f"Models skipped: {len(summary['models_skipped'])}")
+        for m in summary["models_skipped"]:
+            logger.info(f"  - {m['sport']}/{m['model_id']} (skipped: {m['reason']})")
 
     if summary.get("committed"):
         logger.info(f"Committed: {summary['committed']}")

@@ -1,4 +1,5 @@
 """Team model."""
+from __future__ import annotations
 
 from datetime import UTC, datetime
 from uuid import uuid4
@@ -33,13 +34,15 @@ class Team(Base):
     updated_at: Mapped[datetime] = mapped_column(default=lambda: datetime.now(UTC), onupdate=lambda: datetime.now(UTC), nullable=False)
 
     # Relationships
-    sport: Mapped["Sport"] = relationship("Sport", back_populates="teams")
-    venue: Mapped["Venue | None"] = relationship("Venue", back_populates="teams")
-    home_matches: Mapped[list["Match"]] = relationship("Match", foreign_keys="Match.home_team_id", back_populates="home_team")
-    away_matches: Mapped[list["Match"]] = relationship("Match", foreign_keys="Match.away_team_id", back_populates="away_team")
-    match_participants: Mapped[list["MatchParticipant"]] = relationship("MatchParticipant", back_populates="team")
-    players: Mapped[list["Player"]] = relationship("Player", back_populates="team")
-    volleyball_ratings: Mapped[list["VolleyballTeamRating"]] = relationship("VolleyballTeamRating", back_populates="team")
+    sport: Mapped["Sport"] = relationship("Sport", back_populates="teams")  # noqa: F821
+    venue: Mapped["Venue | None"] = relationship("Venue", back_populates="teams")  # noqa: F821
+    home_matches: Mapped[list["Match"]] = relationship("Match", foreign_keys="Match.home_team_id", back_populates="home_team")  # noqa: F821
+    away_matches: Mapped[list["Match"]] = relationship("Match", foreign_keys="Match.away_team_id", back_populates="away_team")  # noqa: F821
+    match_participants: Mapped[list["MatchParticipant"]] = relationship("MatchParticipant", back_populates="team")  # noqa: F821
+    players: Mapped[list["Player"]] = relationship("Player", back_populates="team")  # noqa: F821
+    volleyball_ratings: Mapped[list["VolleyballTeamRating"]] = relationship("VolleyballTeamRating", back_populates="team")  # noqa: F821
+    basketball_ratings: Mapped[list["BasketballTeamRating"]] = relationship("BasketballTeamRating", back_populates="team")  # noqa: F821
+    cricket_team_ratings: Mapped[list["CricketTeamRating"]] = relationship("CricketTeamRating", back_populates="team")  # noqa: F821
 
     __table_args__ = (
         UniqueConstraint("sport_id", "external_id", name="uq_team_sport_external"),
@@ -48,3 +51,9 @@ class Team(Base):
 
     def __repr__(self) -> str:
         return f"<Team(name='{self.name}', sport_id='{self.sport_id}')>"
+
+
+# Backreferences for relationships
+from app.sports.basketball.models import BasketballTeamRating
+from app.sports.cricket.models import CricketTeamRating
+from app.models.volleyball import VolleyballTeamRating

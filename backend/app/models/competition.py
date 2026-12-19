@@ -1,6 +1,7 @@
 """Competition model."""
+from __future__ import annotations
 
-from datetime import datetime
+from datetime import UTC, datetime
 from uuid import uuid4
 
 from sqlalchemy import Boolean, DateTime, ForeignKey, Index, String, UniqueConstraint
@@ -30,12 +31,12 @@ class Competition(Base):
     end_date: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     metadata_: Mapped[dict] = mapped_column("metadata", JSONB, default=dict, nullable=False)
-    created_at: Mapped[datetime] = mapped_column(default=datetime.utcnow, nullable=False)
-    updated_at: Mapped[datetime] = mapped_column(default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(default=lambda: datetime.now(UTC), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(default=lambda: datetime.now(UTC), onupdate=lambda: datetime.now(UTC), nullable=False)
 
     # Relationships
-    sport: Mapped["Sport"] = relationship("Sport", back_populates="competitions")
-    matches: Mapped[list["Match"]] = relationship("Match", back_populates="competition")
+    sport: Mapped["Sport"] = relationship("Sport", back_populates="competitions")  # noqa: F821
+    matches: Mapped[list["Match"]] = relationship("Match", back_populates="competition")  # noqa: F821
 
     __table_args__ = (
         UniqueConstraint("sport_id", "external_id", name="uq_competition_sport_external"),

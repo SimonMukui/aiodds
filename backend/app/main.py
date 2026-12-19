@@ -9,6 +9,7 @@ from app.api.v1.router import api_router
 from app.core.config import get_settings
 from app.core.database import close_db, init_db
 from app.core.logging import setup_logging
+from app.core.model_loader import get_model_loader
 
 settings = get_settings()
 

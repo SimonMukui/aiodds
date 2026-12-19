@@ -192,7 +192,7 @@ check_deployment_scripts() {
 check_model_extractor() {
     log_info "Checking model extraction script..."
 
-    local MODEL_EXTRACTOR="${PROJECT_ROOT}/scripts/extract_models.py"
+    local MODEL_EXTRACTOR="${PROJECT_ROOT}/backend/orchestration/extract_model_artifacts.py"
 
     if [[ -f "${MODEL_EXTRACTOR}" ]]; then
         log_pass "Model extraction script exists"
@@ -204,7 +204,7 @@ check_model_extractor() {
             log_error "Model extraction script has syntax errors"
         fi
     else
-        log_warn "Model extraction script not found: scripts/extract_models.py"
+        log_warn "Model extraction script not found: backend/orchestration/extract_model_artifacts.py"
     fi
 }
 

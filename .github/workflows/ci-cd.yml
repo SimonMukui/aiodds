@@ -385,11 +385,11 @@ jobs:
         id: extract
         working-directory: ./backend
         run: |
-          python scripts/extract_models.py \
+          python orchestration/extract_model_artifacts.py \
             --backend-dir . \
-            --output-dir artifacts \
             --registry orchestration/model_registry.json \
             --verbose
+          echo "model_name=$(python -c 'import json; r=json.load(open(\"orchestration/model_registry.json\")); print(list(r.keys())[0] if r else \"none\")')" >> $GITHUB_OUTPUT
 
       - name: Get model version
         id: version
@@ -401,14 +401,14 @@ jobs:
       - name: Check for registry changes
         id: check
         run: |
-          git status --porcelain backend/orchestration/model_registry.json backend/artifacts/ | grep -q '^' && echo "registry_updated=true" >> $GITHUB_OUTPUT || echo "registry_updated=false" >> $GITHUB_OUTPUT
+          git status --porcelain backend/orchestration/model_registry.json | grep -q '^' && echo "registry_updated=true" >> $GITHUB_OUTPUT || echo "registry_updated=false" >> $GITHUB_OUTPUT
 
       - name: Commit model registry update
         if: steps.check.outputs.registry_updated == 'true'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add backend/orchestration/model_registry.json backend/artifacts/
+          git add backend/orchestration/model_registry.json
           git commit -m "chore: update model registry with artifact checksums [skip ci]"
           git remote set-url origin https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git
           git push

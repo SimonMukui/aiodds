@@ -232,7 +232,7 @@ class VolleyballTeamRating(Base):
     losses: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     win_rate: Mapped[float] = mapped_column(Float, default=0.0, nullable=False)
 
-    team: Mapped["Team"] = relationship("Team", back_populates="volleyball_ratings")
+    team: Mapped["Team"] = relationship("Team", back_populates="volleyball_ratings")  # noqa: F821
 
     def update_after_match(self, won: bool, points_for: int, points_against: int) -> None:
         """Update rating after a match using Elo-style update."""

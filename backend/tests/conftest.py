@@ -5,6 +5,16 @@ from collections.abc import AsyncIterator
 from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
+# Set environment variables BEFORE importing the app modules
+# This must happen before any app code is imported to prevent settings initialization
+os.environ.setdefault("DATABASE_URL", "sqlite+aiosqlite:///./test.db")
+os.environ.setdefault("REDIS_URL", "redis://localhost:6379/1")
+os.environ.setdefault("ENVIRONMENT", "test")
+os.environ.setdefault("LOG_LEVEL", "DEBUG")
+os.environ.setdefault("LOG_FORMAT", "json")
+os.environ.setdefault("SECRET_KEY", "test-secret-key-for-unit-tests-32-char-min")
+os.environ.setdefault("APP_ENV", "testing")
+
 import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
@@ -19,13 +29,6 @@ from app.models.sport import Sport
 from app.models.team import Team
 from app.models.venue import Venue
 from app.models.volleyball import VolleyballTeamRating
-
-# Override settings for testing
-os.environ["DATABASE_URL"] = "sqlite+aiosqlite:///./test.db"
-os.environ["REDIS_URL"] = "redis://localhost:6379/1"
-os.environ["ENVIRONMENT"] = "test"
-os.environ["LOG_LEVEL"] = "DEBUG"
-os.environ["LOG_FORMAT"] = "json"
 
 
 @pytest_asyncio.fixture(scope="function")

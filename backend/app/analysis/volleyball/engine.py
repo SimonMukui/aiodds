@@ -2,7 +2,7 @@
 import asyncio
 import logging
 from collections.abc import Callable
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID
 
@@ -20,7 +20,17 @@ from app.analysis.volleyball.probability import (
     calculate_odds_from_probability,
 )
 from app.models import Match
-from app.models.match import MatchStatus
+from app.sports.base.models import MatchStatus
+
+# Probability threshold constants
+WIN_THRESHOLD = 0.5
+STRONG_FAVORITE_THRESHOLD = 0.7
+UNDERDOG_THRESHOLD = 0.3
+SIGNIFICANT_RATING_DIFF = 50
+H2H_DOMINANCE_THRESHOLD = 0.6
+H2H_WEAKNESS_THRESHOLD = 0.4
+RECENT_EVENTS_BUFFER = 20
+MOMENTUM_THRESHOLD = 3
 
 logger = logging.getLogger(__name__)
 
@@ -64,7 +74,7 @@ class VolleyballIntelligenceEngine:
         """
         result = {
             "match_id": str(match.id),
-            "processed_at": datetime.utcnow().isoformat(),
+            "processed_at": datetime.now(UTC).isoformat(),
             "status": "processed",
         }
 
@@ -90,10 +100,10 @@ class VolleyballIntelligenceEngine:
                 "insights": insights,
             })
 
-        except Exception as e:
-            logger.exception(f"Error processing match {match.id}: {e}")
+        except Exception:
+            logger.exception(f"Error processing match {match.id}")
             result["status"] = "error"
-            result["error"] = str(e)
+            result["error"] = "An error occurred during match processing"
 
         return result
 
@@ -168,25 +178,25 @@ class VolleyballIntelligenceEngine:
             "tactical": self._analyze_tactics(features),
             "pressure": self._analyze_pressure(match, features),
             "predictions": {
-                "winner": "home" if probabilities["home_win_prob"] > 0.5 else "away",
-                "confidence": abs(probabilities["home_win_prob"] - 0.5) * 2,
+                "winner": "home" if probabilities["home_win_prob"] > WIN_THRESHOLD else "away",
+                "confidence": abs(probabilities["home_win_prob"] - WIN_THRESHOLD) * 2,
                 "best_odds": calculate_odds_from_probability(probabilities["home_win_prob"]),
             },
             "recommendations": [],
         }
 
         # Generate recommendations
-        if probabilities["home_win_prob"] > 0.7:
+        if probabilities["home_win_prob"] > STRONG_FAVORITE_THRESHOLD:
             insights["recommendations"].append("Home team strong favorite - high confidence bet")
-        elif probabilities["home_win_prob"] < 0.3:
+        elif probabilities["home_win_prob"] < UNDERDOG_THRESHOLD:
             insights["recommendations"].append("Away team strong favorite - value on home")
 
         if insights["momentum"]["home_form"]:
             insights["recommendations"].append("Home team in positive momentum")
 
-        if features.rating_diff > 50:
+        if features.rating_diff > SIGNIFICANT_RATING_DIFF:
             insights["recommendations"].append("Significant rating gap favors home team")
-        elif features.rating_diff < -50:
+        elif features.rating_diff < -SIGNIFICANT_RATING_DIFF:
             insights["recommendations"].append("Significant rating gap favors away team")
 
         return insights
@@ -200,8 +210,8 @@ class VolleyballIntelligenceEngine:
         return {
             "home_form": features.current_form_diff > 0,
             "form_diff": features.current_form_diff,
-            "h2h_home_wins": features.head_to_head_record > 0.5,
-            "h2h_advantage": "home" if features.head_to_head_record > 0.6 else ("away" if features.head_to_head_record < 0.4 else "none"),
+            "h2h_home_wins": features.head_to_head_record > WIN_THRESHOLD,
+            "h2h_advantage": "home" if features.head_to_head_record > H2H_DOMINANCE_THRESHOLD else ("away" if features.head_to_head_record < H2H_WEAKNESS_THRESHOLD else "none"),
         }
 
     def _analyze_tactics(self, features: VolleyballFeatures) -> dict[str, Any]:
@@ -270,7 +280,7 @@ class VolleyballIntelligenceEngine:
         """
         result = {
             "match_id": str(match_id),
-            "timestamp": datetime.utcnow().isoformat(),
+            "timestamp": datetime.now(UTC).isoformat(),
             "status": "processed",
         }
 
@@ -299,10 +309,10 @@ class VolleyballIntelligenceEngine:
                 "insights": insights,
             })
 
-        except Exception as e:
-            logger.exception(f"Error processing live update for {match_id}: {e}")
+        except Exception:
+            logger.exception(f"Error processing live update for {match_id}")
             result["status"] = "error"
-            result["error"] = str(e)
+            result["error"] = "An error occurred during live update processing"
 
         return result
 
@@ -360,7 +370,7 @@ class VolleyballIntelligenceEngine:
     ):
         """Handle match completion."""
         db = await self._get_session()
-        match.status = MatchStatus.finished
+        match.status = MatchStatus.FINISHED
         match.winner_id = update.get("winner_team_id")
         db.add(match)
         await db.commit()
@@ -394,7 +404,7 @@ class VolleyballIntelligenceEngine:
         events = match.volleyball_events or []
 
         # Score events are those with event_type "point" or "set"
-        recent_events = events[-20:] if len(events) >= 20 else events
+        recent_events = events[-RECENT_EVENTS_BUFFER:] if len(events) >= RECENT_EVENTS_BUFFER else events
         recent_home_points = sum(
             1 for e in recent_events
             if e.event_type in ("point", "set") and e.team == "home"
@@ -406,9 +416,9 @@ class VolleyballIntelligenceEngine:
 
         diff = recent_home_points - recent_away_points
 
-        if diff >= 3:
+        if diff >= MOMENTUM_THRESHOLD:
             return "home_momentum"
-        if diff <= -3:
+        if diff <= -MOMENTUM_THRESHOLD:
             return "away_momentum"
         return "neutral"
 
@@ -419,7 +429,7 @@ class VolleyballIntelligenceEngine:
         lookback_days: int = 90,
     ) -> dict[str, Any]:
         """Analyze team's recent match history."""
-        since = datetime.utcnow().timestamp() - (lookback_days * 24 * 3600)
+        since = datetime.now(UTC).timestamp() - (lookback_days * 24 * 3600)
 
         db = await self._get_session()
         result = await db.execute(
@@ -429,7 +439,7 @@ class VolleyballIntelligenceEngine:
                 (Match.home_team_id == team_id) | (Match.away_team_id == team_id)
             )
             .where(Match.actual_start >= since)
-            .where(Match.status == MatchStatus.finished)
+            .where(Match.status == MatchStatus.FINISHED)
             .order_by(Match.actual_start.desc())
             .limit(20)
         )

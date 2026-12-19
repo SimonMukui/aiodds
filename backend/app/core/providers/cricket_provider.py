@@ -8,6 +8,8 @@ Priority order for data sources (free first, premium later):
 5. Mock data for development/validation
 """
 
+import random
+from datetime import UTC, datetime, timedelta
 
 import aiohttp
 
@@ -67,7 +69,10 @@ class CricketProvider(SportProvider):
                 return matches
             # Priority 4: TheSportsAPI (premium)
             matches = await self._fetch_from_thetasportsapi(session)
-            return matches or []
+            if matches:
+                return matches
+            # Fallback: mock matches
+            return await self._mock_matches(session, days_ahead)
         except Exception:
             # Log and return empty list rather than failing - free first approach
             return []
@@ -96,14 +101,12 @@ class CricketProvider(SportProvider):
         # the same free-data-source philosophy
         return await self._mock_matches(session)
 
-    async def _mock_matches(self, session: aiohttp.ClientSession) -> list[dict]:
+    async def _mock_matches(self, session: aiohttp.ClientSession, days_ahead: int = 7) -> list[dict]:
         """Generate mock cricket matches for development."""
         matches = []
-        import random
-        from datetime import datetime, timedelta
 
         for i in range(random.randint(5, 15)):
-            start_time = datetime.utcnow() + timedelta(days=random.randint(0, 30))
+            start_time = datetime.now(UTC) + timedelta(days=random.randint(0, days_ahead * 2))  # noqa: S311
             matches.append({
                 "external_id": f"live_cricket_{self._name}_{i}",
                 "sport": SportCode.CRICKET.value,
@@ -204,7 +207,6 @@ class CricketProvider(SportProvider):
     async def _mock_live_matches(self, session: aiohttp.ClientSession) -> list[dict]:
         """Generate mock cricket live matches."""
         matches = []
-        import random
 
         for i in range(random.randint(0, 5)):
             matches.append({
@@ -214,10 +216,10 @@ class CricketProvider(SportProvider):
                 "away_team": f"Team {chr(65 + i + 1)}",
                 "competition": "Cricket League",
                 "status": "live",
-                "current_innings": random.choice(["1", "2"]),
-                "overs": random.randint(0, 20),
-                "home_score": random.randint(0, 300),
-                "away_score": random.randint(0, 300),
+                "current_innings": random.choice(["1", "2"]),  # noqa: S311
+                "overs": random.randint(0, 20),  # noqa: S311
+                "home_score": random.randint(0, 300),  # noqa: S311
+                "away_score": random.randint(0, 300),  # noqa: S311
             })
         return matches
 
@@ -245,7 +247,7 @@ class CricketProvider(SportProvider):
             "id": match_id,
             "external_id": match_id,
             "sport": SportCode.CRICKET.value,
-            "status": random.choice(["scheduled", "live", "finished"]),
+            "status": random.choice(["scheduled", "live", "finished"]),  # noqa: S311
             "home_team": {"name": "Home Team", "id": "1"},
             "away_team": {"name": "Away Team", "id": "2"},
             "competition": {"name": "Cricket League"},

@@ -1,5 +1,5 @@
 """Backtesting models for model validation."""
-from datetime import datetime
+from datetime import UTC, datetime
 from enum import Enum as PyEnum
 from uuid import uuid4
 
@@ -72,8 +72,8 @@ class BacktestRun(Base):
     summary_path: Mapped[str | None] = mapped_column(String, nullable=True)
 
     # Metadata
-    created_at: Mapped[datetime] = mapped_column(default=datetime.utcnow, nullable=False)
-    updated_at: Mapped[datetime] = mapped_column(default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(default=lambda: datetime.now(UTC), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(default=lambda: datetime.now(UTC), onupdate=lambda: datetime.now(UTC), nullable=False)
 
     __table_args__ = (
         Index("ix_backtest_sport_status", "sport_code", "status"),
@@ -187,7 +187,7 @@ class ModelPerformance(Base):
     confidence_interval_lower: Mapped[float | None] = mapped_column(Float, nullable=True)
     confidence_interval_upper: Mapped[float | None] = mapped_column(Float, nullable=True)
 
-    created_at: Mapped[datetime] = mapped_column(default=datetime.utcnow, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(default=lambda: datetime.now(UTC), nullable=False)
 
     __table_args__ = (
         Index("ix_model_perf_model_sport_period", "model_type", "sport_code", "period_start"),

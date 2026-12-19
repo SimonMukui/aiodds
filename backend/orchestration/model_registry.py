@@ -13,12 +13,13 @@ disclaimer.
 
 import datetime
 import json
-import os
 import sys
+import warnings
+from pathlib import Path
 from typing import Any
 
 # Add project root to path
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from orchestration.reporting.report_schema import (
     EXPECTED_FEATURE_COUNTS,
@@ -29,6 +30,11 @@ from orchestration.reporting.report_schema import (
     ModelLifecycleStatus,
     SportSeparation,
     VerificationStatus,
+)
+from orchestration.model_validation import (
+    BASKETBALL_CONFIG,
+    CRICKET_CONFIG,
+    VOLLEYBALL_CONFIG,
 )
 
 # ---------------------------------------------------------------------------
@@ -107,10 +113,8 @@ class ModelRegistry:
             backend/orchestration/model_registry.json
         """
         if registry_path is None:
-            registry_path = os.path.join(
-                os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
-                "orchestration",
-                "model_registry.json",
+            registry_path = str(
+                Path(__file__).parent.parent / "orchestration" / "model_registry.json"
             )
         self.registry_path = registry_path
         self.registry: dict[str, dict[str, Any]] = {}
@@ -118,7 +122,7 @@ class ModelRegistry:
 
     def _load(self) -> None:
         """Load existing registry from disk."""
-        if os.path.exists(self.registry_path):
+        if Path(self.registry_path).exists():
             try:
                 with open(self.registry_path, encoding="utf-8") as f:
                     self.registry = json.load(f)
@@ -127,7 +131,7 @@ class ModelRegistry:
 
     def _save(self) -> None:
         """Save registry to disk."""
-        os.makedirs(os.path.dirname(self.registry_path), exist_ok=True)
+        Path(self.registry_path).parent.mkdir(parents=True, exist_ok=True)
         with open(self.registry_path, "w", encoding="utf-8") as f:
             json.dump(self.registry, f, indent=2)
 
@@ -210,12 +214,11 @@ class ModelRegistry:
         # Enforce SOFTWARE_VERIFICATION_ONLY for mock-provider data
         # verification_status is now a string, check its value
         if verification_status and verification_status != "SOFTWARE_VERIFICATION_ONLY":
-            import warnings
             warnings.warn(
                 f"Model {model_id} registered with verification_status={verification_status}. "
                 "For mock-provider generated data (15 records, 5 per sport), "
                 "SOFTWARE_VERIFICATION_ONLY is required.",
-                UserWarning,
+                UserWarning, stacklevel=2,
             )
 
         metadata = ModelMetadata(
@@ -471,7 +474,7 @@ class ModelRegistry:
         sport_sep = SportSeparation(sport=sport)
 
         # Register the model
-        metadata = self.register(
+        return self.register(
             model_id=model_id,
             sport=sport,
             version=version,
@@ -496,7 +499,6 @@ class ModelRegistry:
             lifecycle_status="EXPERIMENTAL",
         )
 
-        return metadata
 
     def generate_model_report(
         self, model_metadata: ModelMetadata
@@ -605,7 +607,7 @@ class ModelRegistry:
             )
 
         # Check sport isolation
-        if not model_metadata.sport_separation.sport == model_metadata.sport:
+        if model_metadata.sport_separation.sport != model_metadata.sport:
             errors.append(
                 f"sport_separation.sport {model_metadata.sport_separation.sport} "
                 f"must match model sport {model_metadata.sport}"
@@ -646,18 +648,11 @@ def register_baseline_models() -> dict[str, ModelMetadata]:
     """
     registry = get_registry()
 
-    import warnings
     warnings.warn(
         "register_baseline_models() registers models with SOFTWARE_VERIFICATION_ONLY "
         "due to 15-record (5 per sport) mock-provider data limitation. "
         "Do NOT claim production model readiness based on these records.",
-        UserWarning,
-    )
-
-    from orchestration.model_validation import (
-        BASKETBALL_CONFIG,
-        CRICKET_CONFIG,
-        VOLLEYBALL_CONFIG,
+        UserWarning, stacklevel=2,
     )
 
     registered = {}
@@ -730,7 +725,6 @@ def register_baseline_models() -> dict[str, ModelMetadata]:
 
 if __name__ == "__main__":
     # Simple test when run directly
-    import warnings
     warnings.filterwarnings("ignore")
 
     registry = ModelRegistry()
@@ -745,17 +739,12 @@ if __name__ == "__main__":
         test_record_count=5,
         prediction_task="match_winner",
     )
-    print(f"Registered: {meta.model_id} v{meta.version}")
 
     # Test retrieval
     retrieved = registry.get("test_model", "basketball", "v1")
-    print(f"Retrieved: {retrieved.model_id if retrieved else None}")
 
     # Test listing
     versions = registry.list_versions("test_model", "basketball")
-    print(f"Versions: {[v.version for v in versions]}")
 
     # Test report generation
     report = registry.generate_model_report(meta)
-    print(f"Report generated with verification_status: {report['verification_status']}")
-    print(f"Disclaimer: {report['disclaimer'][:60]}...")

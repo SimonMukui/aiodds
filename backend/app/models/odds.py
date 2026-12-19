@@ -1,5 +1,7 @@
 """Odds model for all sports."""
-from datetime import datetime
+from __future__ import annotations
+
+from datetime import UTC, datetime
 from uuid import uuid4
 
 from sqlalchemy import DateTime, Float, ForeignKey, Index, Integer, String
@@ -28,10 +30,10 @@ class Odds(Base):
     sample_size: Mapped[int | None] = mapped_column(Integer, nullable=True)
     margin: Mapped[float | None] = mapped_column(Float, nullable=True)
     raw_data: Mapped[dict] = mapped_column(JSONB, default=dict, nullable=True)
-    created_at: Mapped[datetime] = mapped_column(default=datetime.utcnow, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(default=lambda: datetime.now(UTC), nullable=False)
 
-    match: Mapped["Match"] = relationship("Match", back_populates="odds")
-    opportunities: Mapped["Opportunity"] = relationship("Opportunity", back_populates="odds", uselist=False)
+    match: Mapped["Match"] = relationship("Match", back_populates="odds")  # noqa: F821
+    opportunities: Mapped["Opportunity"] = relationship("Opportunity", back_populates="odds", uselist=False)  # noqa: F821
 
     __table_args__ = (
         Index("ix_odds_match_bookmaker_market", "match_id", "bookmaker", "market_type"),

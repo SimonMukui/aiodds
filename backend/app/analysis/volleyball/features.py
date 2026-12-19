@@ -7,7 +7,10 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models import Match, VolleyballMatchState, VolleyballSetStats
+from app.models import Match, VolleyballMatchState, VolleyballSetStats, VolleyballTeamRating
+
+# Constants
+PROBABILITY_THRESHOLD = 0.5
 
 
 @dataclass
@@ -100,7 +103,7 @@ class VolleyballFeatureExtractor:
             return self._session_getter()
         if self.db is not None:
             return self.db
-        raise RuntimeError("No database session available")
+        raise RuntimeError("No database session")  # noqa: TRY003
 
     async def extract_match_features(
         self,
@@ -260,8 +263,6 @@ class VolleyballFeatureExtractor:
 
     async def _get_team_rating(self, team_id: UUID) -> float:
         """Get team rating from VolleyballTeamRating or default."""
-        from app.models import VolleyballTeamRating
-
         db = await self._get_session()
         result = await db.execute(
             select(VolleyballTeamRating).where(VolleyballTeamRating.team_id == team_id)
@@ -488,7 +489,7 @@ def calculate_match_probability(
 
     # Simplified: use current set score
     current_score = len(set_probs)
-    home_wins = sum(1 for i, p in enumerate(set_probs) if p > 0.5)
+    home_wins = sum(1 for i, p in enumerate(set_probs) if p > PROBABILITY_THRESHOLD)
     away_wins = current_score - home_wins
 
     # If match already decided

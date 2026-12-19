@@ -1,7 +1,7 @@
 """Volleyball probability models for match and set prediction."""
 import math
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import UTC, datetime
 
 import numpy as np
 from pydantic import BaseModel, ConfigDict, Field
@@ -14,6 +14,19 @@ class SetState:
     away_points: int = 0
     is_tiebreak: bool = False
     home_leader: bool = False  # True if home leading
+
+
+class PredictionLengthMismatchError(ValueError):
+    """Raised when predictions and outcomes lists have different lengths."""
+
+    def __init__(self, message: str = "Predictions and outcomes length mismatch"):
+        super().__init__(message)
+
+
+# Constants for probability calculations
+MATCH_LENGTH = 3  # Sets to win a match
+MAX_SET_POINTS = 25  # Maximum points in a regular set
+MAX_TIEBREAK_POINTS = 15  # Maximum points in a tiebreak
 
 
 class VolleyballProbabilityModel:
@@ -64,7 +77,7 @@ class VolleyballProbabilityModel:
 
         # Logistic model for point differential
         # More weight given as points increase
-        weight = min(total_points / 25, 1.0)
+        weight = min(total_points / MAX_SET_POINTS, 1.0)
 
         # Point differential effect (sigmoid)
         diff_factor = self._point_diff_factor(point_diff, is_tiebreak)
@@ -78,7 +91,6 @@ class VolleyballProbabilityModel:
         # Apply home advantage boost
         return min(0.99, max(0.01, final_prob + self.base_home_advantage * 0.5))
 
-
     def _rating_probability(self, rating_a: float, rating_b: float) -> float:
         """Convert Elo ratings to win probability using logistic function."""
         # Standard Elo formula
@@ -90,7 +102,7 @@ class VolleyballProbabilityModel:
         In volleyball, a 1-point difference is significant, especially at high scores.
         """
         # Tiebreak sets are 15 points, regular sets are 25
-        max_points = 15 if is_tiebreak else 25
+        max_points = MAX_TIEBREAK_POINTS if is_tiebreak else MAX_SET_POINTS
 
         # Normalize point diff (-1 to 1 scale)
         normalized = point_diff / max_points
@@ -132,7 +144,7 @@ class VolleyballProbabilityModel:
     def calculate_set_sequence_probability(
         self,
         set_probabilities: list[float],
-        sets_to_win: int = 3,
+        sets_to_win: int = MATCH_LENGTH,
     ) -> float:
         """Calculate overall match probability from set-by-set probabilities.
 
@@ -186,7 +198,7 @@ class VolleyballProbabilityModel:
 
         return total
 
-    def calculate_match_probability_from_state(
+    def calculate_match_probability_from_state(  # noqa: PLR0913, PLR0917
         self,
         sets_won_home: int,
         sets_won_away: int,
@@ -211,13 +223,11 @@ class VolleyballProbabilityModel:
 
         # Build set probability sequence
         set_probs = []
-        for _ in range(sets_won_home):
-            set_probs.append(1.0)  # Home won these sets
-        for _ in range(sets_won_away):
-            set_probs.append(0.0)  # Away won these sets
+        set_probs.extend([1.0] * sets_won_home)  # Home won these sets
+        set_probs.extend([0.0] * sets_won_away)  # Away won these sets
 
         # Add current set (or remaining sets if match over)
-        if sets_won_home < 3 and sets_won_away < 3:
+        if sets_won_home < MATCH_LENGTH and sets_won_away < MATCH_LENGTH:
             # Adjust for rotation advantage
             rotation_adj = 0.01 * (home_rotation - away_rotation)
             set_probs.append(min(0.99, max(0.01, current_set_prob + rotation_adj)))
@@ -240,7 +250,6 @@ class VolleyballProbabilityModel:
         return current_rating + k_factor * (outcome - expected)
 
 
-
 class VolleyballMatchProbabilityModel(BaseModel):
     """Pydantic model for volleyball probability calculations."""
 
@@ -260,7 +269,7 @@ class VolleyballMatchProbabilityModel(BaseModel):
     away_rating: float = 1500.0
     home_rotation: int = 1
     away_rotation: int = 1
-    timestamp: datetime = Field(default_factory=datetime.utcnow)
+    timestamp: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
     home_win_probability: float
     away_win_probability: float = 0.0
@@ -350,7 +359,7 @@ def calculate_brier_score(
         Brier score
     """
     if len(predicted_probs) != len(actual_outcomes):
-        raise ValueError("Predictions and outcomes must have same length")
+        raise PredictionLengthMismatchError
 
     n = len(predicted_probs)
     if n == 0:
@@ -381,7 +390,7 @@ def calculate_log_loss(
         Log loss
     """
     if len(predicted_probs) != len(actual_outcomes):
-        raise ValueError("Predictions and outcomes must have same length")
+        raise PredictionLengthMismatchError
 
     n = len(predicted_probs)
     if n == 0:
@@ -394,7 +403,6 @@ def calculate_log_loss(
         a * math.log(p) + (1 - a) * math.log(1 - p)
         for p, a in zip(probs, actual_outcomes, strict=False)
     ) / n
-
 
 
 def reliability_diagram(
@@ -413,7 +421,7 @@ def reliability_diagram(
         Dictionary with 'predicted' and 'actual' probability arrays
     """
     if len(predicted_probs) != len(actual_outcomes):
-        raise ValueError("Predictions and outcomes must have same length")
+        raise PredictionLengthMismatchError
 
     if not predicted_probs:
         return {"predicted": [], "actual": []}

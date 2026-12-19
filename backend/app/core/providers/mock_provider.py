@@ -3,7 +3,7 @@
 import asyncio
 import random
 from collections.abc import AsyncGenerator
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 
 from app.core.providers import HistoricalProvider, LiveProvider, OddsProvider
 from app.core.sport_registry import SportCode
@@ -31,7 +31,7 @@ class MockHistoricalProvider(HistoricalProvider):
         config = config_map.get(sport, {"prefix": "mock", "teams_range": (0, 26)})
 
         for i in range(random.randint(5, 15)):
-            start_time = datetime.utcnow() + timedelta(hours=random.randint(1, days_ahead * 24))
+            start_time = datetime.now(UTC) + timedelta(hours=random.randint(1, days_ahead * 24))
             matches.append({
                 "external_id": f"{config['prefix']}_{sport.value}_{i}",
                 "sport": sport.value,
@@ -89,7 +89,7 @@ class MockHistoricalProvider(HistoricalProvider):
                 "market_type": "match_winner",
                 "selection": "home",
                 "odds": round(random.uniform(1.5, 3.0), 2),
-                "timestamp": datetime.utcnow().isoformat(),
+                "timestamp": datetime.now(UTC).isoformat(),
             },
             {
                 "match_id": match_id,
@@ -97,7 +97,7 @@ class MockHistoricalProvider(HistoricalProvider):
                 "market_type": "match_winner",
                 "selection": "away",
                 "odds": round(random.uniform(1.5, 3.0), 2),
-                "timestamp": datetime.utcnow().isoformat(),
+                "timestamp": datetime.now(UTC).isoformat(),
             },
         ]
 
@@ -222,7 +222,7 @@ class MockLiveProvider(LiveProvider):
                 yield {
                     "match_id": match_id,
                     "type": "score_update",
-                    "timestamp": datetime.utcnow().isoformat(),
+                    "timestamp": datetime.now(UTC).isoformat(),
                     "data": {
                         "home_score": random.randint(0, 25) if sport == SportCode.VOLLEYBALL else random.randint(0, 120) if sport == SportCode.BASKETBALL else random.randint(0, 300),
                         "away_score": random.randint(0, 25) if sport == SportCode.VOLLEYBALL else random.randint(0, 120) if sport == SportCode.BASKETBALL else random.randint(0, 300),
@@ -241,7 +241,7 @@ class MockLiveProvider(LiveProvider):
                 "market_type": "match_winner",
                 "selection": "home",
                 "odds": round(random.uniform(1.5, 3.0), 2),
-                "timestamp": datetime.utcnow().isoformat(),
+                "timestamp": datetime.now(UTC).isoformat(),
             },
         ]
 
@@ -272,7 +272,7 @@ class MockLiveProvider(LiveProvider):
                 "market_type": "match_winner",
                 "selection": "home",
                 "odds": round(random.uniform(1.5, 3.0), 2),
-                "timestamp": datetime.utcnow().isoformat(),
+                "timestamp": datetime.now(UTC).isoformat(),
             },
             {
                 "match_id": match_id,
@@ -280,7 +280,7 @@ class MockLiveProvider(LiveProvider):
                 "market_type": "match_winner",
                 "selection": "away",
                 "odds": round(random.uniform(1.5, 3.0), 2),
-                "timestamp": datetime.utcnow().isoformat(),
+                "timestamp": datetime.now(UTC).isoformat(),
             },
         ]
 
@@ -367,7 +367,7 @@ class MockLiveProvider(LiveProvider):
                 "market_type": "match_winner",
                 "selection": "home",
                 "odds": round(random.uniform(1.5, 3.0), 2),
-                "timestamp": datetime.utcnow().isoformat(),
+                "timestamp": datetime.now(UTC).isoformat(),
             },
             {
                 "match_id": match_id,
@@ -375,7 +375,7 @@ class MockLiveProvider(LiveProvider):
                 "market_type": "match_winner",
                 "selection": "away",
                 "odds": round(random.uniform(1.5, 3.0), 2),
-                "timestamp": datetime.utcnow().isoformat(),
+                "timestamp": datetime.now(UTC).isoformat(),
             },
         ]
 
@@ -385,7 +385,7 @@ class MockLiveProvider(LiveProvider):
         """Generate mock odds history."""
         history = []
         for i in range(50):
-            timestamp = datetime.utcnow() - timedelta(minutes=50 - i)
+            timestamp = datetime.now(UTC) - timedelta(minutes=50 - i)
             history.append({
                 "match_id": match_id,
                 "bookmaker": "Pinnacle",
@@ -452,7 +452,7 @@ class MockOddsProvider(OddsProvider):
                         "market_type": market,
                         "selection": selection,
                         "odds": round(base_odds + variation, 2),
-                        "timestamp": datetime.utcnow().isoformat(),
+                        "timestamp": datetime.now(UTC).isoformat(),
                     })
         return odds
 
@@ -489,7 +489,7 @@ class MockOddsProvider(OddsProvider):
                 "market_type": "match_winner",
                 "selection": "home",
                 "odds": round(random.uniform(1.5, 3.0), 2),
-                "timestamp": datetime.utcnow().isoformat(),
+                "timestamp": datetime.now(UTC).isoformat(),
             },
             {
                 "match_id": match_id,
@@ -497,7 +497,7 @@ class MockOddsProvider(OddsProvider):
                 "market_type": "match_winner",
                 "selection": "away",
                 "odds": round(random.uniform(1.5, 3.0), 2),
-                "timestamp": datetime.utcnow().isoformat(),
+                "timestamp": datetime.now(UTC).isoformat(),
             },
         ]
 
@@ -507,7 +507,7 @@ class MockOddsProvider(OddsProvider):
         """Generate mock odds history for the specified sport."""
         history = []
         for i in range(50):
-            timestamp = datetime.utcnow() - timedelta(minutes=50 - i)
+            timestamp = datetime.now(UTC) - timedelta(minutes=50 - i)
             history.append({
                 "match_id": match_id,
                 "bookmaker": "Pinnacle",

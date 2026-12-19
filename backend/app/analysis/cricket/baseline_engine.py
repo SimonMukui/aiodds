@@ -11,9 +11,8 @@ import logging
 from collections.abc import AsyncGenerator, Callable
 
 import numpy as np
-from app.sports.cricket.model import Sport
 
-from app.core.model_loader import BaselineModelLoader, get_model_loader
+from app.core.model_loader import BaselineModelLoader, Sport, get_model_loader
 from app.core.sport_registry import SportCode, SportModel, get_registry
 
 logger = logging.getLogger(__name__)
@@ -48,7 +47,7 @@ class CricketBaselineModel(SportModel):
         self._session_getter = session_getter
         self._model_loader = model_loader or get_model_loader()
         self._sport_specific_features = None
-        self._calibration_data = {
+        self._calibration_data: dict[str, list] = {
             "predictions": [],
             "outcomes": [],
         }
@@ -63,10 +62,17 @@ class CricketBaselineModel(SportModel):
         if self._model_loader is None:
             return []
 
-        metadata = self._model_loader.get_model_info(Sport.CRICKET, "v1")
-        if metadata:
-            return metadata.get("feature_schema_version", "").split("-")[0]
-        return []
+        model_key = f"{Sport.CRICKET.value}:v1"
+        model = self._model_loader._models.get(model_key)
+
+        # If not in cache, try loading it
+        if model is None:
+            loaded_model = self._model_loader.load_model(Sport.CRICKET, "v1")
+            if loaded_model is not None:
+                return loaded_model.feature_names
+            return []
+
+        return model.feature_names
 
     async def predict_pre_match(self, match_id: str, features: dict) -> dict:
         """Generate pre-match prediction using the baseline logistic regression model.

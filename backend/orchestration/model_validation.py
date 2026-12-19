@@ -18,6 +18,13 @@ from typing import Any
 # Add project root to path so we can import training_config
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+from orchestration.dataset_prep import (
+    chronologic_split,
+    stratified_split_by_format,
+    ingest_all_basketball_matches,
+    ingest_all_cricket_matches,
+    ingest_all_volleyball_matches,
+)
 from orchestration.training_config import (  # type: ignore[no-redef]
     BASKETBALL_CONFIG,
     CRICKET_CONFIG,
@@ -38,7 +45,7 @@ def _compute_accuracy(y_true: list[int], y_pred: list[int]) -> float:
         raise ValueError(
             f"Mismatched lengths: y_true={len(y_true)}, y_pred={len(y_pred)}"
         )
-    correct = sum(1 for t, p in zip(y_true, y_pred) if t == p)
+    correct = sum(1 for t, p in zip(y_true, y_pred, strict=False) if t == p)
     return float(correct) / len(y_true)
 
 
@@ -47,8 +54,8 @@ def _compute_precision(y_true: list[int], y_pred: list[int], average: str = "bin
     if len(y_true) == 0:
         return 0.0
     if average == "binary":
-        tp = sum(1 for t, p in zip(y_true, y_pred) if t == 1 and p == 1)
-        fp = sum(1 for t, p in zip(y_true, y_pred) if t == 0 and p == 1)
+        tp = sum(1 for t, p in zip(y_true, y_pred, strict=False) if t == 1 and p == 1)
+        fp = sum(1 for t, p in zip(y_true, y_pred, strict=False) if t == 0 and p == 1)
         return float(tp) / (tp + fp) if (tp + fp) > 0 else 0.0
     if average == "macro":
         # Compute for each class and average
@@ -57,14 +64,14 @@ def _compute_precision(y_true: list[int], y_pred: list[int], average: str = "bin
             return 0.0
         precisions = []
         for c in classes:
-            tp = sum(1 for t, p in zip(y_true, y_pred) if t == c and p == c)
-            fp = sum(1 for t, p in zip(y_true, y_pred) if t != c and p == c)
+            tp = sum(1 for t, p in zip(y_true, y_pred, strict=False) if t == c and p == c)
+            fp = sum(1 for t, p in zip(y_true, y_pred, strict=False) if t != c and p == c)
             prec = float(tp) / (tp + fp) if (tp + fp) > 0 else 0.0
             precisions.append(prec)
         return float(sum(precisions)) / len(precisions)
     if average == "micro":
-        tp = sum(1 for t, p in zip(y_true, y_pred) if t == p)
-        fp = sum(1 for t, p in zip(y_true, y_pred) if t != p)
+        tp = sum(1 for t, p in zip(y_true, y_pred, strict=False) if t == p)
+        fp = sum(1 for t, p in zip(y_true, y_pred, strict=False) if t != p)
         return float(tp) / (tp + fp) if (tp + fp) > 0 else 0.0
     raise ValueError(f"Unknown average type: {average}")
 
@@ -74,8 +81,8 @@ def _compute_recall(y_true: list[int], y_pred: list[int], average: str = "binary
     if len(y_true) == 0:
         return 0.0
     if average == "binary":
-        tp = sum(1 for t, p in zip(y_true, y_pred) if t == 1 and p == 1)
-        fn = sum(1 for t, p in zip(y_true, y_pred) if t == 1 and p == 0)
+        tp = sum(1 for t, p in zip(y_true, y_pred, strict=False) if t == 1 and p == 1)
+        fn = sum(1 for t, p in zip(y_true, y_pred, strict=False) if t == 1 and p == 0)
         return float(tp) / (tp + fn) if (tp + fn) > 0 else 0.0
     if average == "macro":
         classes = set(y_true) | set(y_pred)
@@ -83,14 +90,14 @@ def _compute_recall(y_true: list[int], y_pred: list[int], average: str = "binary
             return 0.0
         recalls = []
         for c in classes:
-            tp = sum(1 for t, p in zip(y_true, y_pred) if t == c and p == c)
-            fn = sum(1 for t, p in zip(y_true, y_pred) if t != c and p == c)
+            tp = sum(1 for t, p in zip(y_true, y_pred, strict=False) if t == c and p == c)
+            fn = sum(1 for t, p in zip(y_true, y_pred, strict=False) if t != c and p == c)
             rec = float(tp) / (tp + fn) if (tp + fn) > 0 else 0.0
             recalls.append(rec)
         return float(sum(recalls)) / len(recalls)
     if average == "micro":
-        tp = sum(1 for t, p in zip(y_true, y_pred) if t == p)
-        fn = sum(1 for t, p in zip(y_true, y_pred) if t != p)
+        tp = sum(1 for t, p in zip(y_true, y_pred, strict=False) if t == p)
+        fn = sum(1 for t, p in zip(y_true, y_pred, strict=False) if t != p)
         return float(tp) / (tp + fn) if (tp + fn) > 0 else 0.0
     raise ValueError(f"Unknown average type: {average}")
 
@@ -116,7 +123,7 @@ def _compute_log_loss(y_true: list[int], y_prob: list[float]) -> float:
     eps = 1e-15
     y_prob_clipped = [max(min(p, 1.0 - eps), eps) for p in y_prob]
     losses = []
-    for t, p in zip(y_true, y_prob_clipped):
+    for t, p in zip(y_true, y_prob_clipped, strict=False):
         if t == 1:
             losses.append(-math.log(p))
         else:
@@ -132,7 +139,7 @@ def _compute_brier_score(y_true: list[int], y_prob: list[float]) -> float:
         raise ValueError(
             f"Mismatched lengths: y_true={len(y_true)}, y_prob={len(y_prob)}"
         )
-    return float(sum((p - t) ** 2 for p, t in zip(y_prob, y_true)) / len(y_true))
+    return float(sum((p - t) ** 2 for p, t in zip(y_prob, y_true, strict=False)) / len(y_true))
 
 
 def _compute_roc_auc_manual(y_true: list[int], y_prob: list[float]) -> float:
@@ -152,7 +159,7 @@ def _compute_roc_auc_manual(y_true: list[int], y_prob: list[float]) -> float:
         return 0.5
 
     # Sort by probability descending; for ties, keep stable order
-    pairs = sorted(zip(y_prob, y_true), key=lambda x: x[0], reverse=True)
+    pairs = sorted(zip(y_prob, y_true, strict=False), key=lambda x: x[0], reverse=True)
 
     # Sum 1-indexed ranks of positive samples
     # For ties, we use the average rank approach: find ranks and average
@@ -340,7 +347,7 @@ def _compute_multi_log_loss(y_true: list[int], y_prob: list[float], classes: lis
     total_loss = 0.0
     eps = 1e-15
 
-    for i, true_label in enumerate(y_true):
+    for i, _true_label in enumerate(y_true):
         # Get the probability assigned to the true class
         prob_true_class = y_prob[i] if n_classes == 1 else _prob_for_class(
             y_prob[i], n_classes, classes[i], eps
@@ -362,7 +369,7 @@ def _prob_for_class(prob: float, n_classes: int, true_class_idx: int, eps: float
     # distribute (1 - prob) equally among other classes
     mass_to_true = max(min(prob, 1.0 - eps), eps)
     mass_to_others = 1.0 - mass_to_true
-    other_mass = mass_to_others / (n_classes - 1) if n_classes > 1 else 0.0
+    mass_to_others / (n_classes - 1) if n_classes > 1 else 0.0
     # true_class gets mass_to_true + other_mass (since it also receives the
     # small share from the "other" distribution — actually no, true_class
     # already has mass_to_true, so we just return that)
@@ -383,7 +390,7 @@ def _compute_multi_brier_score(y_true: list[int], y_prob: list[float], classes: 
 
     for i, true_label in enumerate(y_true):
         # Get probability assigned to the true class
-        prob_true_class = _prob_for_class(y_prob[i], n_classes, true_label, 1e-15)
+        _prob_for_class(y_prob[i], n_classes, true_label, 1e-15)
         # True label is 1 for the correct class, 0 otherwise
         target = 1.0  # We're evaluating the probability of the true class
         total_squared_error += (y_prob[i] - target) ** 2  # type: ignore[assignment]
@@ -531,23 +538,18 @@ def validate_records(
     expected_lengths = {"basketball": 35, "cricket": 35, "volleyball": 56}
 
     if not records:
-        print(f"  WARNING: {sport} records list is empty")
         return False
 
-    for i, record in enumerate(records):
+    for _i, record in enumerate(records):
         if "features" not in record:
-            print(f"  ERROR: Record {i} missing 'features' key")
             return False
         if "label" not in record:
-            print(f"  ERROR: Record {i} missing 'label' key")
             return False
 
         vec_len = len(record["features"])
         expected = expected_lengths.get(sport)
         if expected is not None and vec_len != expected:
-            print(
-                f"  WARNING: Record {i} {sport} feature length {vec_len}, expected {expected}"
-            )
+            pass
 
     return True
 
@@ -649,12 +651,8 @@ def run_baseline_evaluation(
 
     # Split data chronologically (prevents temporal leakage)
     if sport == "cricket":
-        from orchestration.dataset_prep import stratified_split_by_format
-
         train, val, test = stratified_split_by_format(records, 0.7, 0.2, seed)
     else:
-        from orchestration.dataset_prep import chronologic_split
-
         train, val, test = chronologic_split(records, 0.7, 0.2, seed)
 
     if len(test) == 0:
@@ -776,29 +774,12 @@ def run_baseline_evaluation(
     # Mark all baselines with SOFTWARE_VERIFICATION_ONLY due to real-data limitation
     verification_marker = "SOFTWARE_VERIFICATION_ONLY"
 
-    print(
-        f"  {sport} baseline evaluation on {len(test)} test records "
-        f"(train={len(train)}, val={len(val)}):"
-    )
-    print(f"    Majority-class: accuracy={majority_metrics.get('accuracy', 0):.4f}, "
-          f"f1={majority_metrics.get('f1', 0):.4f}", end="")
     if "roc_auc_note" in majority_metrics:
-        print(f", roc_auc={majority_metrics.get('roc_auc', 0):.4f} ({majority_metrics['roc_auc_note']})", end="")
-    print()
-    print(
-        f"    Prior-probability: accuracy={prior_metrics.get('accuracy', 0):.4f}, "
-        f"f1={prior_metrics.get('f1', 0):.4f}", end=""
-    )
+        pass
     if "roc_auc_note" in prior_metrics:
-        print(f", roc_auc={prior_metrics.get('roc_auc', 0):.4f} ({prior_metrics['roc_auc_note']})", end="")
-    print()
-    print(
-        f"    Sport-specific: accuracy={sport_metrics.get('accuracy', 0):.4f}, "
-        f"f1={sport_metrics.get('f1', 0):.4f}", end=""
-    )
+        pass
     if "roc_auc_note" in sport_metrics:
-        print(f", roc_auc={sport_metrics.get('roc_auc', 0):.4f} ({sport_metrics['roc_auc_note']})", end="")
-    print()
+        pass
 
     return {
         "status": "baseline_complete",
@@ -851,26 +832,17 @@ def setup_validation_benchmark(
     """
     set_seed(seed)
 
-    from orchestration.dataset_prep import (
-        ingest_all_basketball_matches,
-        ingest_all_cricket_matches,
-        ingest_all_volleyball_matches,
-    )
-
     results: dict[str, Any] = {}
 
     # Basketball validation
-    print("=== Basketball Model Validation ===")
     basketball_records = ingest_all_basketball_matches(basketball_match_ids)
     results["basketball"] = run_baseline_evaluation(basketball_records, "basketball", seed=seed)
 
     # Cricket validation
-    print("=== Cricket Model Validation ===")
     cricket_records = ingest_all_cricket_matches(cricket_match_ids)
     results["cricket"] = run_baseline_evaluation(cricket_records, "cricket", seed=seed)
 
     # Volleyball validation
-    print("=== Volleyball Model Validation ===")
     volleyball_records = ingest_all_volleyball_matches(volleyball_match_ids)
     results["volleyball"] = run_baseline_evaluation(volleyball_records, "volleyball", seed=seed)
 
@@ -895,18 +867,8 @@ def setup_validation_benchmark(
     avg_accuracy = float(sum(sport_accuracies) / len(sport_accuracies)) if sport_accuracies else 0.0
     avg_roc_auc = float(sum(sport_roc_aucs) / len(sport_roc_aucs)) if sport_roc_aucs else 0.5
 
-    print("\n=== Validation Benchmark Summary ===")
-    print(f"  Total test records: {total_test}")
-    print(f"  Average accuracy across sports: {avg_accuracy:.4f}")
-    print(f"  Average ROC AUC across sports: {avg_roc_auc:.4f}")
     for sport, r in results.items():
         m = r.get("metrics_summary", {})
-        print(
-            f"  {sport}: accuracy={m.get('accuracy_mean', 0):.4f}, "
-            f"roc_auc={m.get('roc_auc_mean', 0.5):.4f}, "
-            f"note='{sport_roc_auc_notes.get(sport, 'none')}', "
-            f"verification='{sport_verification.get(sport, 'unknown')}'"
-        )
 
     return {
         "status": "validation_benchmark_complete",

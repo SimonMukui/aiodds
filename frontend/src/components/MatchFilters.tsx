@@ -1,12 +1,14 @@
+interface MatchFilterType {
+  status: string
+  sport: string
+  search: string
+  page: number
+  limit: number
+}
+
 interface MatchFiltersProps {
-  filters: {
-    status: string
-    sport: string
-    search: string
-    page: number
-    limit: number
-  }
-  onChange: (filters: typeof filters) => void
+  filters: MatchFilterType
+  onChange: (filters: MatchFilterType) => void
 }
 
 export function MatchFilters({ filters, onChange }: MatchFiltersProps) {

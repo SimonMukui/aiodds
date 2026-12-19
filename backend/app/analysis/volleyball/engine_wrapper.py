@@ -13,15 +13,50 @@ from app.analysis.volleyball.engine import VolleyballIntelligenceEngine
 from app.analysis.volleyball.features import (
     VolleyballFeatureExtractor,
     VolleyballFeatures,
+    calculate_odds_from_probability,
+    reliability_diagram,
 )
 from app.analysis.volleyball.probability import (
     VolleyballProbabilityModel,
-    calculate_odds_from_probability,
+    calculate_brier_score,
+    calculate_log_loss,
 )
 from app.core.sport_registry import SportCode, SportModel, get_registry
 from app.models import Match
 
 logger = logging.getLogger(__name__)
+
+# Probability threshold constants
+H2H_DOMINANCE_THRESHOLD = 0.6
+
+
+class SessionNotConfiguredError(RuntimeError):
+    """Raised when no session getter is configured for the model."""
+
+    def __init__(self, message: str = "No session getter configured"):
+        super().__init__(message)
+
+
+class PredictionLengthMismatchError(ValueError):
+    """Raised when predictions and outcomes lists have different lengths."""
+
+    def __init__(self, message: str = "Predictions and outcomes length mismatch"):
+        super().__init__(message)
+
+
+class MatchNotFoundError(ValueError):
+    """Raised when a match is not found in the database."""
+
+    def __init__(self, message: str = "Match not found"):
+        super().__init__(message)
+
+
+H2H_WEAKNESS_THRESHOLD = 0.4
+FORM_MOMENTUM_THRESHOLD = 0.1
+PRESSURE_THRESHOLD = 0.7
+FAVORITE_THRESHOLD = 0.6
+CALIBRATION_THRESHOLD = 0.25
+HOME_BONUS_THRESHOLD = 0.5
 
 
 class VolleyballModel(SportModel):
@@ -65,7 +100,7 @@ class VolleyballModel(SportModel):
             finally:
                 await session.close()
         else:
-            raise RuntimeError("No session getter configured")
+            raise SessionNotConfiguredError
 
     async def _get_session(self) -> AsyncSession:
         """Get database session (alias for compatibility)."""
@@ -114,15 +149,15 @@ class VolleyballModel(SportModel):
         base_prob = min(0.99, max(0.01, base_prob + features_obj.home_court_advantage * 0.5))
 
         # Adjust for head-to-head dominance
-        if features_obj.head_to_head_record > 0.6:
+        if features_obj.head_to_head_record > H2H_DOMINANCE_THRESHOLD:
             base_prob += 0.05
-        elif features_obj.head_to_head_record < 0.4:
+        elif features_obj.head_to_head_record < H2H_WEAKNESS_THRESHOLD:
             base_prob -= 0.05
 
         # Adjust for current form momentum
-        if features_obj.current_form_diff > 0.1:
+        if features_obj.current_form_diff > FORM_MOMENTUM_THRESHOLD:
             base_prob += 0.03 * features_obj.current_form_diff
-        elif features_obj.current_form_diff < -0.1:
+        elif features_obj.current_form_diff < -FORM_MOMENTUM_THRESHOLD:
             base_prob -= 0.03 * abs(features_obj.current_form_diff)
 
         # Adjust for sets behind/ahead pressure
@@ -130,10 +165,9 @@ class VolleyballModel(SportModel):
             base_prob -= 0.02 * features_obj.sets_behind  # Trailing hurts probability
 
         # Adjust for pressure situation
-        if features_obj.set_pressure > 0.7:  # High pressure (deciding point)
+        if features_obj.set_pressure > PRESSURE_THRESHOLD and base_prob > FAVORITE_THRESHOLD:
             # Under pressure, favorites may underperform
-            if base_prob > 0.6:
-                base_prob -= 0.02
+            base_prob -= 0.02
 
         # Ensure valid probability bounds
         home_win_prob = min(0.99, max(0.01, base_prob))
@@ -141,10 +175,10 @@ class VolleyballModel(SportModel):
 
         # Calculate implied odds (decimal format)
         home_odds = calculate_odds_from_probability(home_win_prob)
-        away_odds = calculate_odds_from_probability(away_win_prob)
+        away_odds = calculate_odds_from_probability(home_win_prob)
 
         # Calculate confidence (inverse of distance from 50%)
-        confidence = 1.0 - abs(home_win_prob - 0.5)
+        confidence = 1.0 - abs(home_win_prob - HOME_BONUS_THRESHOLD)
 
         return {
             "home_win_prob": home_win_prob,
@@ -205,14 +239,8 @@ class VolleyballModel(SportModel):
         Returns:
             Calibration metrics and results
         """
-        from app.analysis.volleyball.probability import (
-            calculate_brier_score,
-            calculate_log_loss,
-            reliability_diagram,
-        )
-
         if len(predictions) != len(outcomes):
-            raise ValueError(f"Length mismatch: {len(predictions)} predictions vs {len(outcomes)} outcomes")
+            raise PredictionLengthMismatchError
 
         if not predictions:
             return {
@@ -248,7 +276,7 @@ class VolleyballModel(SportModel):
             "calibration_factor": float(cal_factor),
             "n_predictions": len(predictions),
             "reliability_diagram": reliability,
-            "is_well_calibrated": brier < 0.25,
+            "is_well_calibrated": brier < CALIBRATION_THRESHOLD,
         }
 
     def _calculate_calibration_factor(
@@ -286,7 +314,7 @@ class VolleyballModel(SportModel):
         # Get the match object for the engine
         match = await self._get_match(match_uuid)
         if not match:
-            raise ValueError(f"Match {match_id} not found")
+            raise MatchNotFoundError("Match not found")  # noqa: TRY003
 
         # Process match through the engine
         return await self._get_engine().process_match(match)

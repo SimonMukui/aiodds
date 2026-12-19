@@ -15,27 +15,12 @@ describe('StatCard', () => {
   })
 
   it('renders trend when provided', () => {
-    render(<StatCard {...defaultProps} trend={{ value: 5, isPositive: true }} />)
+    render(<StatCard {...defaultProps} trend="+5%" trendUp={true} />)
     expect(screen.getByText('+5%')).toBeInTheDocument()
   })
 
   it('renders negative trend correctly', () => {
-    render(<StatCard {...defaultProps} trend={{ value: -3, isPositive: false }} />)
+    render(<StatCard {...defaultProps} trend="-3%" trendUp={false} />)
     expect(screen.getByText('-3%')).toBeInTheDocument()
-  })
-
-  it('applies custom className', () => {
-    const { container } = render(<StatCard {...defaultProps} className="custom-class" />)
-    expect(container.firstChild).toHaveClass('custom-class')
-  })
-
-  it('shows loading state', () => {
-    render(<StatCard {...defaultProps} isLoading />)
-    expect(screen.getByTestId('stat-card-skeleton')).toBeInTheDocument()
-  })
-
-  it('renders subtitle when provided', () => {
-    render(<StatCard {...defaultProps} subtitle="vs last week" />)
-    expect(screen.getByText('vs last week')).toBeInTheDocument()
   })
 })

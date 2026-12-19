@@ -334,7 +334,7 @@ class BasketballFeatureBuilder:
                 features.away_momentum_10_possessions = 0.0
         else:
             features.home_momentum_10_possessions = features.home_momentum_5_possessions
-            features.away_momentum_10_possessions = away_momentum_5_possessions
+            features.away_momentum_10_possessions = features.away_momentum_5_possessions
 
     def _calculate_pressure(self, features: BasketballMatchFeatures, set_stats: list[Any]) -> None:
         """Calculate pressure index based on game state."""

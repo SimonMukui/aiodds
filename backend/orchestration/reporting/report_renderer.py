@@ -13,6 +13,7 @@ Adapts the standard 5-section structure per 72a6 Section 5 formatting rules:
 
 from __future__ import annotations
 
+import re
 from datetime import datetime
 
 
@@ -216,12 +217,9 @@ def suppress_empty_sections(content: str, section_names: list = None) -> str:
     Remove sections that have no content, or replace with "None identified".
     Collapse excessive blank lines to at most one between sections.
     """
-    import re
-
     if section_names is None:
         # Collapse 3+ consecutive blank lines to 1
-        content = re.sub(r"\n{3,}", "\n\n", content)
-        return content
+        return re.sub(r"\n{3,}", "\n\n", content)
 
     # Remove empty sections by name
     for section in section_names:
@@ -230,9 +228,8 @@ def suppress_empty_sections(content: str, section_names: list = None) -> str:
         content = re.sub(pattern, "", content, flags=re.IGNORECASE)
 
     # Collapse 3+ consecutive blank lines to 1
-    content = re.sub(r"\n{3,}", "\n\n", content)
+    return re.sub(r"\n{3,}", "\n\n", content)
 
-    return content
 
 
 def validate_markdown_structure(markdown_text: str) -> list:
@@ -254,8 +251,6 @@ def validate_markdown_structure(markdown_text: str) -> list:
     violations = []
 
     # Check for internal reasoning tags
-    import re
-
     # <analysis> tags
     if re.search(r"<analysis>", markdown_text, re.IGNORECASE):
         violations.append({

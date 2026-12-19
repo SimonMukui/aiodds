@@ -3,7 +3,7 @@ import asyncio
 import logging
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import UTC, datetime
 from uuid import UUID
 
 from sqlalchemy import select
@@ -121,7 +121,7 @@ class LiveIngestionPipeline:
         """Process a live update from provider."""
         update_type = update.get("type", "unknown")
         data = update.get("data", {})
-        timestamp = datetime.fromisoformat(update.get("timestamp", datetime.utcnow().isoformat()))
+        timestamp = datetime.fromisoformat(update.get("timestamp", datetime.now(UTC).isoformat()))
         period = data.get("period")
 
         live_update = LiveUpdate(

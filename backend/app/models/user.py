@@ -1,5 +1,7 @@
 """User model for authentication and authorization."""
-from datetime import datetime, timedelta
+import base64
+import secrets
+from datetime import UTC, datetime, timedelta
 from enum import Enum as PyEnum
 from uuid import uuid4
 
@@ -66,8 +68,8 @@ class User(Base):
     refresh_token_expires_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
 
     # Audit
-    created_at: Mapped[datetime] = mapped_column(default=datetime.utcnow, nullable=False)
-    updated_at: Mapped[datetime] = mapped_column(default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(default=lambda: datetime.now(UTC), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(default=lambda: datetime.now(UTC), onupdate=lambda: datetime.now(UTC), nullable=False)
 
     __table_args__ = (
         Index("ix_users_email", "email"),
@@ -98,16 +100,14 @@ class User(Base):
         """Check if user has valid API key."""
         if not self.api_key or not self.api_key_active:
             return False
-        return not (self.refresh_token_expires_at and datetime.utcnow() > self.refresh_token_expires_at)
+        return not (self.refresh_token_expires_at and datetime.now(UTC) > self.refresh_token_expires_at)
 
     def generate_api_key(self) -> str:
         """Generate a new API key."""
-        import base64
-        import secrets
         self.api_key = base64.urlsafe_b64encode(secrets.token_bytes(32)).decode()
         self.api_key_active = True
         self.refresh_token = base64.urlsafe_b64encode(secrets.token_bytes(32)).decode()
-        self.refresh_token_expires_at = datetime.utcnow() + timedelta(days=30)
+        self.refresh_token_expires_at = datetime.now(UTC) + timedelta(days=30)
         return self.api_key
 
     def invalidate_api_key(self) -> None:

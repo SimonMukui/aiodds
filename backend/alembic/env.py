@@ -42,8 +42,7 @@ from app.core.database import Base  # noqa: E402
 
 target_metadata = Base.metadata
 
-# other values from the .ini file, defined by the needs of env.py, can be acquired:
-# my_important_option = config.get_main_option("my_important_option")
+# other values from the .ini file, defined by the needs of env.py, can be acquired
 
 
 def run_migrations_offline() -> None:

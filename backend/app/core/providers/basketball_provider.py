@@ -7,6 +7,8 @@ Priority order for data sources (free first, premium later):
 4. Mock data for development/validation
 """
 
+import random
+from datetime import UTC, datetime, timedelta
 
 import aiohttp
 
@@ -62,19 +64,20 @@ class BasketballProvider(SportProvider):
                 return matches
             # Priority 3: TheSportsAPI (premium)
             matches = await self._fetch_from_thetasportsapi(session)
-            return matches or []
+            if matches:
+                return matches
+            # Fallback: mock matches
+            return await self._mock_matches(session, days_ahead)
         except Exception:
             # Log and return empty list rather than failing - free first approach
             return []
 
-    async def _mock_matches(self, session: aiohttp.ClientSession) -> list[dict]:
+    async def _mock_matches(self, session: aiohttp.ClientSession, days_ahead: int = 7) -> list[dict]:
         """Generate mock basketball matches for development."""
         matches = []
-        import random
-        from datetime import datetime, timedelta
 
         for i in range(random.randint(5, 15)):
-            start_time = datetime.utcnow() + timedelta(hours=random.randint(1, 168))
+            start_time = datetime.now(UTC) + timedelta(hours=random.randint(1, days_ahead * 24))  # noqa: S311
             matches.append({
                 "external_id": f"live_bball_{self._name}_{i}",
                 "sport": SportCode.BASKETBALL.value,
@@ -197,9 +200,9 @@ class BasketballProvider(SportProvider):
                 "away_team": f"Team {chr(70 + i + 1)}",
                 "competition": "Basketball League",
                 "status": "live",
-                "current_period": random.randint(1, 4),
-                "home_score": random.randint(0, 120),
-                "away_score": random.randint(0, 120),
+                "current_period": random.randint(1, 4),  # noqa: S311
+                "home_score": random.randint(0, 120),  # noqa: S311
+                "away_score": random.randint(0, 120),  # noqa: S311
             })
         return matches
 
@@ -227,7 +230,7 @@ class BasketballProvider(SportProvider):
             "id": match_id,
             "external_id": match_id,
             "sport": SportCode.BASKETBALL.value,
-            "status": random.choice(["scheduled", "live", "finished"]),
+            "status": random.choice(["scheduled", "live", "finished"]),  # noqa: S311
             "home_team": {"name": "Home Team", "id": "1"},
             "away_team": {"name": "Away Team", "id": "2"},
             "competition": {"name": "Basketball League"},

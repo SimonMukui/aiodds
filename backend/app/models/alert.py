@@ -1,4 +1,6 @@
 """Alert model for real-time notifications."""
+from __future__ import annotations
+
 from datetime import UTC, datetime
 from enum import Enum as PyEnum
 from uuid import uuid4
@@ -55,7 +57,7 @@ class Alert(Base):
     # Lifecycle
     acknowledged: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     status: Mapped[str] = mapped_column(String(20), default=AlertStatus.NEW.value, nullable=False)
-    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=lambda: datetime.now(UTC), nullable=False)
     sent_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     acknowledged_by: Mapped[str | None] = mapped_column(String(50), nullable=True)
     acknowledged_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
@@ -73,8 +75,8 @@ class Alert(Base):
     # Tracking
     version: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
 
-    match: Mapped["Match | None"] = relationship("Match", back_populates=None)
-    opportunity: Mapped["Opportunity | None"] = relationship("Opportunity", back_populates=None)
+    match: Mapped["Match | None"] = relationship("Match", back_populates=None)  # noqa: F821
+    opportunity: Mapped["Opportunity | None"] = relationship("Opportunity", back_populates=None)  # noqa: F821
 
     __table_args__ = (
         Index("ix_alerts_type_level_status", "alert_type", "level", "status"),

@@ -2,7 +2,7 @@
 import asyncio
 import logging
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
 from sqlalchemy import select
@@ -12,7 +12,7 @@ from app.api.websocket import publish_odds_update
 from app.core.database import get_db_session
 from app.core.providers import OddsProvider, provider_manager
 from app.core.sport_registry import SportCode, get_registry
-from app.models import Match, Odds
+from app.models import Match, Odds, Sport
 
 logger = logging.getLogger(__name__)
 
@@ -44,7 +44,7 @@ class OddsIngestionPipeline:
         days_ahead: int = 7,
     ) -> dict:
         """Run a single odds ingestion cycle."""
-        start_time = datetime.utcnow()
+        start_time = datetime.now(UTC)
         result = {
             "matches_processed": 0,
             "odds_stored": 0,
@@ -74,7 +74,7 @@ class OddsIngestionPipeline:
             logger.exception(f"Odds ingestion failed: {e}")
             result["errors"].append(str(e))
 
-        result["duration_seconds"] = (datetime.utcnow() - start_time).total_seconds()
+        result["duration_seconds"] = (datetime.now(UTC) - start_time).total_seconds()
         return result
 
     async def start_continuous(self, interval_seconds: int = 60, days_ahead: int = 7) -> None:
@@ -102,7 +102,7 @@ class OddsIngestionPipeline:
     async def _get_upcoming_matches(self, days_ahead: int) -> list[Match]:
         """Get upcoming matches from database."""
         async with get_db_session() as db:
-            cutoff = datetime.utcnow() + timedelta(days=days_ahead)
+            cutoff = datetime.now(UTC) + timedelta(days=days_ahead)
             result = await db.execute(
                 select(Match).where(
                     Match.sport_id == (await self._get_sport_id(db)),
@@ -126,7 +126,6 @@ class OddsIngestionPipeline:
 
     async def _get_sport_id(self, db: AsyncSession) -> UUID:
         """Get sport ID."""
-        from app.models import Sport
         result = await db.execute(select(Sport).where(Sport.code == self.sport.value))
         sport = result.scalar_one()
         return sport.id
@@ -157,7 +156,7 @@ class OddsIngestionPipeline:
 
         # Publish to WebSocket
         await publish_odds_update(match.external_id, {
-            "timestamp": datetime.utcnow().isoformat(),
+            "timestamp": datetime.now(UTC).isoformat(),
             "odds": best_odds,
         })
 
@@ -190,7 +189,7 @@ class OddsIngestionPipeline:
     ) -> None:
         """Store odds in database."""
         async with get_db_session() as db:
-            timestamp = datetime.utcnow()
+            timestamp = datetime.now(UTC)
 
             for odd in odds_data:
                 # Check if this exact odds already exists (avoid duplicates)
@@ -273,7 +272,7 @@ class OddsIngestionPipeline:
             if not match:
                 return []
 
-            cutoff = datetime.utcnow() - timedelta(hours=hours_back)
+            cutoff = datetime.now(UTC) - timedelta(hours=hours_back)
             result = await db.execute(
                 select(Odds).where(
                     Odds.match_id == match.id,

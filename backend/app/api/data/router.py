@@ -1,10 +1,11 @@
 """Data ingestion API endpoints."""
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 
 from fastapi import APIRouter, BackgroundTasks, Query
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, ValidationInfo, field_validator
 
 from app.core.providers import provider_manager
+from app.core.providers.health import get_health_checker
 from app.core.sport_registry import SportCode
 from app.data.ingestion.historical import HistoricalIngestionPipeline, IngestionResult
 from app.data.ingestion.live import LiveIngestionPipeline
@@ -22,7 +23,7 @@ class HistoricalIngestionRequest(BaseModel):
 
     @field_validator("end_date")
     @classmethod
-    def validate_date_range(cls, v, info):
+    def validate_date_range(cls, v: datetime, info: ValidationInfo) -> datetime:
         if "start_date" in info.data and v < info.data["start_date"]:
             raise ValueError("end_date must be after start_date")
         # Limit to 365 days
@@ -162,8 +163,6 @@ async def get_odds_history(
 )
 async def get_provider_health(sport: SportCode | None = None):
     """Get health status of all providers."""
-    from app.core.providers.health import get_health_checker
-
     checker = get_health_checker()
     if not checker:
         return {"status": "health_checker_not_initialized"}
@@ -210,8 +209,8 @@ async def ingest_from_all_providers(
             if ingestion_type == "historical":
                 pipeline = HistoricalIngestionPipeline(sport)
                 result: IngestionResult = await pipeline.run(
-                    start_date=datetime.utcnow() - timedelta(days=days_ahead),
-                    end_date=datetime.utcnow(),
+                    start_date=datetime.now(UTC) - timedelta(days=days_ahead),
+                    end_date=datetime.now(UTC),
                     provider_name=provider.provider_name,
                 )
                 provider_results["status"] = "completed"

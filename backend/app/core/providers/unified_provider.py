@@ -1,11 +1,10 @@
 """Unified provider manager integrating sport-specific adapters with global manager."""
 
-
 from app.core.providers import get_provider_manager
 from app.core.providers.basketball_provider import BasketballProvider
 from app.core.providers.cricket_provider import CricketProvider
 from app.core.providers.volleyball_provider import VolleyballProvider
-from app.core.sport_registry import SportCode, get_registry
+from app.core.sport_registry import MarketType, SportCode, SportProvider, get_registry
 
 
 class UnifiedProviderManager:
@@ -58,12 +57,12 @@ class UnifiedProviderManager:
         return self._sport_providers.get(sport, [])
 
     async def fetch_with_fallback(
-        self, sport: SportCode, method: str, *args, **kwargs
-    ) -> any:
+        self, sport: SportCode, method: str, *args: object, **kwargs: object
+    ) -> object:
         """Try providers in priority order until one succeeds."""
         providers = self.get_providers(sport)
 
-        last_error = None
+        last_error: Exception | None = None
         for provider in providers:
             try:
                 func = getattr(provider, method)
@@ -71,7 +70,7 @@ class UnifiedProviderManager:
                 result = await func(sport, *args, **kwargs)
                 if result is not None:
                     return result
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001
                 last_error = e
                 continue
 
@@ -108,9 +107,14 @@ class UnifiedProviderManager:
         registry = get_registry()
         return registry.get_supported_markets(sport)
 
-    def validate_market(self, sport: SportCode, market) -> bool:
+    def validate_market(self, sport: SportCode, market: str) -> bool:
         """Validate if market is supported for sport."""
-        return self.validate_market(sport, market)
+        registry = get_registry()
+        try:
+            market_type = MarketType(market)
+        except ValueError:
+            return False
+        return registry.validate_market(sport, market_type)
 
 
 # Global unified provider manager instance

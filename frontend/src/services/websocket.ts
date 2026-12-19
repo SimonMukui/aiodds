@@ -1,4 +1,4 @@
-"""WebSocket service for real-time updates."""
+// WebSocket service for real-time updates.
 import { EventEmitter } from 'events'
 
 // Message types

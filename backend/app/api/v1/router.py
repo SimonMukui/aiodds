@@ -4,6 +4,7 @@ from fastapi import APIRouter
 
 from app.api import websocket
 from app.api.v1 import alerts, health, matches, odds, opportunities
+from app.core.config import get_settings
 
 api_router = APIRouter()
 
@@ -28,7 +29,6 @@ api_router.include_router(websocket.router, prefix="/ws", tags=["WebSocket"])
 # Info endpoint
 @api_router.get("/info", tags=["Info"])
 async def api_info():
-    from app.core.config import get_settings
     settings = get_settings()
     return {
         "name": settings.app_name,

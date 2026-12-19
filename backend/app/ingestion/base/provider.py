@@ -2,7 +2,7 @@
 
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import UTC, datetime
 from enum import StrEnum
 from typing import Any
 
@@ -68,7 +68,7 @@ class BaseProvider(ABC):
             provider_name=name,
             provider_type=provider_type,
             status=ProviderStatus.UNKNOWN,
-            last_check=datetime.utcnow(),
+            last_check=datetime.now(UTC),
         )
 
     @property
@@ -260,7 +260,7 @@ class ProviderRegistry:
                     provider_name=provider.name,
                     provider_type=provider.provider_type,
                     status=ProviderStatus.DOWN,
-                    last_check=datetime.utcnow(),
+                    last_check=datetime.now(UTC),
                     error_message=str(e),
                 )
         return results
