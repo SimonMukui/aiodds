@@ -69,6 +69,9 @@ async def get_async_session_context() -> AsyncGenerator[AsyncSession, None]:
 # Provide get_db as alias for get_async_session for compatibility
 get_db = get_async_session
 
+# Provide get_db_session as another alias for compatibility
+get_db_session = get_async_session
+
 
 async def init_db() -> None:
     """Initialize database - create all tables."""
