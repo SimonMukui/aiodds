@@ -422,8 +422,8 @@ class TestVolleyballFeatureBuilder:
         )
 
         model_input = features.to_model_input()
-        # Should have 43 features
-        assert len(model_input) >= 40
+        # Should have 56 features
+        assert len(model_input) == 56
 
     def test_home_serving_detection(self, builder, sample_match):
         """Test correct detection of home team serving."""

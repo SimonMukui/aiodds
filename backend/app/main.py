@@ -18,20 +18,27 @@ setup_logging()
 
 async def register_sport_models() -> None:
     """Register sport-specific models during application startup."""
-    from app.analysis.volleyball.engine_wrapper import register_volleyball_model
     from app.core.sport_registry import get_registry
     from app.core.database import async_session_maker
+    from app.analysis.volleyball.engine_wrapper import register_volleyball_model
+    from app.analysis.basketball.baseline_engine import register_basketball_baseline_model
+    from app.analysis.cricket.baseline_engine import register_cricket_baseline_model
 
-    # Register volleyball model with session factory
-    # Pass the callable that creates new async sessions on demand
+    # Create model loader instance for baseline models
+    model_loader = get_model_loader()
+
+    # Register volleyball model with full intelligence engine
     def session_getter():
         """Create and return a new async session."""
         return async_session_maker()
 
     register_volleyball_model(session_getter)
-    # Future: register basketball and cricket models
-    # register_basketball_model(db)
-    # register_cricket_model(db)
+
+    # Register basketball baseline model
+    register_basketball_baseline_model(session_getter, model_loader)
+
+    # Register cricket baseline model
+    register_cricket_baseline_model(session_getter, model_loader)
 
     registry = get_registry()
     registered = list(registry._models.keys())
