@@ -12,6 +12,7 @@ class SportCode(StrEnum):
     VOLLEYBALL = "volleyball"
     BASKETBALL = "basketball"
     CRICKET = "cricket"
+    SOCCER = "soccer"
 
 
 class MarketType(StrEnum):
