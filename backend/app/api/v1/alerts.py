@@ -147,7 +147,7 @@ async def get_unacknowledged_count(
     db: AsyncSession = Depends(get_db),
 ):
     """Get count of unacknowledged alerts."""
-    query = select(func.count()).where(not Alert.acknowledged)
+    query = select(func.count()).where(Alert.acknowledged == False)
     result = await db.execute(query)
     count = result.scalar() or 0
 

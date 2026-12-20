@@ -14,8 +14,14 @@ from app.sports.basketball.features import (
 from app.sports.cricket.features import (
     CricketFeatureBuilder,
 )
+from app.sports.soccer.features import (
+    SoccerFeatureBuilder,
+)
 from app.sports.volleyball.features import (
     VolleyballFeatureBuilder,
+)
+from app.sports.baseball.features import (
+    BaseballFeatureBuilder,
 )
 
 # ---------------------------------------------------------------------------
@@ -177,6 +183,109 @@ def volleyball_feature_vector(match_data: dict[str, Any]) -> tuple[list[float], 
     return vector, label
 
 
+def soccer_feature_vector(match_data: dict[str, Any]) -> tuple[list[float], float]:
+    """
+    Build a soccer feature vector and label from match data dict.
+
+    Returns:
+        (features: List[float] of length 35, label: float in [0,1])
+    """
+
+    match = _make_mock_match(match_data)
+
+    builder = SoccerFeatureBuilder()
+    features = builder.build_features(
+        home_rating=float(match_data.get("home_rating", 1500.0)),
+        away_rating=float(match_data.get("away_rating", 1500.0)),
+        h2h_data=match_data.get("h2h", {}),
+        home_form=match_data.get("home_form", {}),
+        away_form=match_data.get("away_form", {}),
+        match_context=match_data.get("context", {}),
+        match_importance=float(match_data.get("importance", 1.0)),
+    )
+    vector = features.to_model_input()  # 35 features
+
+    # Label: home team win probability target
+    label = float(match_data.get("winner", "home") == "home")
+
+    return vector, label
+
+
+def baseball_feature_vector(match_data: dict[str, Any]) -> tuple[list[float], float]:
+    """
+    Build a baseball feature vector and label from match data dict.
+
+    Returns:
+        (features: List[float] of length 51, label: float in [0,1])
+    """
+
+    match = _make_mock_match(match_data)
+
+    # Build match state object — avoids SQLAlchemy model __init__
+    # which triggers relationship conflicts. The feature builder only needs
+    # attribute access, not SQLAlchemy model semantics.
+    match_state = type("BaseballMatchState", (), {
+        "match_id": match_data.get("match_id", ""),
+        "home_team_id": match_data.get("home_team_id", ""),
+        "away_team_id": match_data.get("away_team_id", ""),
+        "current_inning": match_data.get("current_inning", 1),
+        "home_runs": match_data.get("home_runs", 0),
+        "away_runs": match_data.get("away_runs", 0),
+        "home_hits": match_data.get("home_hits", 0),
+        "away_hits": match_data.get("away_hits", 0),
+        "home_errors": match_data.get("home_errors", 0),
+        "away_errors": match_data.get("away_errors", 0),
+        "outs": match_data.get("outs", 0),
+        "home_on_first": match_data.get("home_on_first", False),
+        "away_on_first": match_data.get("away_on_first", False),
+        "home_on_second": match_data.get("home_on_second", False),
+        "away_on_second": match_data.get("away_on_second", False),
+        "home_on_third": match_data.get("home_on_third", False),
+        "away_on_third": match_data.get("away_on_third", False),
+        "day_night": match_data.get("day_night", "day"),
+        "game_importance": match_data.get("game_importance", 1.0),
+    })
+
+    builder = BaseballFeatureBuilder()
+    features = builder.build_features(
+        home_team=match_data.get("home_team"),
+        away_team=match_data.get("away_team"),
+        home_rating=match_data.get("home_rating"),
+        away_rating=match_data.get("away_rating"),
+        home_pitcher=match_data.get("home_pitcher"),
+        away_pitcher=match_data.get("away_pitcher"),
+        home_recent_stats=match_data.get("home_recent_stats"),
+        away_recent_stats=match_data.get("away_recent_stats"),
+        park_factors=match_data.get("park_factors"),
+        weather=match_data.get("weather"),
+        rest_days=match_data.get("rest_days"),
+        injuries=match_data.get("injuries"),
+        umpire=match_data.get("umpire"),
+        game_context=match_data.get("game_context"),
+        current_inning=match_data.get("current_inning", 1),
+        home_runs=match_data.get("home_runs", 0),
+        away_runs=match_data.get("away_runs", 0),
+        home_hits=match_data.get("home_hits", 0),
+        away_hits=match_data.get("away_hits", 0),
+        home_errors=match_data.get("home_errors", 0),
+        away_errors=match_data.get("away_errors", 0),
+        outs=match_data.get("outs", 0),
+        home_on_first=match_data.get("home_on_first", False),
+        away_on_first=match_data.get("away_on_first", False),
+        home_on_second=match_data.get("home_on_second", False),
+        away_on_second=match_data.get("away_on_second", False),
+        home_on_third=match_data.get("home_on_third", False),
+        away_on_third=match_data.get("away_on_third", False),
+    )
+    vector = features.to_model_input()  # 51 features
+
+    # Label: home team win probability target
+    # If home won, label=1.0, else label=0.0
+    label = float(match_data.get("winner", "home") == "home")
+
+    return vector, label
+
+
 # ---------------------------------------------------------------------------
 # Dataset ingestion pipelines
 # ---------------------------------------------------------------------------
@@ -319,6 +428,78 @@ def ingest_all_volleyball_matches(
     return records
 
 
+def ingest_soccer_match(match_id: str, provider: str = "mock") -> DatasetRecord | None:
+    """Ingest a single soccer match from the historical provider."""
+    match_data = asyncio.run(_fetch_historical_match_data("soccer", match_id))
+
+    if not match_data:
+        return None
+
+    vector, label = soccer_feature_vector(match_data)
+
+    return {
+        "sport": "soccer",
+        "match_id": match_id,
+        "features": vector,
+        "label": label,
+        "metadata": {
+            "competition": match_data.get("competition", "unknown"),
+            "season": match_data.get("season", "unknown"),
+            "date": match_data.get("scheduled_start", datetime.now(UTC).isoformat()),
+            "home_team": match_data.get("home_team", "unknown"),
+            "away_team": match_data.get("away_team", "unknown"),
+        },
+    }
+
+
+def ingest_baseball_match(match_id: str, provider: str = "mock") -> DatasetRecord | None:
+    """Ingest a single baseball match from the historical provider."""
+    match_data = asyncio.run(_fetch_historical_match_data("baseball", match_id))
+
+    if not match_data:
+        return None
+
+    vector, label = baseball_feature_vector(match_data)
+
+    return {
+        "sport": "baseball",
+        "match_id": match_id,
+        "features": vector,
+        "label": label,
+        "metadata": {
+            "competition": match_data.get("competition", "unknown"),
+            "season": match_data.get("season", "unknown"),
+            "date": match_data.get("scheduled_start", datetime.now(UTC).isoformat()),
+            "home_team": match_data.get("home_team", "unknown"),
+            "away_team": match_data.get("away_team", "unknown"),
+        },
+    }
+
+
+def ingest_all_baseball_matches(
+    match_ids: list[str], provider: str = "mock"
+) -> list[DatasetRecord]:
+    """Ingest multiple baseball matches."""
+    records: list[DatasetRecord] = []
+    for mid in match_ids:
+        record = ingest_baseball_match(mid, provider)
+        if record:
+            records.append(record)
+    return records
+
+
+def ingest_all_soccer_matches(
+    match_ids: list[str], provider: str = "mock"
+) -> list[DatasetRecord]:
+    """Ingest multiple soccer matches."""
+    records: list[DatasetRecord] = []
+    for mid in match_ids:
+        record = ingest_soccer_match(mid, provider)
+        if record:
+            records.append(record)
+    return records
+
+
 # ---------------------------------------------------------------------------
 # Train/validation/test split (chronological, stratified)
 # ---------------------------------------------------------------------------
@@ -405,9 +586,9 @@ def verify_feature_counts(records: list[DatasetRecord]) -> dict[str, Any]:
 
     Returns dict mapping sport -> feature count, with any discrepancies.
     """
-    expected = {"basketball": 35, "cricket": 35, "volleyball": 56}
-    actual: dict[str, int] = {"basketball": 0, "cricket": 0, "volleyball": 0}
-    discrepancies: dict[str, list[int]] = {"basketball": [], "cricket": [], "volleyball": []}
+    expected = {"basketball": 35, "cricket": 35, "soccer": 35, "volleyball": 56, "baseball": 51}
+    actual: dict[str, int] = {"basketball": 0, "cricket": 0, "soccer": 0, "volleyball": 0, "baseball": 0}
+    discrepancies: dict[str, list[int]] = {"basketball": [], "cricket": [], "soccer": [], "volleyball": [], "baseball": []}
 
     for r in records:
         sport = r["sport"]
@@ -433,12 +614,16 @@ def main():
     # Generate some match IDs
     basketball_ids = [f"bask-{uuid4()}" for _ in range(5)]
     cricket_ids = [f"cricket-{uuid4()}" for _ in range(5)]
+    soccer_ids = [f"soccer-{uuid4()}" for _ in range(5)]
+    baseball_ids = [f"baseball-{uuid4()}" for _ in range(5)]
     volleyball_ids = [f"volley-{uuid4()}" for _ in range(5)]
 
     all_records: list[DatasetRecord] = []
 
     all_records.extend(ingest_all_basketball_matches(basketball_ids))
     all_records.extend(ingest_all_cricket_matches(cricket_ids))
+    all_records.extend(ingest_all_soccer_matches(soccer_ids))
+    all_records.extend(ingest_all_baseball_matches(baseball_ids))
     all_records.extend(ingest_all_volleyball_matches(volleyball_ids))
 
     # Verify feature counts

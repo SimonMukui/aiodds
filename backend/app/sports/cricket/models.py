@@ -45,11 +45,12 @@ class CricketInnings(Base):
     is_complete: Mapped[bool] = mapped_column(default=False, nullable=False)
     is_final: Mapped[bool] = mapped_column(default=False, nullable=False)
 
-    match: Mapped["Match"] = relationship("Match", back_populates="cricket_innings")  # noqa: F821
-    breakdown: Mapped[list["CricketInningsBreakdown"]] = relationship("CricketInningsBreakdown", back_populates="innings")  # noqa: F821
+    match: Mapped[Match] = relationship("Match", back_populates="cricket_innings")  # noqa: F821
+    breakdown: Mapped[list[CricketInningsBreakdown]] = relationship("CricketInningsBreakdown", back_populates="innings")  # noqa: F821
 
     __table_args__ = (
         Index("ix_cricket_innings_match", "match_id", "innings_number", unique=True),
+        {"extend_existing": True},
     )
 
     def __repr__(self) -> str:
@@ -84,14 +85,14 @@ class CricketInningsBreakdown(Base):
     maidens: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     wides: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     no_balls: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
-    noballs: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     wides_bowled: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     extras: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
 
-    innings: Mapped["CricketInnings"] = relationship("CricketInnings", back_populates="breakdown")
+    innings: Mapped[CricketInnings] = relationship("CricketInnings", back_populates="breakdown")
 
     __table_args__ = (
         Index("ix_cricket_breakdown_innings", "innings_id"),
+        {"extend_existing": True},
     )
 
     @property
@@ -162,10 +163,11 @@ class CricketMatchState(Base):
     last_over_runs: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     last_over_wickets: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
 
-    match: Mapped["Match"] = relationship("Match", back_populates="cricket_match_state")  # noqa: F821
+    match: Mapped[Match] = relationship("Match", back_populates="cricket_match_state")  # noqa: F821
 
     __table_args__ = (
         Index("ix_cricket_state_match_innings", "match_id", "innings_number"),
+        {"extend_existing": True},
     )
 
     @property
@@ -217,7 +219,11 @@ class CricketTeamRating(Base):
     losses: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     win_rate: Mapped[float] = mapped_column(Float, default=0.0, nullable=False)
 
-    team: Mapped["Team"] = relationship("Team", back_populates="cricket_team_ratings")  # noqa: F821
+    team: Mapped[Team] = relationship("Team", back_populates="cricket_team_ratings")  # noqa: F821
+
+    __table_args__ = (
+        {"extend_existing": True},
+    )
 
     def update_after_match(self, won: bool, runs_for: int, runs_against: int) -> None:
         """Update rating after a cricket match using Elo-style update."""

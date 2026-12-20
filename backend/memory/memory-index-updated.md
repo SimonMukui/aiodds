@@ -1,8 +1,13 @@
 Memory files created/added during this session:
 - audit-complete.md — All development audit tasks completed successfully
 - audit-docker-fix.md — Docker build timeout fix (removed build-essential, 30-45s builds)
+- cricket-features-complete.md — Cricket feature engineering verified across all 4 formats with 35 features
 - deployment-naming-conventions.md — Standardized naming across all cloud platforms (Heroku/Railway/Fly.io/Docker Compose)
 - deployment-standards-summary.md — Complete standards summary with all tables
-- README-deployment.md — Quick-start guide for all deployment methods
 - final-deployment-status.md — Final verification that all systems are complete and production-ready
 - MEMORY.md — Updated index with all memory pointers (this file)
+- cricket_features_verification_pass.md — Cricket features verification report (tests/unit)
+- tennis_features_verification_pass.md — Tennis features verification report (tests/unit)
+- soccer_features_verification_pass.md — Soccer features verification report (tests/unit)
+- volleyball_features_verification_pass.md — Volleyball features verification report (tests/unit)
+- baseball_features_verification_pass.md — Baseball features verification report (tests/unit)

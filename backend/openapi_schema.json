@@ -1,0 +1,2714 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "AI Odds Intelligence",
+    "description": "AI Live Betting Intelligence & Opportunity Detection Platform",
+    "version": "0.1.0"
+  },
+  "paths": {
+    "/api/v1/health": {
+      "get": {
+        "tags": [
+          "Health",
+          "Health"
+        ],
+        "summary": "Basic health check",
+        "description": "Basic health check endpoint.",
+        "operationId": "health_check_api_v1_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/health/db": {
+      "get": {
+        "tags": [
+          "Health",
+          "Health"
+        ],
+        "summary": "Database health check",
+        "description": "Database connectivity health check.",
+        "operationId": "health_check_db_api_v1_health_db_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/health/redis": {
+      "get": {
+        "tags": [
+          "Health",
+          "Health"
+        ],
+        "summary": "Redis health check",
+        "description": "Redis connectivity health check.",
+        "operationId": "health_check_redis_api_v1_health_redis_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/health/full": {
+      "get": {
+        "tags": [
+          "Health",
+          "Health"
+        ],
+        "summary": "Full system health check",
+        "description": "Comprehensive health check for all dependencies.",
+        "operationId": "health_check_full_api_v1_health_full_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/matches": {
+      "get": {
+        "tags": [
+          "Matches",
+          "Matches"
+        ],
+        "summary": "List Matches",
+        "description": "List matches with filtering and pagination.",
+        "operationId": "list_matches_api_v1_matches_get",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filter by match status",
+              "title": "Status"
+            },
+            "description": "Filter by match status"
+          },
+          {
+            "name": "sport",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filter by sport",
+              "title": "Sport"
+            },
+            "description": "Filter by sport"
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Search in team/competition names",
+              "title": "Search"
+            },
+            "description": "Search in team/competition names"
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Page number",
+              "default": 1,
+              "title": "Page"
+            },
+            "description": "Page number"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "description": "Items per page",
+              "default": 20,
+              "title": "Limit"
+            },
+            "description": "Items per page"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchListResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/matches/{match_id}": {
+      "get": {
+        "tags": [
+          "Matches",
+          "Matches"
+        ],
+        "summary": "Get Match",
+        "description": "Get detailed match information.",
+        "operationId": "get_match_api_v1_matches__match_id__get",
+        "parameters": [
+          {
+            "name": "match_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Match Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchDetailResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/odds": {
+      "get": {
+        "tags": [
+          "Odds",
+          "Odds"
+        ],
+        "summary": "List Odds",
+        "description": "List odds with filtering and pagination.",
+        "operationId": "list_odds_api_v1_odds_get",
+        "parameters": [
+          {
+            "name": "match_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filter by match ID",
+              "title": "Match Id"
+            },
+            "description": "Filter by match ID"
+          },
+          {
+            "name": "bookmaker",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filter by bookmaker",
+              "title": "Bookmaker"
+            },
+            "description": "Filter by bookmaker"
+          },
+          {
+            "name": "market",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filter by market",
+              "title": "Market"
+            },
+            "description": "Filter by market"
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Page number",
+              "default": 1,
+              "title": "Page"
+            },
+            "description": "Page number"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "description": "Items per page",
+              "default": 20,
+              "title": "Limit"
+            },
+            "description": "Items per page"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OddsListResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/opportunities": {
+      "get": {
+        "tags": [
+          "Opportunities",
+          "Opportunities"
+        ],
+        "summary": "List Opportunities",
+        "description": "List opportunities with filtering and pagination.",
+        "operationId": "list_opportunities_api_v1_opportunities_get",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filter by opportunity status",
+              "title": "Status"
+            },
+            "description": "Filter by opportunity status"
+          },
+          {
+            "name": "sport",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filter by sport",
+              "title": "Sport"
+            },
+            "description": "Filter by sport"
+          },
+          {
+            "name": "alert_type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filter by alert type",
+              "title": "Alert Type"
+            },
+            "description": "Filter by alert type"
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Page number",
+              "default": 1,
+              "title": "Page"
+            },
+            "description": "Page number"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "description": "Items per page",
+              "default": 20,
+              "title": "Limit"
+            },
+            "description": "Items per page"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpportunityListResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/opportunities/{opportunity_id}": {
+      "get": {
+        "tags": [
+          "Opportunities",
+          "Opportunities"
+        ],
+        "summary": "Get Opportunity",
+        "description": "Get detailed opportunity information.",
+        "operationId": "get_opportunity_api_v1_opportunities__opportunity_id__get",
+        "parameters": [
+          {
+            "name": "opportunity_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Opportunity Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpportunityDetailResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/alerts": {
+      "get": {
+        "tags": [
+          "Alerts",
+          "Alerts"
+        ],
+        "summary": "List Alerts",
+        "description": "List alerts with filtering and pagination.",
+        "operationId": "list_alerts_api_v1_alerts_get",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Page number",
+              "default": 1,
+              "title": "Page"
+            },
+            "description": "Page number"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "description": "Items per page",
+              "default": 20,
+              "title": "Limit"
+            },
+            "description": "Items per page"
+          },
+          {
+            "name": "alert_type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/AlertType"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Alert Type"
+            }
+          },
+          {
+            "name": "level",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/AlertLevel"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Level"
+            }
+          },
+          {
+            "name": "acknowledged",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Acknowledged"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlertListResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/alerts/{alert_id}": {
+      "get": {
+        "tags": [
+          "Alerts",
+          "Alerts"
+        ],
+        "summary": "Get Alert",
+        "description": "Get detailed alert information.",
+        "operationId": "get_alert_api_v1_alerts__alert_id__get",
+        "parameters": [
+          {
+            "name": "alert_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Alert Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlertDetailResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/alerts/{alert_id}/acknowledge": {
+      "post": {
+        "tags": [
+          "Alerts",
+          "Alerts"
+        ],
+        "summary": "Acknowledge Alert",
+        "description": "Acknowledge an alert.",
+        "operationId": "acknowledge_alert_api_v1_alerts__alert_id__acknowledge_post",
+        "parameters": [
+          {
+            "name": "alert_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Alert Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AlertAcknowledgeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlertResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/alerts/bulk-acknowledge": {
+      "post": {
+        "tags": [
+          "Alerts",
+          "Alerts"
+        ],
+        "summary": "Bulk Acknowledge Alerts",
+        "description": "Bulk acknowledge multiple alerts.",
+        "operationId": "bulk_acknowledge_alerts_api_v1_alerts_bulk_acknowledge_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BulkAcknowledgeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BulkAcknowledgeResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/alerts/unacknowledged/count": {
+      "get": {
+        "tags": [
+          "Alerts",
+          "Alerts"
+        ],
+        "summary": "Get Unacknowledged Count",
+        "description": "Get count of unacknowledged alerts.",
+        "operationId": "get_unacknowledged_count_api_v1_alerts_unacknowledged_count_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Get Unacknowledged Count Api V1 Alerts Unacknowledged Count Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/models/{sport}/predict": {
+      "get": {
+        "tags": [
+          "Model Predictions",
+          "Model Predictions",
+          "Predict"
+        ],
+        "summary": "Predict Match",
+        "description": "Predict match outcome probabilities for a given sport.\n\nUses the BaselineModelLoader to load the appropriate pre-trained\nlogistic regression model and return home win / away win probabilities.\n\nPath params:\n    sport: One of volleyball, basketball, cricket, soccer, baseball\n\nReturns:\n    Dictionary with home_win_prob, away_win_prob,\n    model_implied_odds, confidence, and match_id (empty by default).",
+        "operationId": "predict_match_api_v1_models__sport__predict_get",
+        "parameters": [
+          {
+            "name": "sport",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Sport",
+              "enum": ["volleyball", "basketball", "cricket", "soccer", "baseball"]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Prediction Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelPredictResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/models/{sport}/info": {
+      "get": {
+        "tags": [
+          "Model Predictions",
+          "Model Predictions",
+          "Info"
+        ],
+        "summary": "Get Model Info",
+        "description": "Get metadata about a baseline model for a given sport.\n\nPath params:\n    sport: One of volleyball, basketball, cricket, soccer, baseball\n\nReturns:\n    Dictionary with model version, feature count, and loading status.",
+        "operationId": "get_model_info_api_v1_models__sport__info_get",
+        "parameters": [
+          {
+            "name": "sport",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Sport",
+              "enum": ["volleyball", "basketball", "cricket", "soccer", "baseball"]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Model Info Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelInfoResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/info": {
+      "get": {
+        "tags": [
+          "Info"
+        ],
+        "summary": "Api Info",
+        "operationId": "api_info_api_v1_info_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AlertAcknowledgeRequest": {
+        "properties": {
+          "user_id": {
+            "type": "string",
+            "title": "User Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "user_id"
+        ],
+        "title": "AlertAcknowledgeRequest",
+        "description": "Request model for acknowledging an alert."
+      },
+      "AlertDetailResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "alert_type": {
+            "type": "string",
+            "title": "Alert Type"
+          },
+          "level": {
+            "type": "string",
+            "title": "Level"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "details": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Details"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "sent_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sent At"
+          },
+          "acknowledged": {
+            "type": "boolean",
+            "title": "Acknowledged",
+            "default": false
+          },
+          "acknowledged_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Acknowledged By"
+          },
+          "acknowledged_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Acknowledged At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "alert_type",
+          "level",
+          "title",
+          "message",
+          "details",
+          "status",
+          "created_at"
+        ],
+        "title": "AlertDetailResponse",
+        "description": "Detailed alert response model."
+      },
+      "AlertLevel": {
+        "type": "string",
+        "enum": [
+          "info",
+          "warning",
+          "high",
+          "critical"
+        ],
+        "title": "AlertLevel",
+        "description": "Valid alert levels."
+      },
+      "AlertListResponse": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/AlertResponse"
+            },
+            "type": "array",
+            "title": "Data"
+          },
+          "pagination": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Pagination"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data",
+          "pagination"
+        ],
+        "title": "AlertListResponse",
+        "description": "List response model for alerts."
+      },
+      "AlertResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "alert_type": {
+            "type": "string",
+            "title": "Alert Type"
+          },
+          "level": {
+            "type": "string",
+            "title": "Level"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "details": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Details"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "sent_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sent At"
+          },
+          "acknowledged": {
+            "type": "boolean",
+            "title": "Acknowledged",
+            "default": false
+          },
+          "acknowledged_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Acknowledged By"
+          },
+          "acknowledged_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Acknowledged At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "alert_type",
+          "level",
+          "title",
+          "message",
+          "details",
+          "status",
+          "created_at"
+        ],
+        "title": "AlertResponse",
+        "description": "Response model for a single alert."
+      },
+      "AlertType": {
+        "type": "string",
+        "enum": [
+          "value",
+          "danger",
+          "sharp_movement",
+          "wicket_shock",
+          "set_shock",
+          "game_shock"
+        ],
+        "title": "AlertType",
+        "description": "Valid alert types."
+      },
+      "BulkAcknowledgeRequest": {
+        "properties": {
+          "alert_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Alert Ids"
+          }
+        },
+        "type": "object",
+        "required": [
+          "alert_ids"
+        ],
+        "title": "BulkAcknowledgeRequest",
+        "description": "Request for bulk acknowledge."
+      },
+      "BulkAcknowledgeResponse": {
+        "properties": {
+          "acknowledged_count": {
+            "type": "integer",
+            "title": "Acknowledged Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "acknowledged_count"
+        ],
+        "title": "BulkAcknowledgeResponse",
+        "description": "Response for bulk acknowledge operation."
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "MatchDetailResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "sport_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Sport Id"
+          },
+          "competition_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Competition Id"
+          },
+          "venue_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Venue Id"
+          },
+          "external_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "External Id"
+          },
+          "home_team_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Home Team Id"
+          },
+          "away_team_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Away Team Id"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "match_format": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Match Format"
+          },
+          "scheduled_start": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Scheduled Start"
+          },
+          "actual_start": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actual Start"
+          },
+          "actual_end": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actual End"
+          },
+          "current_period": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Period"
+          },
+          "home_score": {
+            "type": "integer",
+            "title": "Home Score",
+            "default": 0
+          },
+          "away_score": {
+            "type": "integer",
+            "title": "Away Score",
+            "default": 0
+          },
+          "home_sets_won": {
+            "type": "integer",
+            "title": "Home Sets Won",
+            "default": 0
+          },
+          "away_sets_won": {
+            "type": "integer",
+            "title": "Away Sets Won",
+            "default": 0
+          },
+          "winner_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Winner Id"
+          },
+          "match_data": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Match Data"
+          },
+          "metadata_": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Metadata"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "volleyball_state": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VolleyballMatchStateSchema"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "volleyball_set_stats": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/VolleyballSetStatsSchema"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Volleyball Set Stats"
+          },
+          "volleyball_events": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/VolleyballMatchEventSchema"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Volleyball Events"
+          },
+          "volleyball_ratings": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VolleyballTeamRatingSchema"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "home_team": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TeamSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "away_team": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TeamSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "sport_id",
+          "competition_id",
+          "home_team_id",
+          "away_team_id",
+          "status",
+          "scheduled_start",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "MatchDetailResponse",
+        "description": "Detailed response schema for a single match."
+      },
+      "MatchListResponse": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/MatchResponse"
+            },
+            "type": "array",
+            "title": "Data"
+          },
+          "pagination": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Pagination",
+            "default": {}
+          }
+        },
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "title": "MatchListResponse",
+        "description": "Response schema for a list of matches with pagination."
+      },
+      "MatchResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "sport_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Sport Id"
+          },
+          "competition_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Competition Id"
+          },
+          "venue_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Venue Id"
+          },
+          "external_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "External Id"
+          },
+          "home_team_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Home Team Id"
+          },
+          "away_team_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Away Team Id"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "match_format": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Match Format"
+          },
+          "scheduled_start": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Scheduled Start"
+          },
+          "actual_start": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actual Start"
+          },
+          "actual_end": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actual End"
+          },
+          "current_period": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Period"
+          },
+          "home_score": {
+            "type": "integer",
+            "title": "Home Score",
+            "default": 0
+          },
+          "away_score": {
+            "type": "integer",
+            "title": "Away Score",
+            "default": 0
+          },
+          "home_sets_won": {
+            "type": "integer",
+            "title": "Home Sets Won",
+            "default": 0
+          },
+          "away_sets_won": {
+            "type": "integer",
+            "title": "Away Sets Won",
+            "default": 0
+          },
+          "winner_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Winner Id"
+          },
+          "match_data": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Match Data"
+          },
+          "metadata_": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Metadata"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "volleyball_state": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VolleyballMatchStateSchema"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "volleyball_set_stats": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/VolleyballSetStatsSchema"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Volleyball Set Stats"
+          },
+          "volleyball_events": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/VolleyballMatchEventSchema"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Volleyball Events"
+          },
+          "volleyball_ratings": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VolleyballTeamRatingSchema"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "sport_id",
+          "competition_id",
+          "home_team_id",
+          "away_team_id",
+          "status",
+          "scheduled_start",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "MatchResponse",
+        "description": "Response schema for a single match listing."
+      },
+      "OddsListResponse": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/OddsResponse"
+            },
+            "type": "array",
+            "title": "Data"
+          },
+          "pagination": {
+            "$ref": "#/components/schemas/Pagination"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data",
+          "pagination"
+        ],
+        "title": "OddsListResponse",
+        "description": "Response model for list of odds with pagination."
+      },
+      "OddsResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "match_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Match Id"
+          },
+          "bookmaker": {
+            "type": "string",
+            "title": "Bookmaker"
+          },
+          "market_type": {
+            "type": "string",
+            "title": "Market Type"
+          },
+          "selection": {
+            "type": "string",
+            "title": "Selection"
+          },
+          "odds": {
+            "type": "number",
+            "title": "Odds"
+          },
+          "handicap": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Handicap"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Timestamp"
+          },
+          "sample_size": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sample Size"
+          },
+          "margin": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Margin"
+          },
+          "raw_data": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Raw Data"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "implied_probability": {
+            "type": "number",
+            "title": "Implied Probability"
+          },
+          "overround": {
+            "type": "number",
+            "title": "Overround"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "match_id",
+          "bookmaker",
+          "market_type",
+          "selection",
+          "odds",
+          "timestamp",
+          "created_at",
+          "implied_probability",
+          "overround"
+        ],
+        "title": "OddsResponse",
+        "description": "Response model for a single odds entry."
+      },
+      "OpportunityDetailResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "match_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Match Id"
+          },
+          "odds_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Odds Id"
+          },
+          "market_type": {
+            "type": "string",
+            "title": "Market Type"
+          },
+          "selection": {
+            "type": "string",
+            "title": "Selection"
+          },
+          "model_probability": {
+            "type": "number",
+            "title": "Model Probability"
+          },
+          "model_implied_odds": {
+            "type": "number",
+            "title": "Model Implied Odds"
+          },
+          "bookmaker_odds": {
+            "type": "number",
+            "title": "Bookmaker Odds"
+          },
+          "bookmaker_implied_prob": {
+            "type": "number",
+            "title": "Bookmaker Implied Prob"
+          },
+          "expected_value": {
+            "type": "number",
+            "title": "Expected Value"
+          },
+          "edge_percentage": {
+            "type": "number",
+            "title": "Edge Percentage"
+          },
+          "optimal_stake": {
+            "type": "number",
+            "title": "Optimal Stake"
+          },
+          "expected_return": {
+            "type": "number",
+            "title": "Expected Return"
+          },
+          "bookmaker": {
+            "type": "string",
+            "title": "Bookmaker"
+          },
+          "handicap": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Handicap"
+          },
+          "alert_type": {
+            "type": "string",
+            "title": "Alert Type"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "detected_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Detected At"
+          },
+          "activated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Activated At"
+          },
+          "expired_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expired At"
+          },
+          "context": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Context",
+            "default": {}
+          },
+          "confidence_score": {
+            "type": "number",
+            "title": "Confidence Score"
+          },
+          "strength_multiplier": {
+            "type": "number",
+            "title": "Strength Multiplier"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "created_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Created At"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "match_id",
+          "market_type",
+          "selection",
+          "model_probability",
+          "model_implied_odds",
+          "bookmaker_odds",
+          "bookmaker_implied_prob",
+          "expected_value",
+          "edge_percentage",
+          "optimal_stake",
+          "expected_return",
+          "bookmaker",
+          "alert_type",
+          "status",
+          "detected_at",
+          "confidence_score",
+          "strength_multiplier",
+          "version",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "OpportunityDetailResponse",
+        "description": "Detailed opportunity response model. "
+      },
+      "OpportunityListResponse": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/OpportunityResponse"
+            },
+            "type": "array",
+            "title": "Data"
+          },
+          "pagination": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Pagination",
+            "default": {}
+          }
+        },
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "title": "OpportunityListResponse",
+        "description": "Response schema for a list of opportunities with pagination. "
+      },
+      "OpportunityResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "match_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Match Id"
+          },
+          "market_type": {
+            "type": "string",
+            "title": "Market Type"
+          },
+          "selection": {
+            "type": "string",
+            "title": "Selection"
+          },
+          "bookmaker": {
+            "type": "string",
+            "title": "Bookmaker"
+          },
+          "bookmaker_odds": {
+            "type": "number",
+            "title": "Bookmaker Odds"
+          },
+          "model_implied_odds": {
+            "type": "number",
+            "title": "Model Implied Odds"
+          },
+          "expected_value": {
+            "type": "number",
+            "title": "Expected Value"
+          },
+          "edge_percentage": {
+            "type": "number",
+            "title": "Edge Percentage"
+          },
+          "alert_type": {
+            "type": "string",
+            "title": "Alert Type"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "match_id",
+          "market_type",
+          "selection",
+          "bookmaker",
+          "bookmaker_odds",
+          "model_implied_odds",
+          "expected_value",
+          "edge_percentage",
+          "alert_type",
+          "status"
+        ],
+        "title": "OpportunityResponse",
+        "description": "Base opportunity response model. "
+      },
+      "Pagination": {
+        "properties": {
+          "page": {
+            "type": "integer",
+            "title": "Page"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "total_pages": {
+            "type": "integer",
+            "title": "Total Pages"
+          }
+        },
+        "type": "object",
+        "required": [
+          "page",
+          "limit",
+          "total",
+          "total_pages"
+        ],
+        "title": "Pagination",
+        "description": "Pagination metadata."
+      },
+      "TeamSummary": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "TeamSummary",
+        "description": "Summary of a team participating in a match."
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      },
+      "VolleyballMatchEventSchema": {
+        "properties": {
+          "event_type": {
+            "type": "string",
+            "title": "Event Type"
+          },
+          "period": {
+            "type": "integer",
+            "title": "Period",
+            "default": 1
+          },
+          "timestamp_seconds": {
+            "type": "integer",
+            "title": "Timestamp Seconds",
+            "default": 0
+          },
+          "team": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Team"
+          },
+          "player_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Player Name"
+          },
+          "details": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Details"
+          }
+        },
+        "type": "object",
+        "required": [
+          "event_type"
+        ],
+        "title": "VolleyballMatchEventSchema",
+        "description": "Individual event in a volleyball match."
+      },
+      "VolleyballMatchStateSchema": {
+        "properties": {
+          "current_set": {
+            "type": "integer",
+            "title": "Current Set",
+            "default": 1
+          },
+          "sets_to_win": {
+            "type": "integer",
+            "title": "Sets To Win",
+            "default": 3
+          },
+          "max_sets": {
+            "type": "integer",
+            "title": "Max Sets",
+            "default": 5
+          },
+          "deciding_set_points": {
+            "type": "integer",
+            "title": "Deciding Set Points",
+            "default": 15
+          },
+          "regular_set_points": {
+            "type": "integer",
+            "title": "Regular Set Points",
+            "default": 25
+          },
+          "home_sets_won": {
+            "type": "integer",
+            "title": "Home Sets Won",
+            "default": 0
+          },
+          "away_sets_won": {
+            "type": "integer",
+            "title": "Away Sets Won",
+            "default": 0
+          },
+          "home_points": {
+            "type": "integer",
+            "title": "Home Points",
+            "default": 0
+          },
+          "away_points": {
+            "type": "integer",
+            "title": "Away Points",
+            "default": 0
+          },
+          "serving_team_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Serving Team Id"
+          },
+          "serve_count": {
+            "type": "integer",
+            "title": "Serve Count",
+            "default": 0
+          },
+          "home_rotation": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Home Rotation"
+          },
+          "away_rotation": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Away Rotation"
+          },
+          "is_tiebreak": {
+            "type": "boolean",
+            "title": "Is Tiebreak",
+            "default": false
+          },
+          "set_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Set Status"
+          },
+          "home_set_scores": {
+            "items": {},
+            "type": "array",
+            "title": "Home Set Scores"
+          },
+          "away_set_scores": {
+            "items": {},
+            "type": "array",
+            "title": "Away Set Scores"
+          },
+          "home_timeouts": {
+            "type": "integer",
+            "title": "Home Timeouts",
+            "default": 0
+          },
+          "away_timeouts": {
+            "type": "integer",
+            "title": "Away Timeouts",
+            "default": 0
+          },
+          "technical_timeouts_taken": {
+            "items": {},
+            "type": "array",
+            "title": "Technical Timeouts Taken"
+          },
+          "home_challenges": {
+            "type": "integer",
+            "title": "Home Challenges",
+            "default": 0
+          },
+          "away_challenges": {
+            "type": "integer",
+            "title": "Away Challenges",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "title": "VolleyballMatchStateSchema",
+        "description": "Volleyball match state during a set."
+      },
+      "VolleyballSetStatsSchema": {
+        "properties": {
+          "set_number": {
+            "type": "integer",
+            "title": "Set Number",
+            "default": 1
+          },
+          "points_won": {
+            "type": "integer",
+            "title": "Points Won",
+            "default": 0
+          },
+          "points_lost": {
+            "type": "integer",
+            "title": "Points Lost",
+            "default": 0
+          },
+          "attacks_total": {
+            "type": "integer",
+            "title": "Attacks Total",
+            "default": 0
+          },
+          "attacks_kills": {
+            "type": "integer",
+            "title": "Attacks Kills",
+            "default": 0
+          },
+          "attacks_errors": {
+            "type": "integer",
+            "title": "Attacks Errors",
+            "default": 0
+          },
+          "attacks_blocked": {
+            "type": "integer",
+            "title": "Attacks Blocked",
+            "default": 0
+          },
+          "serves_total": {
+            "type": "integer",
+            "title": "Serves Total",
+            "default": 0
+          },
+          "serves_aces": {
+            "type": "integer",
+            "title": "Serves Aces",
+            "default": 0
+          },
+          "serves_errors": {
+            "type": "integer",
+            "title": "Serves Errors",
+            "default": 0
+          },
+          "receptions_total": {
+            "type": "integer",
+            "title": "Receptions Total",
+            "default": 0
+          },
+          "receptions_perfect": {
+            "type": "integer",
+            "title": "Receptions Perfect",
+            "default": 0
+          },
+          "receptions_good": {
+            "type": "integer",
+            "title": "Receptions Good",
+            "default": 0
+          },
+          "receptions_poor": {
+            "type": "integer",
+            "title": "Receptions Poor",
+            "default": 0
+          },
+          "reception_errors": {
+            "type": "integer",
+            "title": "Reception Errors",
+            "default": 0
+          },
+          "blocks_total": {
+            "type": "integer",
+            "title": "Blocks Total",
+            "default": 0
+          },
+          "blocks_kills": {
+            "type": "integer",
+            "title": "Blocks Kills",
+            "default": 0
+          },
+          "blocks_touches": {
+            "type": "integer",
+            "title": "Blocks Touches",
+            "default": 0
+          },
+          "digs_total": {
+            "type": "integer",
+            "title": "Digs Total",
+            "default": 0
+          },
+          "digs_excellent": {
+            "type": "integer",
+            "title": "Digs Excellent",
+            "default": 0
+          },
+          "digs_good": {
+            "type": "integer",
+            "title": "Digs Good",
+            "default": 0
+          },
+          "rotation_stats": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Rotation Stats"
+          },
+          "winner": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Winner"
+          },
+          "duration_seconds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration Seconds"
+          }
+        },
+        "type": "object",
+        "title": "VolleyballSetStatsSchema",
+        "description": "Statistics for a single volleyball set."
+      },
+      "VolleyballTeamRatingSchema": {
+        "properties": {
+          "overall_rating": {
+            "type": "number",
+            "title": "Overall Rating",
+            "default": 1500.0
+          },
+          "attack_rating": {
+            "type": "number",
+            "title": "Attack Rating",
+            "default": 1500.0
+          },
+          "serve_rating": {
+            "type": "number",
+            "title": "Serve Rating",
+            "default": 1500.0
+          },
+          "block_rating": {
+            "type": "number",
+            "title": "Block Rating",
+            "default": 1500.0
+          },
+          "reception_rating": {
+            "type": "number",
+            "title": "Reception Rating",
+            "default": 1500.0
+          },
+          "defense_rating": {
+            "type": "number",
+            "title": "Defense Rating",
+            "default": 1500.0
+          },
+          "home_rating": {
+            "type": "number",
+            "title": "Home Rating",
+            "default": 1500.0
+          },
+          "away_rating": {
+            "type": "number",
+            "title": "Away Rating",
+            "default": 1500.0
+          },
+          "first_set_rating": {
+            "type": "number",
+            "title": "First Set Rating",
+            "default": 1500.0
+          },
+          "deciding_set_rating": {
+            "type": "number",
+            "title": "Deciding Set Rating",
+            "default": 1500.0
+          },
+          "rotation_ratings": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Rotation Ratings"
+          },
+          "recent_form": {
+            "items": {},
+            "type": "array",
+            "title": "Recent Form"
+          },
+          "form_rating": {
+            "type": "number",
+            "title": "Form Rating",
+            "default": 1500.0
+          },
+          "matches_analyzed": {
+            "type": "integer",
+            "title": "Matches Analyzed",
+            "default": 0
+          },
+          "rating_confidence": {
+            "type": "number",
+            "title": "Rating Confidence",
+            "default": 0.5
+          }
+        },
+        "type": "object",
+        "title": "VolleyballTeamRatingSchema",
+        "description": "Team rating for volleyball match probability calculation."
+      },
+      "ModelPredictResponse": {
+        "properties": {
+          "sport": {
+            "type": "string",
+            "title": "Sport",
+            "description": "The sport for which the prediction was made"
+          },
+          "model_version": {
+            "type": "string",
+            "title": "Model Version",
+            "description": "Version of the prediction model used"
+          },
+          "feature_count": {
+            "type": "integer",
+            "title": "Feature Count",
+            "description": "Number of features used by the model"
+          },
+          "home_win_prob": {
+            "type": "number",
+            "title": "Home Win Probability",
+            "description": "Predicted probability of home team winning",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "away_win_prob": {
+            "type": "number",
+            "title": "Away Win Probability",
+            "description": "Predicted probability of away team winning",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "model_implied_odds": {
+            "type": "number",
+            "title": "Model Implied Odds",
+            "description": "Odds implied by the model's probability estimate"
+          },
+          "confidence": {
+            "type": "string",
+            "title": "Confidence",
+            "enum": ["low", "medium", "high"],
+            "description": "Confidence level of the prediction"
+          },
+          "match_id": {
+            "type": "string",
+            "title": "Match ID",
+            "description": "Identifier for the specific match (empty if no specific match)",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": ["sport", "model_version", "feature_count", "home_win_prob", "away_win_prob", "model_implied_odds", "confidence", "match_id"],
+        "title": "ModelPredictResponse",
+        "description": "Prediction response with probability estimates for a sport"
+      },
+      "ModelInfoResponse": {
+        "properties": {
+          "sport": {
+            "type": "string",
+            "title": "Sport",
+            "description": "The sport for which model info is requested"
+          },
+          "model_version": {
+            "type": "string",
+            "title": "Model Version",
+            "description": "Version of the prediction model"
+          },
+          "feature_count": {
+            "type": "integer",
+            "title": "Feature Count",
+            "description": "Number of features used by the model for this sport"
+          },
+          "last_loaded_at": {
+            "type": "string",
+            "title": "Last Loaded At",
+            "format": "date-time",
+            "description": "Timestamp when the model was last loaded"
+          },
+          "is_loaded": {
+            "type": "boolean",
+            "title": "Is Loaded",
+            "description": "Whether the model is currently loaded and available"
+          },
+          "feature_schema_version": {
+            "type": "string",
+            "title": "Feature Schema Version",
+            "description": "Version of the feature schema used by the model"
+          }
+        },
+        "type": "object",
+        "required": ["sport"],
+        "title": "ModelInfoResponse",
+        "description": "Model metadata and loading status for a sport"
+      }
+    }
+  }
+}

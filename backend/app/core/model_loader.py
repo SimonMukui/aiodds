@@ -69,6 +69,121 @@ class MockModel:
                     "away_death", "home_finish", "away_finish", "home_stadium",
                     "away_stadium", "home_fan_attendance", "away_fan_attendance",
                     "competition_level", "home_momentum", "away_momentum"]
+        elif "soccer" in self.sport:
+            base = [
+                # Team strength ratings (3)
+                "home_strength_rating",
+                "away_strength_rating",
+                "strength_diff",
+                # Home/away form (4)
+                "home_form_last_5",
+                "away_form_last_5",
+                "home_unbeaten_run",
+                "away_unbeaten_run",
+                # Recent results (6)
+                "home_recent_wins",
+                "away_recent_wins",
+                "home_recent_draws",
+                "away_recent_draws",
+                "home_recent_losses",
+                "away_recent_losses",
+                # Goal statistics (6)
+                "home_goals_scored_last_5",
+                "away_goals_scored_last_5",
+                "home_goals_conceded_last_5",
+                "away_goals_conceded_last_5",
+                "home_goal_diff_last_5",
+                "away_goal_diff_last_5",
+                # Head-to-head (6)
+                "h2h_home_wins",
+                "h2h_away_wins",
+                "h2h_draws",
+                "h2h_total_goals_avg",
+                "h2h_home_goals_avg",
+                "h2h_away_goals_avg",
+                # Over/under trends (4)
+                "home_over_2_5_pct",
+                "away_over_2_5_pct",
+                "home_both_teams_to_score_pct",
+                "away_both_teams_to_score_pct",
+                # League position (3)
+                "home_league_position",
+                "away_league_position",
+                "position_diff",
+                # Motivation/context (2)
+                "home_motivation_factor",
+                "away_motivation_factor",
+                # Match importance (1)
+                "match_importance",
+            ]
+        elif "baseball" in self.sport:
+            base = [
+                # Team strength ratings (3)
+                "home_team_rating",
+                "away_team_rating",
+                "rating_diff",
+                # Offensive ratings (3)
+                "home_offensive_rating",
+                "away_offensive_rating",
+                "offensive_rating_diff",
+                # Pitching ERA stats (3)
+                "home_pitcher_era",
+                "away_pitcher_era",
+                "era_diff",
+                # Bullpen ERA (2)
+                "home_bullpen_era",
+                "away_bullpen_era",
+                # Recent form (4)
+                "home_recent_win_rate",
+                "away_recent_win_rate",
+                "home_recent_on_base_pct",
+                "away_recent_on_base_pct",
+                # Recent slugging (2)
+                "home_recent_slugging_pct",
+                "away_recent_slugging_pct",
+                # Home/away batting stats (6)
+                "home_batting_avg",
+                "away_batting_avg",
+                "home_on_base_pct",
+                "away_on_base_pct",
+                "home_slugging_pct",
+                "away_slugging_pct",
+                # Park factors (2)
+                "home_park_factor",
+                "away_park_factor",
+                # Weather conditions (3)
+                "home_wind_speed",
+                "away_wind_speed",
+                "humidity",
+                # Rest days (2)
+                "home_days_rest",
+                "away_days_rest",
+                # Injury status (2)
+                "home_key_injured",
+                "away_key_injured",
+                # Umpire factors (2)
+                "umpire_strike_zone_width",
+                "umpire_strike_zone_height",
+                "umpire_experience",
+                # Game context (2)
+                "game_importance",
+                "day_night",
+                # Inning and game state (10)
+                "current_inning",
+                "home_runs",
+                "away_runs",
+                "home_hits",
+                "away_hits",
+                "home_errors",
+                "away_errors",
+                "outs",
+                "home_on_first",
+                "away_on_first",
+                "home_on_second",
+                "away_on_second",
+                "home_on_third",
+                "away_on_third",
+            ]
         else:  # volleyball
             base = [
                 # Match context (ordered to match to_model_input())
@@ -177,8 +292,10 @@ if "__main__" not in sys.modules:
 class Sport(Enum):
     """Supported sports for baseline models."""
     BASKETBALL = "basketball"
+    BASEBALL = "baseball"
     CRICKET = "cricket"
     VOLLEYBALL = "volleyball"
+    SOCCER = "soccer"
 
 
 class ModelType(Enum):

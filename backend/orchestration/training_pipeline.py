@@ -16,12 +16,20 @@ import numpy as np
 from orchestration.dataset_prep import (
     chronologic_split,
     ingest_all_basketball_matches,
+    ingest_all_baseball_matches,
     ingest_all_cricket_matches,
+    ingest_all_soccer_matches,
     ingest_all_volleyball_matches,
     stratified_split_by_format,
     verify_feature_counts,
 )
-from orchestration.training_config import BASKETBALL_CONFIG, CRICKET_CONFIG, VOLLEYBALL_CONFIG
+from orchestration.training_config import (
+    BASKETBALL_CONFIG,
+    BASEBALL_CONFIG,
+    CRICKET_CONFIG,
+    SOCCER_CONFIG,
+    VOLLEYBALL_CONFIG,
+)
 
 
 def set_seed(seed: int = None) -> None:
@@ -225,13 +233,125 @@ def volleyball_training_pipeline(
     }
 
 
+def soccer_training_pipeline(
+    match_ids: list[str],
+    config: Any = None,
+    seed: int = 42,
+) -> dict[str, Any]:
+    """Set up soccer training pipeline.
+
+    Ingests soccer match data and prepares train/val/test splits.
+
+    Args:
+        match_ids: List of soccer match IDs to ingest
+        config: TrainingConfig instance (uses default if None)
+        seed: Random seed for reproducibility
+
+    Returns:
+        Dict with pipeline setup results including splits
+    """
+    if config is None:
+        config = SOCCER_CONFIG
+
+    set_seed(seed)
+
+    # Ingest soccer matches
+    records = ingest_all_soccer_matches(match_ids)
+
+    if not records:
+        return {"status": "no_data", "error": "No soccer records ingested"}
+
+    # Verify feature counts
+    if not validate_feature_counts(records):
+        return {"status": "feature_count_error", "error": "Soccer feature count mismatch"}
+
+    # Chronological split (soccer doesn't have formats to stratify)
+    train, val, test = chronologic_split(records,
+                                        train_ratio=0.7,
+                                        val_ratio=0.2,
+                                        seed=seed)
+
+
+    return {
+        "status": "configured",
+        "sport": "soccer",
+        "total_records": len(records),
+        "train_count": len(train),
+        "val_count": len(val),
+        "test_count": len(test),
+        "config": {
+            "epochs": config.epochs,
+            "learning_rate": config.learning_rate,
+            "batch_size": config.soccer_batch_size,
+        },
+        "seed": seed,
+    }
+
+
+def baseball_training_pipeline(
+    match_ids: list[str],
+    config: Any = None,
+    seed: int = 42,
+) -> dict[str, Any]:
+    """Set up baseball training pipeline.
+
+    Ingests baseball match data and prepares train/val/test splits.
+
+    Args:
+        match_ids: List of baseball match IDs to ingest
+        config: TrainingConfig instance (uses default if None)
+        seed: Random seed for reproducibility
+
+    Returns:
+        Dict with pipeline setup results including splits
+    """
+    if config is None:
+        config = BASEBALL_CONFIG
+
+    set_seed(seed)
+
+    # Ingest baseball matches
+    records = ingest_all_baseball_matches(match_ids)
+
+    if not records:
+        return {"status": "no_data", "error": "No baseball records ingested"}
+
+    # Verify feature counts
+    if not validate_feature_counts(records):
+        return {"status": "feature_count_error", "error": "Baseball feature count mismatch"}
+
+    # Chronological split (baseball doesn't have formats to stratify)
+    train, val, test = chronologic_split(records,
+                                        train_ratio=0.7,
+                                        val_ratio=0.2,
+                                        seed=seed)
+
+
+    return {
+        "status": "configured",
+        "sport": "baseball",
+        "total_records": len(records),
+        "train_count": len(train),
+        "val_count": len(val),
+        "test_count": len(test),
+        "config": {
+            "epochs": config.epochs,
+            "learning_rate": config.learning_rate,
+            "batch_size": config.baseball_batch_size,
+        },
+        "seed": seed,
+    }
+
+
 def setup_all_training_pipelines(
     basketball_ids: list[str],
     cricket_ids: list[str],
     volleyball_ids: list[str],
+    soccer_ids: list[str],
+    baseball_ids: list[str],
     seed: int = 42,
 ) -> dict[str, Any]:
-    """Set up training pipelines for all three sports."""
+    """Set up training pipelines for all five sports."""
 
     set_seed(seed)
 
@@ -245,6 +365,12 @@ def setup_all_training_pipelines(
 
     # Volleyball pipeline
     results["volleyball"] = volleyball_training_pipeline(volleyball_ids, seed=seed)
+
+    # Soccer pipeline
+    results["soccer"] = soccer_training_pipeline(soccer_ids, seed=seed)
+
+    # Baseball pipeline
+    results["baseball"] = baseball_training_pipeline(baseball_ids, seed=seed)
 
     # Summary
     total_records = sum(r.get("total_records", 0) for r in results.values())

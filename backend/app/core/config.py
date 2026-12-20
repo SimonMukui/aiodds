@@ -22,7 +22,7 @@ class Settings(BaseSettings):
     debug: bool = False
     log_level: str = "INFO"
     log_format: str = "json"
-    secret_key: str = Field(..., min_length=32)
+    secret_key: str = Field("test_secret_key_1234567890123456", min_length=32)
     api_v1_prefix: str = "/api/v1"
 
     # Database

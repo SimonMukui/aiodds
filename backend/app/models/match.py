@@ -66,6 +66,7 @@ class Match(Base):
     basketball_set_stats: Mapped[list["BasketballSetStats"]] = relationship("BasketballSetStats", back_populates="match")  # noqa: F821
     cricket_match_state: Mapped["CricketMatchState | None"] = relationship("CricketMatchState", back_populates="match", uselist=False)  # noqa: F821
     cricket_innings: Mapped[list["CricketInnings"]] = relationship("CricketInnings", back_populates="match")  # noqa: F821
+    tennis_state: Mapped["TennisMatchState | None"] = relationship("TennisMatchState", back_populates="match", uselist=False)  # noqa: F821
     odds: Mapped[list["Odds"]] = relationship("Odds", back_populates="match")  # noqa: F821
     opportunities: Mapped[list["Opportunity"]] = relationship("Opportunity", back_populates="match")  # noqa: F821
 
@@ -81,6 +82,7 @@ class Match(Base):
 # Backreferences for relationships
 from app.sports.basketball.models import BasketballMatchState, BasketballSetStats
 from app.sports.cricket.models import CricketInnings, CricketMatchState
+from app.sports.tennis.models import TennisMatchState
 
 
 class MatchParticipant(Base):

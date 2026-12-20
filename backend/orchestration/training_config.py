@@ -31,7 +31,9 @@ class TrainingConfig:
     # Batch sizes per sport
     basketball_batch_size: int = 32
     cricket_batch_size: int = 32
+    soccer_batch_size: int = 32
     volleyball_batch_size: int = 32
+    baseball_batch_size: int = 32
 
     # Validation strategy
     validation_split: float = 0.2
@@ -96,4 +98,16 @@ VOLLEYBALL_CONFIG = TrainingConfig(
     epochs=150,  # Volleyball with 56 features
     learning_rate=5e-4,
     volleyball_batch_size=32,
+)
+
+SOCCER_CONFIG = TrainingConfig(
+    epochs=200,  # Soccer with 35 features
+    learning_rate=5e-4,
+    soccer_batch_size=32,
+)
+
+BASEBALL_CONFIG = TrainingConfig(
+    epochs=200,  # Baseball with 51 features
+    learning_rate=5e-4,
+    baseball_batch_size=32,
 )

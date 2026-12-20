@@ -54,6 +54,10 @@ class BasketballTeamRating(Base):
 
     team: Mapped["Team"] = relationship("Team", back_populates="basketball_ratings")  # noqa: F821
 
+    __table_args__ = (
+        {"extend_existing": True},
+    )
+
     def update_after_match(self, won: bool, points_for: int, points_against: int) -> None:
         """Update rating after a match using Elo-style update."""
         expected = 1 / (1 + 10 ** ((self.rating - 1500) / 400))
@@ -101,6 +105,7 @@ class BasketballMatchState(Base):
 
     __table_args__ = (
         Index("ix_basketball_state_match_quarter", "match_id", "current_quarter", unique=True),
+        {"extend_existing": True},
     )
 
     @property
@@ -148,6 +153,7 @@ class BasketballSetStats(Base):
 
     __table_args__ = (
         Index("ix_basketball_stats_match_team_quarter", "match_id", "team_id", "quarter", unique=True),
+        {"extend_existing": True},
     )
 
     @property

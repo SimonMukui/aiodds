@@ -24,8 +24,8 @@ class CricketMatchFeatures:
     format_type: str = "T20"  # test, one_day, t20, t10
 
     # Pre-match team strength ratings
-    batting_team_rating_overall: float = 1500.0
-    bowling_team_rating_overall: float = 1500.0
+    home_team_rating_overall: float = 1500.0
+    away_team_rating_overall: float = 1500.0
     rating_diff_overall: float = 0.0
 
     # Additional team ratings
@@ -116,8 +116,8 @@ class CricketMatchFeatures:
             float(self.bowling_wickets),
 
             # Rating features
-            float(self.batting_team_rating_overall),
-            float(self.bowling_team_rating_overall),
+            float(self.home_team_rating_overall),
+            float(self.away_team_rating_overall),
             float(self.rating_diff_overall),
 
             # Additional team ratings
@@ -216,34 +216,36 @@ class CricketFeatureBuilder:
 
         # Team ratings
         if batting_rating:
-            features.batting_team_rating_overall = batting_rating.overall_rating
+            features.home_team_rating_overall = batting_rating.overall_rating
             features.batting_first_innings_rating = batting_rating.first_innings_rating
             features.batting_second_innings_rating = batting_rating.second_innings_rating
 
         if bowling_rating:
-            features.bowling_team_rating_overall = bowling_rating.overall_rating
+            features.away_team_rating_overall = bowling_rating.overall_rating
             features.bowling_first_innings_rating = bowling_rating.first_innings_rating
             features.bowling_second_innings_rating = bowling_rating.second_innings_rating
 
         # Rating difference
-        features.rating_diff_overall = features.batting_team_rating_overall - features.bowling_team_rating_overall
+        features.rating_diff_overall = features.home_team_rating_overall - features.away_team_rating_overall
 
         # Current match state
         if match_state:
-            features.overs_completed = match_state.overs_completed
-            features.overs_remaining = match_state.overs_remaining
-            features.batting_score = match_state.batting_score
-            features.bowling_score = match_state.bowling_score
-            features.batting_wickets = match_state.batting_wickets
-            features.bowling_wickets = match_state.bowling_wickets
-            features.current_run_rate = match_state.run_rate
-            features.required_run_rate = match_state.required_run_rate
+            features.overs_completed = getattr(match_state, "overs_completed", 0.0)
+            features.overs_remaining = getattr(match_state, "overs_remaining", 0.0)
+            features.batting_score = getattr(match_state, "batting_score", 0)
+            features.bowling_score = getattr(match_state, "bowling_score", 0)
+            features.batting_wickets = getattr(match_state, "batting_wickets", 0)
+            features.bowling_wickets = getattr(match_state, "bowling_wickets", 0)
+            features.current_run_rate = getattr(match_state, "run_rate", None)
+            features.required_run_rate = getattr(match_state, "required_run_rate", None)
 
         # Calculate derived metrics
         CricketFeatureBuilder._derive_metrics(features)
 
-        # Run rate difference
-        features.run_rate_diff = features.current_run_rate - features.required_run_rate
+        # Run rate difference - handle None values gracefully
+        curr_rr = features.current_run_rate if features.current_run_rate is not None else 0.0
+        req_rr = features.required_run_rate if features.required_run_rate is not None else 0.0
+        features.run_rate_diff = curr_rr - req_rr
 
         # Momentum calculation
         self._calculate_momentum(features, innings_breakdown)
@@ -251,8 +253,11 @@ class CricketFeatureBuilder:
         # Pressure calculations
         self._calculate_pressure(features, match_state)
 
-        # Data quality
-        features.events_analyzed = len(recent_events) if recent_events else 0
+        # Data quality - combines recent events and innings breakdown for completeness
+        events_count = len(recent_events) if recent_events else 0
+        if innings_breakdown:
+            events_count = max(events_count, len(innings_breakdown))
+        features.events_analyzed = events_count
         features.data_completeness = min(1.0, features.events_analyzed / 50.0) if features.events_analyzed > 0 else 0.5
 
         return features
@@ -263,9 +268,10 @@ class CricketFeatureBuilder:
 
         Static method since it only uses the features object passed as argument.
         """
-        # Overs label
-        overs_int = int(features.overs_completed)
-        balls = int(round((features.overs_completed - overs_int) * 10))
+        # Overs label - handle None case
+        overs = features.overs_completed if features.overs_completed is not None else 0.0
+        overs_int = int(overs)
+        balls = int(round((overs - overs_int) * 10))
         features.overs_completed_label = f"{overs_int}.{balls}" if overs_int > 0 or balls > 0 else "0.0"
 
         # Runs required (simple calculation)
@@ -314,15 +320,17 @@ class CricketFeatureBuilder:
         # - Late stage of innings (death overs)
         # - Key wicket situations
 
-        overs = features.overs_completed
-        wickets = features.batting_wickets
-        run_rate_diff = abs(features.current_run_rate - features.required_run_rate) if features.required_run_rate else 0
+        overs = features.overs_completed if features.overs_completed is not None else 0.0
+        wickets = features.batting_wickets if features.batting_wickets else 0
+        curr_rr = features.current_run_rate if features.current_run_rate is not None else 0.0
+        req_rr = features.required_run_rate if features.required_run_rate is not None else 0.0
+        run_rate_diff = abs(curr_rr - req_rr) if req_rr else 0
 
         # Death overs pressure (last 5 overs of T20)
         is_death_overs = overs >= 15.0 and features.format_type == "T20"
 
         # Close match pressure
-        close_match = run_rate_diff < 2.0 if features.required_run_rate else False
+        close_match = run_rate_diff < 2.0 if req_rr else False
 
         # High wicket pressure
         high_wicket_pressure = wickets >= 6

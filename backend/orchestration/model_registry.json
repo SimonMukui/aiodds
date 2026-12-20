@@ -123,9 +123,89 @@
     "file_size": 1926,
     "extraction_timestamp": "2026-12-19T04:52:48.164998+00:00"
   },
+  "soccer:soccer_baseline_logistic:v1": {
+    "disclaimer": "15 records (5 per sport) are mock-provider generated, not production-ready. These records support software verification only and do not establish predictive accuracy.",
+    "model_id": "soccer_baseline_logistic",
+    "sport": "soccer",
+    "version": "v1",
+    "feature_schema_version": "35-feature-v1",
+    "training_record_count": 3,
+    "test_record_count": 2,
+    "prediction_task": "match_winner",
+    "hyperparameters": {
+      "epochs": 200,
+      "learning_rate": 0.0005,
+      "batch_size": 32
+    },
+    "metrics_summary": {},
+    "verification_status": "EXTRACTION_VERIFIED",
+    "sport_separation": {
+      "sport": "soccer",
+      "includes_cricket_format_split": false,
+      "format_subgroups": null
+    },
+    "evidence_references": [
+      {
+        "type": "commit_hash",
+        "reference": "wf_baseline_v1",
+        "verified": false
+      }
+    ],
+    "reproducibility_metadata": {
+      "seed": 42,
+      "split_strategy": "chronologic_split",
+      "evidence_commit": "wf_baseline_v1"
+    },
+    "created_at": "2026-12-19T02:30:56.365181+00:00",
+    "artifact_path": "app/sports/soccer/models/soccer_baseline_logistic/v1.pkl",
+    "lifecycle_status": "ACTIVE",
+    "checksum": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+    "file_size": 1179,
+    "extraction_timestamp": "2026-12-19T04:52:48.164998+00:00"
+  },
+  "baseball:baseball_baseline_logistic:v1": {
+    "disclaimer": "15 records (5 per sport) are mock-provider generated, not production-ready. These records support software verification only and do not establish predictive accuracy.",
+    "model_id": "baseball_baseline_logistic",
+    "sport": "baseball",
+    "version": "v1",
+    "feature_schema_version": "51-feature-v1",
+    "training_record_count": 3,
+    "test_record_count": 2,
+    "prediction_task": "match_winner",
+    "hyperparameters": {
+      "epochs": 200,
+      "learning_rate": 0.0005,
+      "batch_size": 32
+    },
+    "metrics_summary": {},
+    "verification_status": "EXTRACTION_VERIFIED",
+    "sport_separation": {
+      "sport": "baseball",
+      "includes_cricket_format_split": false,
+      "format_subgroups": null
+    },
+    "evidence_references": [
+      {
+        "type": "commit_hash",
+        "reference": "wf_baseline_v1",
+        "verified": false
+      }
+    ],
+    "reproducibility_metadata": {
+      "seed": 42,
+      "split_strategy": "chronologic_split",
+      "evidence_commit": "wf_baseline_v1"
+    },
+    "created_at": "2026-12-19T02:30:56.365181+00:00",
+    "artifact_path": "app/sports/baseball/models/baseball_baseline_logistic/v1.pkl",
+    "lifecycle_status": "ACTIVE",
+    "checksum": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+    "file_size": 1179,
+    "extraction_timestamp": "2026-12-19T04:52:48.164998+00:00"
+  },
   "_metadata": {
     "last_updated": "2026-12-19T04:52:48.165002+00:00",
     "extraction_method": "extract_model_artifacts.py",
-    "artifacts_extracted": 3
+    "artifacts_extracted": 5
   }
 }

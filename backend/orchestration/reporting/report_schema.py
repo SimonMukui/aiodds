@@ -287,10 +287,10 @@ MOCK_DATA_DISCLAIMER = (
 )
 
 # Expected feature counts per sport (72a6 architecture)
-EXPECTED_FEATURE_COUNTS = {"basketball": 35, "cricket": 35, "volleyball": 56}
+EXPECTED_FEATURE_COUNTS = {"basketball": 35, "cricket": 35, "tennis": 35, "volleyball": 56}
 
 # Sports that must remain isolated (72a6 Section 5)
-ISOLATED_SPORTS = {"basketball", "cricket", "volleyball"}
+ISOLATED_SPORTS = {"basketball", "cricket", "tennis", "volleyball"}
 
 # Cricket formats that must never be aggregated (72a6 Section 5)
 CRICKET_FORMATS = {"T20", "ODI", "Test"}

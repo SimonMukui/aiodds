@@ -54,6 +54,22 @@ class TestModelLoader:
             assert model.metadata.feature_count > 0
             assert model.metadata.last_loaded_at is not None
 
+    def test_load_soccer_model(self, loader):
+        """Test loading soccer model from pickle file."""
+        model = loader.load_model(Sport.SOCCER, "v1")
+        assert model is not None
+        assert isinstance(model, BaselineModel)
+        assert model.metadata.sport == "soccer"
+        assert "home_win_prob" in model.predict_proba({})
+
+    def test_load_baseball_model(self, loader):
+        """Test loading baseball model from pickle file."""
+        model = loader.load_model(Sport.BASEBALL, "v1")
+        assert model is not None
+        assert isinstance(model, BaselineModel)
+        assert model.metadata.sport == "baseball"
+        assert "home_win_prob" in model.predict_proba({})
+
 
 class TestModelFeatureCount:
     """Test that model feature counts match sport feature classes."""
@@ -80,6 +96,18 @@ class TestModelFeatureCount:
         model = loader.load_model(Sport.VOLLEYBALL, "v1")
         assert model is not None
         assert model.metadata.feature_count == 56
+
+    def test_soccer_feature_count(self, loader):
+        """Soccer model should have 35 features."""
+        model = loader.load_model(Sport.SOCCER, "v1")
+        assert model is not None
+        assert model.metadata.feature_count == 35
+
+    def test_baseball_feature_count(self, loader):
+        """Baseball model should have 51 features."""
+        model = loader.load_model(Sport.BASEBALL, "v1")
+        assert model is not None
+        assert model.metadata.feature_count == 51
 
 
 class TestModelPrediction:
@@ -144,7 +172,7 @@ class TestModelPickleDeserialization:
         """Test that pickle files can be loaded when MockModel is registered."""
         project_root = PROJECT_ROOT
 
-        for sport in ["basketball", "cricket", "volleyball"]:
+        for sport in ["basketball", "cricket", "volleyball", "soccer", "baseball"]:
             pickle_file = project_root / "app" / "sports" / sport / "models" / f"{sport}_baseline_logistic" / "v1.pkl"
             if pickle_file.exists():
                 # MockModel must be registered in sys.modules['__main__'] before loading

@@ -13,6 +13,7 @@ class SportCode(StrEnum):
     BASKETBALL = "basketball"
     CRICKET = "cricket"
     SOCCER = "soccer"
+    BASEBALL = "baseball"
 
 
 class MarketType(StrEnum):
@@ -160,6 +161,55 @@ SPORT_CONFIGS: dict[SportCode, SportConfig] = {
             "run_rate", "required_run_rate", "wickets_in_hand", "partnership",
             "batting_strength", "bowling_strength", "pitch_condition",
             "weather_impact", "powerplay_performance", "death_overs_skill"
+        ],
+    ),
+    SportCode.BASEBALL: SportConfig(
+        code=SportCode.BASEBALL,
+        name="Baseball",
+        period_type=PeriodType.INNING,
+        max_periods=9,
+        winning_periods=0,
+        scoring_unit="point",
+        rally_scoring=False,
+        has_clock=False,
+        supported_markets=[
+            MarketType.MATCH_WINNER,
+            MarketType.TOTAL_POINTS,
+            MarketType.OVER_UNDER,
+        ],
+        has_rotations=True,
+        has_player_positions=True,
+        has_home_advantage=True,
+        supports_live_betting=True,
+        momentum_window_seconds=300,
+        requires_detailed_events=True,
+        event_types=[
+            "at_bat", "run", "hit", "home_run", "strikeout", "walk",
+            "out", "error", "steal", "caught_stealing", "pickoff",
+            "inning", "substitution"
+        ],
+        model_features=[
+            "home_team_rating", "away_team_rating", "rating_diff",
+            "home_offensive_rating", "away_offensive_rating", "offensive_rating_diff",
+            "home_pitcher_era", "away_pitcher_era", "era_diff",
+            "home_bullpen_era", "away_bullpen_era",
+            "home_recent_win_rate", "away_recent_win_rate",
+            "home_recent_on_base_pct", "away_recent_on_base_pct",
+            "home_recent_slugging_pct", "away_recent_slugging_pct",
+            "home_batting_avg", "away_batting_avg",
+            "home_on_base_pct", "away_on_base_pct",
+            "home_slugging_pct", "away_slugging_pct",
+            "home_park_factor", "away_park_factor",
+            "home_wind_speed", "away_wind_speed", "humidity",
+            "home_days_rest", "away_days_rest",
+            "home_key_injured", "away_key_injured",
+            "umpire_strike_zone_width", "umpire_strike_zone_height",
+            "game_importance", "is_night",
+            "current_inning", "home_runs", "away_runs",
+            "home_hits", "away_hits", "home_errors", "away_errors",
+            "outs", "home_on_first", "away_on_first",
+            "home_on_second", "away_on_second", "home_on_third", "away_on_third",
+            "rest_days_diff",
         ],
     ),
 }

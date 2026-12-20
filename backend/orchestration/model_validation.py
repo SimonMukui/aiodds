@@ -22,12 +22,16 @@ from orchestration.dataset_prep import (
     chronologic_split,
     stratified_split_by_format,
     ingest_all_basketball_matches,
+    ingest_all_baseball_matches,
     ingest_all_cricket_matches,
+    ingest_all_soccer_matches,
     ingest_all_volleyball_matches,
 )
 from orchestration.training_config import (  # type: ignore[no-redef]
     BASKETBALL_CONFIG,
+    BASEBALL_CONFIG,
     CRICKET_CONFIG,
+    SOCCER_CONFIG,
     VOLLEYBALL_CONFIG,
     default_config,
     set_seed,
@@ -368,11 +372,7 @@ def _prob_for_class(prob: float, n_classes: int, true_class_idx: int, eps: float
     # prob is the model's confidence in the true class
     # distribute (1 - prob) equally among other classes
     mass_to_true = max(min(prob, 1.0 - eps), eps)
-    mass_to_others = 1.0 - mass_to_true
-    mass_to_others / (n_classes - 1) if n_classes > 1 else 0.0
-    # true_class gets mass_to_true + other_mass (since it also receives the
-    # small share from the "other" distribution — actually no, true_class
-    # already has mass_to_true, so we just return that)
+    # Return the probability allocated to the true class for log loss computation
     return mass_to_true
 
 
@@ -535,7 +535,7 @@ def validate_records(
     - Each record has 'label' key
     - Feature vectors have the correct length for the sport
     """
-    expected_lengths = {"basketball": 35, "cricket": 35, "volleyball": 56}
+    expected_lengths = {"basketball": 35, "cricket": 35, "soccer": 35, "volleyball": 56, "baseball": 51}
 
     if not records:
         return False
@@ -637,6 +637,8 @@ def run_baseline_evaluation(
             config = CRICKET_CONFIG
         elif sport == "volleyball":
             config = VOLLEYBALL_CONFIG
+        elif sport == "baseball":
+            config = BASEBALL_CONFIG
         else:
             config = default_config
 
@@ -805,12 +807,14 @@ def run_baseline_evaluation(
 def setup_validation_benchmark(
     basketball_match_ids: list[str],
     cricket_match_ids: list[str],
+    soccer_match_ids: list[str],
+    baseball_match_ids: list[str],
     volleyball_match_ids: list[str],
     seed: int = 42,
 ) -> dict[str, Any]:
-    """Set up validation benchmark across all three sports.
+    """Set up validation benchmark across all five sports.
 
-    Runs baseline evaluation for basketball, cricket, and volleyball using
+    Runs baseline evaluation for basketball, cricket, soccer, baseball, and volleyball using
     sport-appropriate splits and strategies. Each sport maintains independent
     schemas, targets, and evaluation logic.
 
@@ -820,6 +824,10 @@ def setup_validation_benchmark(
         Match IDs for basketball.
     cricket_match_ids : List[str]
         Match IDs for cricket.
+    soccer_match_ids : List[str]
+        Match IDs for soccer.
+    baseball_match_ids : List[str]
+        Match IDs for baseball.
     volleyball_match_ids : List[str]
         Match IDs for volleyball.
     seed : int, default 42
@@ -828,7 +836,7 @@ def setup_validation_benchmark(
     Returns
     -------
     Dict[str, Any]
-        Validation benchmark results across all three sports.
+        Validation benchmark results across all five sports.
     """
     set_seed(seed)
 
@@ -841,6 +849,15 @@ def setup_validation_benchmark(
     # Cricket validation
     cricket_records = ingest_all_cricket_matches(cricket_match_ids)
     results["cricket"] = run_baseline_evaluation(cricket_records, "cricket", seed=seed)
+
+    # Soccer validation
+    soccer_records = ingest_all_soccer_matches(soccer_match_ids)
+    filtered_records = [r for r in soccer_records if r is not None]
+    results["soccer"] = run_baseline_evaluation(filtered_records, "soccer", seed=seed)
+
+    # Baseball validation
+    baseball_records = ingest_all_baseball_matches(baseball_match_ids)
+    results["baseball"] = run_baseline_evaluation(baseball_records, "baseball", seed=seed)
 
     # Volleyball validation
     volleyball_records = ingest_all_volleyball_matches(volleyball_match_ids)

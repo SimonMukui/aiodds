@@ -25,11 +25,11 @@ class Sport(Base):
     updated_at: Mapped[datetime] = mapped_column(default=lambda: datetime.now(UTC), onupdate=lambda: datetime.now(UTC), nullable=False)
 
     # Relationships
-    competitions: Mapped[list["Competition"]] = relationship("Competition", back_populates="sport")  # noqa: F821
-    venues: Mapped[list["Venue"]] = relationship("Venue", back_populates="sport")  # noqa: F821
-    teams: Mapped[list["Team"]] = relationship("Team", back_populates="sport")  # noqa: F821
-    players: Mapped[list["Player"]] = relationship("Player", back_populates="sport")  # noqa: F821
-    matches: Mapped[list["Match"]] = relationship("Match", back_populates="sport")  # noqa: F821
+    competitions: Mapped[list[Competition]] = relationship("Competition", back_populates="sport")  # noqa: F821
+    venues: Mapped[list[Venue]] = relationship("Venue", back_populates="sport")  # noqa: F821
+    teams: Mapped[list[Team]] = relationship("Team", back_populates="sport")  # noqa: F821
+    players: Mapped[list[Player]] = relationship("Player", back_populates="sport")  # noqa: F821
+    matches: Mapped[list[Match]] = relationship("Match", back_populates="sport")  # noqa: F821
 
     def __repr__(self) -> str:
         return f"<Sport(code='{self.code}', name='{self.name}')>"
