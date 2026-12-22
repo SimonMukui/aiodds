@@ -38,3 +38,26 @@ docker-compose.yml
 
 # Artifacts
 *.artifact.*
+
+# Vitest cache and results
+.vitest/
+node_modules/.vitest-cache/
+frontend/node_modules/.vite/vitest/
+
+# Vite
+.vite/
+frontend/node_modules/.vite/
+
+# Lock files (generated)
+backend/uv.lock
+
+# Local test output
+backend/pip_output.txt
+backend/test_output.txt
+
+# IDE-specific test files
+frontend/src/node_modules/
+frontend/src/test/simple.test.tsx
+
+# Generated deployment scripts (in scripts/deploy/ when they are auto-generated)
+# Keep: scripts/deploy/.gitignore
