@@ -49,12 +49,12 @@ class Player(Base):
     )
 
     # Relationships
-    sport: Mapped["Sport"] = relationship("Sport", back_populates="players")
-    team: Mapped["Team | None"] = relationship("Team", back_populates="players")
-    match_participants_as_coach: Mapped[list["MatchParticipant"]] = relationship(
+    sport: Mapped[Sport] = relationship("Sport", back_populates="players")
+    team: Mapped[Team | None] = relationship("Team", back_populates="players")
+    match_participants_as_coach: Mapped[list[MatchParticipant]] = relationship(
         "MatchParticipant", foreign_keys="MatchParticipant.coach_id"
     )
-    tennis_ratings: Mapped["TennisPlayerRating | None"] = relationship(
+    tennis_ratings: Mapped[TennisPlayerRating | None] = relationship(
         "TennisPlayerRating", back_populates="player", uselist=False
     )
 

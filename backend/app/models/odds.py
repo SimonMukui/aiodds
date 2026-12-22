@@ -32,8 +32,8 @@ class Odds(Base):
     raw_data: Mapped[dict] = mapped_column(JSONB, default=dict, nullable=True)
     created_at: Mapped[datetime] = mapped_column(default=lambda: datetime.now(UTC), nullable=False)
 
-    match: Mapped["Match"] = relationship("Match", back_populates="odds")  # noqa: F821
-    opportunities: Mapped["Opportunity"] = relationship("Opportunity", back_populates="odds", uselist=False)  # noqa: F821
+    match: Mapped[Match] = relationship("Match", back_populates="odds")  # noqa: F821
+    opportunities: Mapped[Opportunity] = relationship("Opportunity", back_populates="odds", uselist=False)  # noqa: F821
 
     __table_args__ = (
         Index("ix_odds_match_bookmaker_market", "match_id", "bookmaker", "market_type"),
@@ -76,7 +76,7 @@ class OddsHistory(Base):
     change_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
     timestamp: Mapped[datetime] = mapped_column(DateTime, nullable=False, index=True)
 
-    match: Mapped["Match"] = relationship("Match")
+    match: Mapped[Match] = relationship("Match")
 
     __table_args__ = (
         Index("ix_odds_history_match_timestamp", "match_id", "timestamp"),

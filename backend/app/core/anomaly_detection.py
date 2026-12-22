@@ -8,10 +8,10 @@ unusual prediction patterns, model degradation, and system anomalies.
 import logging
 import math
 from collections import deque
-from datetime import datetime, UTC, timedelta
 from dataclasses import dataclass
-from enum import Enum
-from typing import Any, Deque, Dict, List, Optional
+from datetime import UTC, datetime, timedelta
+from enum import StrEnum
+from typing import Optional
 
 logger = logging.getLogger(__name__)
 
@@ -32,7 +32,7 @@ class AnomalyScore:
 
 # --- Prediction Anomaly Types ---
 
-class PredictionAnomalyType(str, Enum):
+class PredictionAnomalyType(StrEnum):
     """Types of prediction anomalies that can be detected."""
     UNUSUAL_PROBABILITY = "unusual_probability"  # Extreme win probability
     HIGH_CONFIDENCE_MISMATCH = "high_confidence_mismatch"  # High confidence but extreme odds
@@ -42,7 +42,7 @@ class PredictionAnomalyType(str, Enum):
     OUTLIER_LATENCY = "outlier_latency"  # Latency outside normal range
 
 
-class AnomalySeverity(str, Enum):
+class AnomalySeverity(StrEnum):
     """Severity levels for detected anomalies."""
     LOW = "low"
     MEDIUM = "medium"
@@ -62,7 +62,7 @@ class PredictionAnomaly:
     threshold: float  # The threshold that was exceeded
     message: str  # Human-readable description
     timestamp: datetime
-    request_id: Optional[str] = None
+    request_id: str | None = None
 
 
 # --- Singleton Instance ---
@@ -97,13 +97,13 @@ class AnomalyDetector:
 
     def __init__(self):
         # Per-sport probability history (sliding window)
-        self._probability_history: Dict[str, Deque[float]] = {}
+        self._probability_history: dict[str, deque[float]] = {}
         # Per-sport latency history
-        self._latency_history: Dict[str, Deque[float]] = {}
+        self._latency_history: dict[str, deque[float]] = {}
         # Per-sport success rate history
-        self._success_rate_history: Dict[str, Deque[float]] = {}
+        self._success_rate_history: dict[str, deque[float]] = {}
         # Per-sport request rate history (requests per minute)
-        self._request_rate_history: Dict[str, Deque[float]] = {}
+        self._request_rate_history: dict[str, deque[float]] = {}
 
         # Baseline thresholds (can be calibrated per sport)
         self._probability_threshold: float = 3.0  # z-score threshold for unusual probability
@@ -112,7 +112,7 @@ class AnomalyDetector:
         self._request_rate_deviation: float = 2.0  # z-score for rate abnormality
 
         # Track last alert per anomaly type/sport to avoid flooding
-        self._last_alert: Dict[str, datetime] = {}
+        self._last_alert: dict[str, datetime] = {}
         self._alert_cooldown: timedelta = timedelta(minutes=5)
 
     # --- Probability Anomaly Detection ---
@@ -122,8 +122,8 @@ class AnomalyDetector:
         sport: str,
         probability: float,
         model_version: str = "v1",
-        request_id: Optional[str] = None,
-    ) -> Optional[PredictionAnomaly]:
+        request_id: str | None = None,
+    ) -> PredictionAnomaly | None:
         """Detect unusually extreme win probabilities.
 
         Extremely high or low home win probabilities (e.g., > 0.95 or < 0.05)
@@ -144,10 +144,7 @@ class AnomalyDetector:
         std_dev = math.sqrt(variance) if variance > 0 else 1.0
 
         # Calculate z-score
-        if std_dev > 0:
-            z_score = abs(probability - mean) / std_dev
-        else:
-            z_score = 0.0
+        z_score = abs(probability - mean) / std_dev if std_dev > 0 else 0.0
 
         # Check for extremely extreme probabilities
         is_extreme = probability > 0.95 or probability < 0.05
@@ -191,8 +188,8 @@ class AnomalyDetector:
         sport: str,
         latency_ms: float,
         model_version: str = "v1",
-        request_id: Optional[str] = None,
-    ) -> Optional[PredictionAnomaly]:
+        request_id: str | None = None,
+    ) -> PredictionAnomaly | None:
         """Detect unusually slow prediction requests."""
 
         key = f"{sport}_{model_version}"
@@ -209,10 +206,7 @@ class AnomalyDetector:
         variance = sum((l - mean) ** 2 for l in latencies) / len(latencies)
         std_dev = math.sqrt(variance) if variance > 0 else 1.0
 
-        if std_dev > 0:
-            z_score = (latency_ms - mean) / std_dev
-        else:
-            z_score = 0.0
+        z_score = (latency_ms - mean) / std_dev if std_dev > 0 else 0.0
 
         # Also check absolute latency threshold (e.g., > 5 seconds)
         is_abs_slow = latency_ms > 5000  # 5 seconds
@@ -253,8 +247,8 @@ class AnomalyDetector:
         sport: str,
         success_rate: float,
         model_version: str = "v1",
-        request_id: Optional[str] = None,
-    ) -> Optional[PredictionAnomaly]:
+        request_id: str | None = None,
+    ) -> PredictionAnomaly | None:
         """Detect sudden model performance degradation.
 
         A success rate dropping below expected baseline by > 10% indicates
@@ -318,8 +312,8 @@ class AnomalyDetector:
         sport: str,
         requests_per_minute: float,
         model_version: str = "v1",
-        request_id: Optional[str] = None,
-    ) -> Optional[PredictionAnomaly]:
+        request_id: str | None = None,
+    ) -> PredictionAnomaly | None:
         """Detect unusual request volume patterns."""
 
         key = f"{sport}_{model_version}"
@@ -336,10 +330,7 @@ class AnomalyDetector:
         variance = sum((r - mean) ** 2 for r in rates) / len(rates)
         std_dev = math.sqrt(variance) if variance > 0 else 1.0
 
-        if std_dev > 0:
-            z_score = (requests_per_minute - mean) / std_dev
-        else:
-            z_score = 0.0
+        z_score = (requests_per_minute - mean) / std_dev if std_dev > 0 else 0.0
 
         is_abnormal = abs(z_score) > self._request_rate_deviation
 
@@ -380,8 +371,8 @@ class AnomalyDetector:
         confidence: str,
         probability: float,
         model_version: str = "v1",
-        request_id: Optional[str] = None,
-    ) -> Optional[PredictionAnomaly]:
+        request_id: str | None = None,
+    ) -> PredictionAnomaly | None:
         """Detect high confidence predictions with extreme probabilities.
 
         A high confidence prediction with an extremely skewed probability
@@ -429,17 +420,17 @@ class AnomalyDetector:
     def detect_all_anomalies(
         self,
         sport: str,
-        probability: Optional[float] = None,
-        latency_ms: Optional[float] = None,
-        success_rate: Optional[float] = None,
-        requests_per_minute: Optional[float] = None,
-        confidence: Optional[str] = None,
+        probability: float | None = None,
+        latency_ms: float | None = None,
+        success_rate: float | None = None,
+        requests_per_minute: float | None = None,
+        confidence: str | None = None,
         model_version: str = "v1",
-        request_id: Optional[str] = None,
-    ) -> List[PredictionAnomaly]:
+        request_id: str | None = None,
+    ) -> list[PredictionAnomaly]:
         """Detect all applicable anomalies for a prediction request."""
 
-        anomalies: List[PredictionAnomaly] = []
+        anomalies: list[PredictionAnomaly] = []
 
         if probability is not None:
             anomalies.append(

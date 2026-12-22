@@ -75,8 +75,8 @@ class Alert(Base):
     # Tracking
     version: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
 
-    match: Mapped["Match | None"] = relationship("Match", back_populates=None)  # noqa: F821
-    opportunity: Mapped["Opportunity | None"] = relationship("Opportunity", back_populates=None)  # noqa: F821
+    match: Mapped[Match | None] = relationship("Match", back_populates=None)  # noqa: F821
+    opportunity: Mapped[Opportunity | None] = relationship("Opportunity", back_populates=None)  # noqa: F821
 
     __table_args__ = (
         Index("ix_alerts_type_level_status", "alert_type", "level", "status"),

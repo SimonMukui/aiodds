@@ -1,17 +1,16 @@
 """Prediction metrics and observability for model serving."""
 
-import time
 import logging
+import time
 from collections import deque
-from datetime import datetime, UTC
 from dataclasses import dataclass, field
-from typing import Any, Deque, Dict, Optional
-from enum import Enum
+from datetime import UTC, datetime
+from enum import StrEnum
 
 logger = logging.getLogger(__name__)
 
 
-class PredictionStatus(str, Enum):
+class PredictionStatus(StrEnum):
     """Status of a prediction request."""
     SUCCESS = "success"
     FAILURE = "failure"
@@ -29,8 +28,8 @@ class PredictionRequest:
     timestamp: datetime
     latency_ms: float
     status: PredictionStatus
-    features_count: Optional[int] = None
-    error_message: Optional[str] = None
+    features_count: int | None = None
+    error_message: str | None = None
 
 
 @dataclass
@@ -45,11 +44,11 @@ class PredictionMetrics:
     invalid_input: int = 0
     total_latency_ms: float = 0.0
     avg_latency_ms: float = 0.0
-    min_latency_ms: float = float('inf')
+    min_latency_ms: float = float("inf")
     max_latency_ms: float = 0.0
-    prediction_rates: Dict[PredictionStatus, int] = field(default_factory=dict)
-    last_prediction: Optional[datetime] = None
-    first_prediction: Optional[datetime] = None
+    prediction_rates: dict[PredictionStatus, int] = field(default_factory=dict)
+    last_prediction: datetime | None = None
+    first_prediction: datetime | None = None
 
     def update(self, request: PredictionRequest) -> None:
         """Update metrics with a new prediction request."""
@@ -110,8 +109,8 @@ class PredictionMetricsCollector:
     MAX_HISTORY: int = 1000
 
     def __init__(self):
-        self._metrics: Dict[str, PredictionMetrics] = {}
-        self._request_history: Deque[PredictionRequest] = deque(maxlen=self.MAX_HISTORY)
+        self._metrics: dict[str, PredictionMetrics] = {}
+        self._request_history: deque[PredictionRequest] = deque(maxlen=self.MAX_HISTORY)
 
     def get_or_create_metrics(self, sport: str, model_version: str = "v1") -> PredictionMetrics:
         """Get or create metrics for a sport/model combination."""
@@ -126,31 +125,31 @@ class PredictionMetricsCollector:
         metrics.update(request)
         self._request_history.append(request)
 
-    def get_all_metrics(self) -> Dict[str, dict]:
+    def get_all_metrics(self) -> dict[str, dict]:
         """Get all aggregated metrics."""
         return {key: metrics.get_summary() for key, metrics in self._metrics.items()}
 
     def get_healthy_sports(self) -> list[str]:
         """Get list of sports with healthy prediction rates."""
         healthy = []
-        for key, metrics in self._metrics.items():
+        for metrics in self._metrics.values():
             if metrics.total_predictions > 0:
                 success_rate = metrics.successful_predictions / metrics.total_predictions
                 if success_rate >= 0.95:
                     healthy.append(metrics.sport)
         return healthy
 
-    def get_metrics_for_sport(self, sport: str) -> Optional[dict]:
+    def get_metrics_for_sport(self, sport: str) -> dict | None:
         """Get metrics for a specific sport across all model versions."""
         result = {}
-        for key, metrics in self._metrics.items():
+        for metrics in self._metrics.values():
             if metrics.sport == sport:
                 result[metrics.model_version] = metrics.get_summary()
         return result if result else None
 
 
 # Global instance
-_prediction_metrics: Optional[PredictionMetricsCollector] = None
+_prediction_metrics: PredictionMetricsCollector | None = None
 
 
 def get_prediction_metrics() -> PredictionMetricsCollector:
@@ -166,8 +165,8 @@ def record_prediction_request(
     model_version: str = "v1",
     status: PredictionStatus = PredictionStatus.SUCCESS,
     latency_ms: float = 0.0,
-    features_count: Optional[int] = None,
-    error_message: Optional[str] = None,
+    features_count: int | None = None,
+    error_message: str | None = None,
 ) -> None:
     """Convenience function to record a prediction request."""
     collector = get_prediction_metrics()

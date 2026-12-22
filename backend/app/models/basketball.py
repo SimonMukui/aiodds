@@ -6,9 +6,9 @@ This module re-exports all basketball models for backward compatibility.
 
 from app.sports.basketball.models import (
     BasketballMatchState,
+    BasketballPeriodType,
     BasketballSetStats,
     BasketballTeamRating,
-    BasketballPeriodType,
 )
 
 __all__ = [

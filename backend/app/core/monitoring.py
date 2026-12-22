@@ -1,10 +1,8 @@
 """Monitoring and performance tracking for the application."""
 
-import time
 import logging
+import time
 from collections import deque
-from datetime import datetime, UTC
-from typing import Deque, Dict, Optional
 
 logger = logging.getLogger(__name__)
 
@@ -16,9 +14,9 @@ class PerformanceMonitor:
     MAX_HISTORY: int = 1000
 
     def __init__(self):
-        self._request_timestamps: Dict[str, Deque[float]] = {}
-        self._endpoint_counts: Dict[str, int] = {}
-        self._endpoint_latencies: Dict[str, Deque[float]] = {}
+        self._request_timestamps: dict[str, deque[float]] = {}
+        self._endpoint_counts: dict[str, int] = {}
+        self._endpoint_latencies: dict[str, deque[float]] = {}
 
     def record_request(self, endpoint: str, latency_ms: float) -> None:
         """Record a request's latency and count for an endpoint."""
@@ -31,7 +29,7 @@ class PerformanceMonitor:
         self._endpoint_counts[endpoint] += 1
         self._endpoint_latencies[endpoint].append(latency_ms)
 
-    def get_endpoint_stats(self, endpoint: str) -> Optional[dict]:
+    def get_endpoint_stats(self, endpoint: str) -> dict | None:
         """Get statistics for a specific endpoint."""
         if endpoint not in self._endpoint_counts:
             return None
@@ -90,7 +88,7 @@ class PerformanceMonitor:
 
 
 # Global instance
-_performance_monitor: Optional[PerformanceMonitor] = None
+_performance_monitor: PerformanceMonitor | None = None
 
 
 def get_performance_monitor() -> PerformanceMonitor:

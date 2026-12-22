@@ -5,11 +5,11 @@ This module re-exports all cricket models for backward compatibility.
 """
 
 from app.sports.cricket.models import (
-    CricketMatchState,
-    CricketTeamRating,
+    CricketFormat,
     CricketInnings,
     CricketInningsBreakdown,
-    CricketFormat,
+    CricketMatchState,
+    CricketTeamRating,
 )
 
 __all__ = [

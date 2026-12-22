@@ -94,7 +94,6 @@ class MockModel:
                 "away_goals_conceded_last_5",
                 "home_goal_diff_last_5",
                 "away_goal_diff_last_5",
-                # Head-to-head (6)
                 "h2h_home_wins",
                 "h2h_away_wins",
                 "h2h_draws",
@@ -110,7 +109,6 @@ class MockModel:
                 "home_league_position",
                 "away_league_position",
                 "position_diff",
-                # Motivation/context (2)
                 "home_motivation_factor",
                 "away_motivation_factor",
                 # Match importance (1)
@@ -228,9 +226,9 @@ class MockModel:
         Returns:
             Probability array with shape (n_samples, 2) where column 1 is P(home win)
         """
-        X = np.asarray(X)
-        if X.ndim == 1:
-            X = X.reshape(1, -1)
+        x = np.asarray(X)
+        if x.ndim == 1:
+            x = x.reshape(1, -1)
 
         # Ensure coef_ is proper 2D array
         coef = np.asarray(self.coef_)
@@ -390,16 +388,16 @@ class BaselineModel:
             Dictionary with home_win_prob and away_win_prob
         """
         # Ensure all features are present
-        X = np.zeros(len(self._feature_names))
+        x = np.zeros(len(self._feature_names))
         for i, name in enumerate(self._feature_names):
-            X[i] = features.get(name, 0.0)
+            x[i] = features.get(name, 0.0)
 
         # Convert to 2D array for predict_proba
-        X_2d = X.reshape(1, -1)
+        x_2d = x.reshape(1, -1)
 
         # Get probabilities using the model's predict_proba
         try:
-            proba = self._model.predict_proba(X_2d)[0]
+            proba = self._model.predict_proba(x_2d)[0]
             home_prob = float(proba[1])  # Probability of positive class (home win)
             away_prob = 1.0 - home_prob
         except Exception as e:
@@ -407,7 +405,7 @@ class BaselineModel:
             # Fallback: use simple linear combination
             coef = np.asarray(self._model.coef_).flatten()
             intercept = float(np.asarray(self._model.intercept_).flatten()[0])
-            linear = np.dot(X, coef) + intercept
+            linear = np.dot(x, coef) + intercept
             home_prob = 1.0 / (1.0 + np.exp(-linear))
             away_prob = 1.0 - home_prob
 
@@ -458,11 +456,11 @@ class BaselineModelLoader:
         """Initialize the model loader.
 
         Args:
-            project_root: Path to the project root. Defaults to current working directory.
+            project_root: Path to the project root. Defaults to auto-detected.
         """
         if project_root is None:
-            # Default to current working directory (project root where app/ lives)
-            project_root = Path.cwd()
+            # Auto-detect project root
+            project_root = self._find_project_root()
         self._project_root = Path(project_root)
         self._models: dict[str, BaselineModel] = {}  # sport:version -> model
         self._loading_errors: dict[str, str] = {}  # sport:version -> error message
@@ -471,6 +469,72 @@ class BaselineModelLoader:
     def project_root(self) -> Path:
         """Get the project root directory."""
         return self._project_root
+
+    def _find_project_root(self) -> Path:
+        """Find the project root by looking for the app directory."""
+        # Check common project root locations
+        cwd = Path.cwd()
+
+        # If we're in backend/ directory, project root is parent
+        if cwd.name == "backend" and (cwd.parent / "frontend").exists():
+            return cwd.parent
+
+        # Check if we're in backend directory and project root is two levels up
+        if cwd.name == "backend" and cwd.parent.name not in ("app", "tests"):
+            # We might be in backend/app/... or backend/tests/...
+            if (cwd.parent.parent / "frontend").exists():
+                return cwd.parent.parent
+            # Or we might be directly in the backend folder, project root is parent
+            if (cwd / "app").exists():
+                return cwd
+
+        # Look for project markers
+        current = cwd
+        while current.parent != current:
+            # Check for frontend directory (project marker)
+            if (current / "frontend").exists() and (current / "backend").exists():
+                return current
+            # Check for specific files that indicate project root
+            if (current / "CLAUDE.md").exists():
+                return current
+            current = current.parent
+
+        # Default: if app/ directory exists in cwd, use it as project root
+        if (cwd / "app").exists():
+            return cwd
+
+        # Fallback to parent of backend if we're in a nested structure
+        return cwd
+
+    def _get_model_path(self, sport: Sport, version: str = "v1") -> Path:
+        """Get the file path for a model.
+
+        Args:
+            sport: Sport enum
+            version: Model version string
+
+        Returns:
+            Path object to the model pickle file
+        """
+        model_subdir = f"{sport.value}_baseline_logistic"
+        model_filename = f"{version}.pkl"
+
+        # Define possible model paths in order of preference
+        possible_paths = [
+            # Location 1: artifacts/models/ at project root level (for basketball, cricket, volleyball)
+            self._project_root / "artifacts" / "models" / model_subdir / model_filename,
+            # Location 2: backend/app/sports/*/models/ (standard backend structure)
+            self._project_root / "backend" / "app" / "sports" / sport.value / "models" / model_subdir / model_filename,
+            # Location 3: app/sports/*/models/ (if running from project root)
+            self._project_root / "app" / "sports" / sport.value / "models" / model_subdir / model_filename,
+        ]
+
+        # Return first existing path, or first path if none exist (will fail with clear error)
+        for path in possible_paths:
+            if path.exists():
+                return path
+
+        return possible_paths[0]  # Will fail at load time with clear error message
 
     @property
     def models(self) -> dict[str, BaselineModel]:
@@ -488,7 +552,24 @@ class BaselineModelLoader:
             Path object to the model pickle file
         """
         model_subdir = f"{sport.value}_baseline_logistic"
-        return self._project_root / "app" / "sports" / sport.value / "models" / model_subdir / f"{version}.pkl"
+        model_filename = f"{version}.pkl"
+
+        # Define possible model paths in order of preference
+        possible_paths = [
+            # Location 1: artifacts/models/ at project root level (for basketball, cricket, volleyball)
+            self._project_root / "artifacts" / "models" / model_subdir / model_filename,
+            # Location 2: backend/app/sports/*/models/ (standard backend structure)
+            self._project_root / "backend" / "app" / "sports" / sport.value / "models" / model_subdir / model_filename,
+            # Location 3: app/sports/*/models/ (if running from project root)
+            self._project_root / "app" / "sports" / sport.value / "models" / model_subdir / model_filename,
+        ]
+
+        # Return first existing path, or first path if none exist (will fail with clear error)
+        for path in possible_paths:
+            if path.exists():
+                return path
+
+        return possible_paths[0]  # Will fail at load time with clear error message
 
     def load_model(
         self,

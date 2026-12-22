@@ -34,9 +34,9 @@ class Venue(Base):
     updated_at: Mapped[datetime] = mapped_column(default=lambda: datetime.now(UTC), onupdate=lambda: datetime.now(UTC), nullable=False)
 
     # Relationships
-    sport: Mapped["Sport"] = relationship("Sport", back_populates="venues")  # noqa: F821
-    teams: Mapped[list["Team"]] = relationship("Team", back_populates="venue")  # noqa: F821
-    matches: Mapped[list["Match"]] = relationship("Match", back_populates="venue")  # noqa: F821
+    sport: Mapped[Sport] = relationship("Sport", back_populates="venues")  # noqa: F821
+    teams: Mapped[list[Team]] = relationship("Team", back_populates="venue")  # noqa: F821
+    matches: Mapped[list[Match]] = relationship("Match", back_populates="venue")  # noqa: F821
 
     def __repr__(self) -> str:
         return f"<Venue(name='{self.name}', city='{self.city}')>"

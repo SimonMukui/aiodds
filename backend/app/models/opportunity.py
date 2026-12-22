@@ -88,8 +88,8 @@ class Opportunity(Base):
     created_at: Mapped[datetime] = mapped_column(default=lambda: datetime.now(UTC), nullable=False)
     updated_at: Mapped[datetime] = mapped_column(default=lambda: datetime.now(UTC), onupdate=lambda: datetime.now(UTC), nullable=False)
 
-    match: Mapped["Match"] = relationship("Match", back_populates="opportunities")  # noqa: F821
-    odds: Mapped["Odds"] = relationship("Odds", back_populates="opportunities")  # noqa: F821
+    match: Mapped[Match] = relationship("Match", back_populates="opportunities")  # noqa: F821
+    odds: Mapped[Odds] = relationship("Odds", back_populates="opportunities")  # noqa: F821
 
     __table_args__ = (
         Index("ix_opportunities_match_status", "match_id", "status"),

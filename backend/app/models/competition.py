@@ -35,8 +35,8 @@ class Competition(Base):
     updated_at: Mapped[datetime] = mapped_column(default=lambda: datetime.now(UTC), onupdate=lambda: datetime.now(UTC), nullable=False)
 
     # Relationships
-    sport: Mapped["Sport"] = relationship("Sport", back_populates="competitions")  # noqa: F821
-    matches: Mapped[list["Match"]] = relationship("Match", back_populates="competition")  # noqa: F821
+    sport: Mapped[Sport] = relationship("Sport", back_populates="competitions")  # noqa: F821
+    matches: Mapped[list[Match]] = relationship("Match", back_populates="competition")  # noqa: F821
 
     __table_args__ = (
         UniqueConstraint("sport_id", "external_id", name="uq_competition_sport_external"),

@@ -52,23 +52,23 @@ class Match(Base):
     updated_at: Mapped[datetime] = mapped_column(default=lambda: datetime.now(UTC), onupdate=lambda: datetime.now(UTC), nullable=False)
 
     # Relationships
-    sport: Mapped["Sport"] = relationship("Sport", back_populates="matches")  # noqa: F821
-    competition: Mapped["Competition"] = relationship("Competition", back_populates="matches")  # noqa: F821
-    venue: Mapped["Venue | None"] = relationship("Venue", back_populates="matches")  # noqa: F821
-    home_team: Mapped["Team"] = relationship("Team", foreign_keys=[home_team_id], back_populates="home_matches")  # noqa: F821
-    away_team: Mapped["Team"] = relationship("Team", foreign_keys=[away_team_id], back_populates="away_matches")  # noqa: F821
-    winner: Mapped["Team | None"] = relationship("Team", foreign_keys=[winner_id])  # noqa: F821
-    participants: Mapped[list["MatchParticipant"]] = relationship("MatchParticipant", back_populates="match")  # noqa: F821
-    volleyball_state: Mapped["VolleyballMatchState | None"] = relationship("VolleyballMatchState", back_populates="match", uselist=False)  # noqa: F821
-    volleyball_set_stats: Mapped[list["VolleyballSetStats"]] = relationship("VolleyballSetStats", back_populates="match")  # noqa: F821
-    volleyball_events: Mapped[list["VolleyballMatchEvent"]] = relationship("VolleyballMatchEvent", back_populates="match")  # noqa: F821
-    basketball_state: Mapped["BasketballMatchState | None"] = relationship("BasketballMatchState", back_populates="match", uselist=False)  # noqa: F821
-    basketball_set_stats: Mapped[list["BasketballSetStats"]] = relationship("BasketballSetStats", back_populates="match")  # noqa: F821
-    cricket_match_state: Mapped["CricketMatchState | None"] = relationship("CricketMatchState", back_populates="match", uselist=False)  # noqa: F821
-    cricket_innings: Mapped[list["CricketInnings"]] = relationship("CricketInnings", back_populates="match")  # noqa: F821
-    tennis_state: Mapped["TennisMatchState | None"] = relationship("TennisMatchState", back_populates="match", uselist=False)  # noqa: F821
-    odds: Mapped[list["Odds"]] = relationship("Odds", back_populates="match")  # noqa: F821
-    opportunities: Mapped[list["Opportunity"]] = relationship("Opportunity", back_populates="match")  # noqa: F821
+    sport: Mapped[Sport] = relationship("Sport", back_populates="matches")  # noqa: F821
+    competition: Mapped[Competition] = relationship("Competition", back_populates="matches")  # noqa: F821
+    venue: Mapped[Venue | None] = relationship("Venue", back_populates="matches")  # noqa: F821
+    home_team: Mapped[Team] = relationship("Team", foreign_keys=[home_team_id], back_populates="home_matches")  # noqa: F821
+    away_team: Mapped[Team] = relationship("Team", foreign_keys=[away_team_id], back_populates="away_matches")  # noqa: F821
+    winner: Mapped[Team | None] = relationship("Team", foreign_keys=[winner_id])  # noqa: F821
+    participants: Mapped[list[MatchParticipant]] = relationship("MatchParticipant", back_populates="match")  # noqa: F821
+    volleyball_state: Mapped[VolleyballMatchState | None] = relationship("VolleyballMatchState", back_populates="match", uselist=False)  # noqa: F821
+    volleyball_set_stats: Mapped[list[VolleyballSetStats]] = relationship("VolleyballSetStats", back_populates="match")  # noqa: F821
+    volleyball_events: Mapped[list[VolleyballMatchEvent]] = relationship("VolleyballMatchEvent", back_populates="match")  # noqa: F821
+    basketball_state: Mapped[BasketballMatchState | None] = relationship("BasketballMatchState", back_populates="match", uselist=False)  # noqa: F821
+    basketball_set_stats: Mapped[list[BasketballSetStats]] = relationship("BasketballSetStats", back_populates="match")  # noqa: F821
+    cricket_match_state: Mapped[CricketMatchState | None] = relationship("CricketMatchState", back_populates="match", uselist=False)  # noqa: F821
+    cricket_innings: Mapped[list[CricketInnings]] = relationship("CricketInnings", back_populates="match")  # noqa: F821
+    tennis_state: Mapped[TennisMatchState | None] = relationship("TennisMatchState", back_populates="match", uselist=False)  # noqa: F821
+    odds: Mapped[list[Odds]] = relationship("Odds", back_populates="match")  # noqa: F821
+    opportunities: Mapped[list[Opportunity]] = relationship("Opportunity", back_populates="match")  # noqa: F821
 
     __table_args__ = (
         UniqueConstraint("sport_id", "external_id", name="uq_match_sport_external"),
@@ -108,9 +108,9 @@ class MatchParticipant(Base):
     updated_at: Mapped[datetime] = mapped_column(default=lambda: datetime.now(UTC), onupdate=lambda: datetime.now(UTC), nullable=False)
 
     # Relationships
-    match: Mapped["Match"] = relationship("Match", back_populates="participants")  # noqa: F821
-    team: Mapped["Team"] = relationship("Team", back_populates="match_participants")  # noqa: F821
-    coach: Mapped["Player | None"] = relationship("Player", overlaps="match_participants_as_coach")  # noqa: F821
+    match: Mapped[Match] = relationship("Match", back_populates="participants")  # noqa: F821
+    team: Mapped[Team] = relationship("Team", back_populates="match_participants")  # noqa: F821
+    coach: Mapped[Player | None] = relationship("Player", overlaps="match_participants_as_coach")  # noqa: F821
 
     __table_args__ = (
         UniqueConstraint("match_id", "team_id", name="uq_match_participant"),
