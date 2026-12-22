@@ -8,7 +8,7 @@ the patterns established in volleyball_features.py and basketball_features.py.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional
+from typing import Any
 
 
 @dataclass
@@ -50,13 +50,13 @@ class TennisMatchFeatures:
     h2h_away_wins: int = 0
     h2h_sets_home: int = 0
     h2h_sets_away: int = 0
-    h2h_last_5: List[int] = field(default_factory=lambda: [0, 0, 0, 0, 0])
+    h2h_last_5: list[int] = field(default_factory=lambda: [0, 0, 0, 0, 0])
     current_set: int = 1
     games_in_set: int = 0
 
     # Recent form (last 5-10 matches)
-    home_recent_form: List[int] = field(default_factory=lambda: [0, 0, 0, 0, 0])
-    away_recent_form: List[int] = field(default_factory=lambda: [0, 0, 0, 0, 0])
+    home_recent_form: list[int] = field(default_factory=lambda: [0, 0, 0, 0, 0])
+    away_recent_form: list[int] = field(default_factory=lambda: [0, 0, 0, 0, 0])
 
     # Serve statistics season averages
     home_aces_per_match: float = 0.0
@@ -137,17 +137,17 @@ class TennisMatchFeatures:
         """
         # Ranking and seeding differences - compute only if at default
         if self.ranking_diff == 0:
-            object.__setattr__(self, 'ranking_diff', self.home_ranking - self.away_ranking)
+            object.__setattr__(self, "ranking_diff", self.home_ranking - self.away_ranking)
         if self.seed_diff == 0:
-            object.__setattr__(self, 'seed_diff', self.home_seed - self.away_seed)
+            object.__setattr__(self, "seed_diff", self.home_seed - self.away_seed)
 
         # Recent form win rates - compute only if at default
         if self.home_recent_win_rate == 0.0:
             home_recent_win_rate = self._calculate_recent_form_pct(self.home_recent_form)
-            object.__setattr__(self, 'home_recent_win_rate', home_recent_win_rate)
+            object.__setattr__(self, "home_recent_win_rate", home_recent_win_rate)
         if self.away_recent_win_rate == 0.0:
             away_recent_win_rate = self._calculate_recent_form_pct(self.away_recent_form)
-            object.__setattr__(self, 'away_recent_win_rate', away_recent_win_rate)
+            object.__setattr__(self, "away_recent_win_rate", away_recent_win_rate)
 
         # Recent games for/against - compute from recent_form
         # home_recent_games_for = sum of 1s in home_recent_form (wins)
@@ -158,64 +158,64 @@ class TennisMatchFeatures:
         away_recent_games_against = len(self.away_recent_form) - away_recent_games_for
 
         if self.home_recent_games_for == 0:
-            object.__setattr__(self, 'home_recent_games_for', home_recent_games_for)
+            object.__setattr__(self, "home_recent_games_for", home_recent_games_for)
         if self.home_recent_games_against == 0:
-            object.__setattr__(self, 'home_recent_games_against', home_recent_games_against)
+            object.__setattr__(self, "home_recent_games_against", home_recent_games_against)
         if self.away_recent_games_for == 0:
-            object.__setattr__(self, 'away_recent_games_for', away_recent_games_for)
+            object.__setattr__(self, "away_recent_games_for", away_recent_games_for)
         if self.away_recent_games_against == 0:
-            object.__setattr__(self, 'away_recent_games_against', away_recent_games_against)
+            object.__setattr__(self, "away_recent_games_against", away_recent_games_against)
 
         # Aces differential - compute if at default
         if self.home_aces_diff == 0.0:
             aces_diff = self.home_aces_per_match - self.away_aces_per_match
-            object.__setattr__(self, 'home_aces_diff', aces_diff)
+            object.__setattr__(self, "home_aces_diff", aces_diff)
         if self.away_aces_diff == 0.0:
             away_aces_diff = self.home_aces_per_match - self.away_aces_per_match
-            object.__setattr__(self, 'away_aces_diff', -away_aces_diff)
+            object.__setattr__(self, "away_aces_diff", -away_aces_diff)
 
         # H2H derived values - compute if at default
         if self.sets_in_head2head == 0:
             sets_in_head2head = self.h2h_sets_home
-            object.__setattr__(self, 'sets_in_head2head', sets_in_head2head)
+            object.__setattr__(self, "sets_in_head2head", sets_in_head2head)
         if self.h2h_last_5_home_wins == 0:
             h2h_last_5_home_wins = sum(1 for r in self.h2h_last_5 if r == 1)
-            object.__setattr__(self, 'h2h_last_5_home_wins', h2h_last_5_home_wins)
+            object.__setattr__(self, "h2h_last_5_home_wins", h2h_last_5_home_wins)
         if self.h2h_last_5_away_wins == 0:
             h2h_last_5_away_wins = sum(1 for r in self.h2h_last_5 if r == 0)
-            object.__setattr__(self, 'h2h_last_5_away_wins', h2h_last_5_away_wins)
+            object.__setattr__(self, "h2h_last_5_away_wins", h2h_last_5_away_wins)
 
         # Break point conversion percentages
         if self.home_break_points_conversion_pct == 0.0:
             home_bp_pct = self._calculate_break_point_pct(
                 self.home_break_points_faced, self.home_break_points_converted
             )
-            object.__setattr__(self, 'home_break_points_conversion_pct', home_bp_pct)
+            object.__setattr__(self, "home_break_points_conversion_pct", home_bp_pct)
         if self.away_break_points_conversion_pct == 0.0:
             away_bp_pct = self._calculate_break_point_pct(
                 self.away_break_points_faced, self.away_break_points_converted
             )
-            object.__setattr__(self, 'away_break_points_conversion_pct', away_bp_pct)
+            object.__setattr__(self, "away_break_points_conversion_pct", away_bp_pct)
 
         # Break points saved - compute if at default
         if self.home_break_points_saved == 0:
             home_break_points_saved = int(max(0, self.home_break_points_faced - self.home_break_points_converted))
-            object.__setattr__(self, 'home_break_points_saved', home_break_points_saved)
+            object.__setattr__(self, "home_break_points_saved", home_break_points_saved)
         if self.away_break_points_saved == 0:
             away_break_points_saved = int(max(0, self.away_break_points_faced - self.away_break_points_converted))
-            object.__setattr__(self, 'away_break_points_saved', away_break_points_saved)
+            object.__setattr__(self, "away_break_points_saved", away_break_points_saved)
 
         # Momentum index based on recent form + h2h
         if self.home_momentum_index == 0.0:
             home_recent_win_rate = self._calculate_recent_form_pct(self.home_recent_form)
             h2h_rate_home = self.h2h_home_wins / max(self.h2h_matches_played, 1)
             home_momentum = home_recent_win_rate * 0.6 + h2h_rate_home * 0.4
-            object.__setattr__(self, 'home_momentum_index', home_momentum)
+            object.__setattr__(self, "home_momentum_index", home_momentum)
         if self.away_momentum_index == 0.0:
             away_recent_win_rate = self._calculate_recent_form_pct(self.away_recent_form)
             h2h_rate_away = self.h2h_away_wins / max(self.h2h_matches_played, 1)
             away_momentum = away_recent_win_rate * 0.6 + h2h_rate_away * 0.4
-            object.__setattr__(self, 'away_momentum_index', away_momentum)
+            object.__setattr__(self, "away_momentum_index", away_momentum)
 
         # Pressure index based on break points and current match state
         if self.home_pressure_index == 0.0:
@@ -226,24 +226,24 @@ class TennisMatchFeatures:
             away_momentum = self.away_momentum_index
             home_pressure = pressure * home_momentum
             away_pressure = pressure * away_momentum
-            object.__setattr__(self, 'home_pressure_index', home_pressure)
-            object.__setattr__(self, 'away_pressure_index', away_pressure)
+            object.__setattr__(self, "home_pressure_index", home_pressure)
+            object.__setattr__(self, "away_pressure_index", away_pressure)
 
         # Serve efficiency (weighted combination of first serve pts won & return pts won)
         if self.home_serve_efficiency == 0.0:
             home_serve_eff = self.home_first_serve_points_won * 0.6 + self.home_return_points_won * 0.4
-            object.__setattr__(self, 'home_serve_efficiency', home_serve_eff)
+            object.__setattr__(self, "home_serve_efficiency", home_serve_eff)
         if self.away_serve_efficiency == 0.0:
             away_serve_eff = self.away_first_serve_points_won * 0.6 + self.away_return_points_won * 0.4
-            object.__setattr__(self, 'away_serve_efficiency', away_serve_eff)
+            object.__setattr__(self, "away_serve_efficiency", away_serve_eff)
 
         # Return efficiency
         if self.home_return_efficiency == 0.0:
-            object.__setattr__(self, 'home_return_efficiency', self.home_return_points_won)
+            object.__setattr__(self, "home_return_efficiency", self.home_return_points_won)
         if self.away_return_efficiency == 0.0:
-            object.__setattr__(self, 'away_return_efficiency', self.away_return_points_won)
+            object.__setattr__(self, "away_return_efficiency", self.away_return_points_won)
 
-    def _calculate_recent_form_pct(self, form: List[int]) -> float:
+    def _calculate_recent_form_pct(self, form: list[int]) -> float:
         """Calculate win percentage from recent form list (1=win, 0=loss)."""
         if not form:
             return 0.0
@@ -256,7 +256,7 @@ class TennisMatchFeatures:
             return converted / faced
         return 0.0
 
-    def to_model_input(self) -> List[float]:
+    def to_model_input(self) -> list[float]:
         """Convert the 35 features to a flat list for model prediction.
 
         Returns:
@@ -342,9 +342,9 @@ class TennisFeatureBuilder:
         away_ranking: int,
         home_seed: int,
         away_seed: int,
-        h2h_data: Dict[str, Any],
-        home_recent_form: List[int],
-        away_recent_form: List[int],
+        h2h_data: dict[str, Any],
+        home_recent_form: list[int],
+        away_recent_form: list[int],
         home_aces_per_match: float,
         away_aces_per_match: float,
         home_double_faults_per_match: float,

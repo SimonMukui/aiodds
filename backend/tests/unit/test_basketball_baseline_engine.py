@@ -6,9 +6,9 @@ calibrate, and registration.
 
 from __future__ import annotations
 
+from unittest.mock import AsyncMock, MagicMock
+
 import pytest
-import numpy as np
-from unittest.mock import MagicMock, AsyncMock
 
 from app.analysis.basketball.baseline_engine import (
     BasketballBaselineModel,

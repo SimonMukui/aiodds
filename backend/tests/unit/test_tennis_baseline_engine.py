@@ -7,14 +7,15 @@ calibrate, save_model, load_model, and feature consistency.
 from __future__ import annotations
 
 import json
+
 import numpy as np
 import pytest
 
-from app.sports.tennis.features import TennisMatchFeatures
 from app.sports.tennis.baseline_engine import (
     TennisBaselineModel,
     register_tennis_baseline_model,
 )
+from app.sports.tennis.features import TennisMatchFeatures
 
 
 class TestTennisBaselineModelInitialization:
@@ -59,11 +60,11 @@ class TestTennisBaselineModelPredictPreMatch:
         """Test predict_pre_match with a trained model."""
         model = TennisBaselineModel()
         # Train the model with synthetic data
-        np.random.seed(42)
+        rng = np.random.default_rng(42)
         n_samples = 50
-        X = np.random.randn(n_samples, 35)
-        y = np.random.randint(0, 2, n_samples)
-        model.calibrate(X, y)
+        x = rng.standard_normal((n_samples, 35))
+        y = rng.integers(0, 2, n_samples)
+        model.calibrate(x, y)
 
         features = TennisMatchFeatures()
         result = model.predict_pre_match(features)
@@ -77,14 +78,14 @@ class TestTennisBaselineModelPredictPreMatch:
     def test_predict_pre_match_feature_count_mismatch(self) -> None:
         """Test predict_pre_match handles feature count mismatch gracefully."""
         model = TennisBaselineModel()
-        np.random.seed(42)
+        rng = np.random.default_rng(42)
         n_samples = 50
-        X = np.random.randn(n_samples, 35)
-        y = np.random.randint(0, 2, n_samples)
-        model.calibrate(X, y)
+        x = rng.standard_normal((n_samples, 35))
+        y = rng.integers(0, 2, n_samples)
+        model.calibrate(x, y)
 
         # Create features and manually corrupt the feature count
-        features = TennisMatchFeatures()
+        TennisMatchFeatures()
         # to_model_input always returns 35 features, so this tests the
         # length check path - but since len(model_input) == 35 == len(feature_names),
         # the mismatch won't trigger. This test documents expected behavior.
@@ -92,11 +93,11 @@ class TestTennisBaselineModelPredictPreMatch:
     def test_predict_pre_match_probability_range(self) -> None:
         """Test that probabilities are within valid range."""
         model = TennisBaselineModel()
-        np.random.seed(42)
+        rng = np.random.default_rng(42)
         n_samples = 50
-        X = np.random.randn(n_samples, 35)
-        y = np.random.randint(0, 2, n_samples)
-        model.calibrate(X, y)
+        x = rng.standard_normal((n_samples, 35))
+        y = rng.integers(0, 2, n_samples)
+        model.calibrate(x, y)
 
         features = TennisMatchFeatures()
         result = model.predict_pre_match(features)
@@ -124,11 +125,11 @@ class TestTennisBaselineModelPredictLive:
     def test_predict_live_with_set_context(self) -> None:
         """Test predict_live with set context adjustment."""
         model = TennisBaselineModel()
-        np.random.seed(42)
+        rng = np.random.default_rng(42)
         n_samples = 50
-        X = np.random.randn(n_samples, 35)
-        y = np.random.randint(0, 2, n_samples)
-        model.calibrate(X, y)
+        x = rng.standard_normal((n_samples, 35))
+        y = rng.integers(0, 2, n_samples)
+        model.calibrate(x, y)
 
         features = TennisMatchFeatures()
         set_context = {
@@ -149,11 +150,11 @@ class TestTennisBaselineModelPredictLive:
     def test_predict_live_no_context_returns_base(self) -> None:
         """Test predict_live without set_context returns base prediction."""
         model = TennisBaselineModel()
-        np.random.seed(42)
+        rng = np.random.default_rng(42)
         n_samples = 50
-        X = np.random.randn(n_samples, 35)
-        y = np.random.randint(0, 2, n_samples)
-        model.calibrate(X, y)
+        x = rng.standard_normal((n_samples, 35))
+        y = rng.integers(0, 2, n_samples)
+        model.calibrate(x, y)
 
         features = TennisMatchFeatures()
         result = model.predict_live(features)
@@ -163,11 +164,11 @@ class TestTennisBaselineModelPredictLive:
     def test_predict_live_probability_bounds(self) -> None:
         """Test that live predictions stay within probability bounds."""
         model = TennisBaselineModel()
-        np.random.seed(42)
+        rng = np.random.default_rng(42)
         n_samples = 50
-        X = np.random.randn(n_samples, 35)
-        y = np.random.randint(0, 2, n_samples)
-        model.calibrate(X, y)
+        x = rng.standard_normal((n_samples, 35))
+        y = rng.integers(0, 2, n_samples)
+        model.calibrate(x, y)
 
         features = TennisMatchFeatures()
         set_context = {
@@ -190,11 +191,11 @@ class TestTennisBaselineModelCalibrate:
     def test_calibrate_basic(self) -> None:
         """Test basic calibrate functionality."""
         model = TennisBaselineModel()
-        np.random.seed(42)
+        rng = np.random.default_rng(42)
         n_samples = 100
-        X = np.random.randn(n_samples, 35)
-        y = np.random.randint(0, 2, n_samples)
-        result = model.calibrate(X, y)
+        x = rng.standard_normal((n_samples, 35))
+        y = rng.integers(0, 2, n_samples)
+        result = model.calibrate(x, y)
 
         assert "brier_score" in result
         assert "log_loss" in result
@@ -205,13 +206,13 @@ class TestTennisBaselineModelCalibrate:
     def test_calibrate_with_validation(self) -> None:
         """Test calibrate with validation data."""
         model = TennisBaselineModel()
-        np.random.seed(42)
+        rng = np.random.default_rng(42)
         n_samples = 100
-        X = np.random.randn(n_samples, 35)
-        y = np.random.randint(0, 2, n_samples)
-        X_val = np.random.randn(20, 35)
-        y_val = np.random.randint(0, 2, 20)
-        result = model.calibrate(X, y, X_val, y_val)
+        x = rng.standard_normal((n_samples, 35))
+        y = rng.integers(0, 2, n_samples)
+        x_val = rng.standard_normal((20, 35))
+        y_val = rng.integers(0, 2, 20)
+        result = model.calibrate(x, y, x_val, y_val)
 
         assert "brier_score" in result
         assert "log_loss" in result
@@ -222,29 +223,29 @@ class TestTennisBaselineModelCalibrate:
     def test_calibrate_returns_metrics_in_valid_range(self) -> None:
         """Test that calibration metrics are in valid range."""
         model = TennisBaselineModel()
-        np.random.seed(42)
+        rng = np.random.default_rng(42)
         n_samples = 100
-        X = np.random.randn(n_samples, 35)
-        y = np.random.randint(0, 2, n_samples)
-        result = model.calibrate(X, y)
+        x = rng.standard_normal((n_samples, 35))
+        y = rng.integers(0, 2, n_samples)
+        result = model.calibrate(x, y)
 
-        assert 0.0 <= result["brier_score"]
-        assert 0.0 <= result["log_loss"]
-        assert 0.0 <= result["val_brier_score"]
-        assert 0.0 <= result["val_log_loss"]
+        assert result["brier_score"] >= 0.0
+        assert result["log_loss"] >= 0.0
+        assert result["val_brier_score"] >= 0.0
+        assert result["val_log_loss"] >= 0.0
 
     def test_calibrate_stores_trained_data(self) -> None:
         """Test that calibrate stores trained X and y data."""
         model = TennisBaselineModel()
-        np.random.seed(42)
+        rng = np.random.default_rng(42)
         n_samples = 100
-        X = np.random.randn(n_samples, 35)
-        y = np.random.randint(0, 2, n_samples)
-        result = model.calibrate(X, y)
+        x = rng.standard_normal((n_samples, 35))
+        y = rng.integers(0, 2, n_samples)
+        model.calibrate(x, y)
 
-        assert model._trained_X is not None
+        assert model._trained_x is not None
         assert model._trained_y is not None
-        assert model._trained_X.shape[0] == n_samples
+        assert model._trained_x.shape[0] == n_samples
 
 
 class TestTennisBaselineModelSaveLoad:
@@ -253,11 +254,11 @@ class TestTennisBaselineModelSaveLoad:
     def test_save_and_load_model(self, tmp_path) -> None:
         """Test save_model and load_model round-trip."""
         model = TennisBaselineModel()
-        np.random.seed(42)
+        rng = np.random.default_rng(42)
         n_samples = 100
-        X = np.random.randn(n_samples, 35)
-        y = np.random.randint(0, 2, n_samples)
-        model.calibrate(X, y)
+        x = rng.standard_normal((n_samples, 35))
+        y = rng.integers(0, 2, n_samples)
+        model.calibrate(x, y)
 
         # Save model
         save_path = tmp_path / "tennis_model.json"
@@ -302,11 +303,11 @@ class TestTennisBaselineModelSaveLoad:
     def test_save_preserves_training_state(self) -> None:
         """Test that save_model preserves training state including coefficients."""
         model = TennisBaselineModel()
-        np.random.seed(42)
+        rng = np.random.default_rng(42)
         n_samples = 100
-        X = np.random.randn(n_samples, 35)
-        y = np.random.randint(0, 2, n_samples)
-        model.calibrate(X, y)
+        x = rng.standard_normal((n_samples, 35))
+        y = rng.integers(0, 2, n_samples)
+        model.calibrate(x, y)
 
         # Verify model has coef and intercept before save
         assert model.model.coef_ is not None
@@ -398,21 +399,21 @@ class TestTennisBaselineModelFeatureConsistency:
         ]
 
         assert feature_names == expected_feature_names, \
-            f"Feature names don't match expected order"
+            "Feature names don't match expected order"
 
         # Verify feature values are numeric (can be used in model)
-        for i, (name, value) in enumerate(zip(feature_names, model_input)):
+        for _i, (name, value) in enumerate(zip(feature_names, model_input, strict=False)):
             assert isinstance(value, (int, float)), \
                 f"Feature {name} (value {value}) is not numeric"
 
     def test_default_features_produce_valid_input(self) -> None:
         """Test that default TennisMatchFeatures produce valid model input."""
         model = TennisBaselineModel()
-        np.random.seed(42)
+        rng = np.random.default_rng(42)
         n_samples = 50
-        X = np.random.randn(n_samples, 35)
-        y = np.random.randint(0, 2, n_samples)
-        model.calibrate(X, y)
+        x = rng.standard_normal((n_samples, 35))
+        y = rng.integers(0, 2, n_samples)
+        model.calibrate(x, y)
 
         features = TennisMatchFeatures()
         result = model.predict_pre_match(features)
@@ -456,11 +457,11 @@ class TestTennisBaselineModelEdgeCases:
     def test_edge_case_current_set_live(self) -> None:
         """Test live prediction with extreme set context."""
         model = TennisBaselineModel()
-        np.random.seed(42)
+        rng = np.random.default_rng(42)
         n_samples = 50
-        X = np.random.randn(n_samples, 35)
-        y = np.random.randint(0, 2, n_samples)
-        model.calibrate(X, y)
+        x = rng.standard_normal((n_samples, 35))
+        y = rng.integers(0, 2, n_samples)
+        model.calibrate(x, y)
 
         features = TennisMatchFeatures()
         # Extreme live context: home player won all games in final set

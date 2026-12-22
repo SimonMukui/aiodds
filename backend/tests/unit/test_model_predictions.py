@@ -12,6 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
 from app.main import app
+from app.models.alert import Alert
 from app.models.match import Match
 from app.models.opportunity import Opportunity
 from app.models.sport import Sport

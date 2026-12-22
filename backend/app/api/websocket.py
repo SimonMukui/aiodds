@@ -2,10 +2,7 @@
 import json
 import logging
 
-from fastapi import APIRouter, Depends, Query, WebSocket, WebSocketDisconnect
-from sqlalchemy.ext.asyncio import AsyncSession
-
-from app.core.database import get_async_session as get_db
+from fastapi import APIRouter, Query, WebSocket, WebSocketDisconnect
 
 logger = logging.getLogger(__name__)
 
@@ -127,7 +124,6 @@ async def match_websocket(
     websocket: WebSocket,
     match_id: str,
     token: str = Query(None, description="Optional auth token"),
-    db: AsyncSession = Depends(get_db),
 ):
     """WebSocket endpoint for real-time match updates."""
     await manager.connect(websocket, match_id)

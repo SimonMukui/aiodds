@@ -69,7 +69,7 @@ class TennisMatchState(Base):
         default=lambda: datetime.now(UTC), onupdate=lambda: datetime.now(UTC), nullable=False
     )
 
-    match: Mapped["Match"] = relationship("Match", back_populates="tennis_state")  # noqa: F821
+    match: Mapped[Match] = relationship("Match", back_populates="tennis_state")  # noqa: F821
 
     __table_args__ = (
         Index("ix_tennis_state_match", "match_id", unique=True),
@@ -79,7 +79,7 @@ class TennisMatchState(Base):
     def break_points_converted_pct(self) -> float:
         """Calculate break points conversion percentage."""
         if self.break_points_faced > 0:
-            return self.home_break_points_converted / self.break_points_faced if hasattr(self, 'home_break_points_converted') else 0.0
+            return self.home_break_points_converted / self.break_points_faced if hasattr(self, "home_break_points_converted") else 0.0
         return 0.0
 
     def __repr__(self) -> str:
@@ -116,7 +116,7 @@ class TennisPlayerRating(Base):
     ranking_points: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     current_ranking: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
 
-    player: Mapped["Player"] = relationship("Player", back_populates="tennis_ratings")  # noqa: F821
+    player: Mapped[Player] = relationship("Player", back_populates="tennis_ratings")  # noqa: F821
 
     __table_args__ = (
         Index("ix_tennis_rating_player_surface", "player_id", "surface_type"),

@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import pytest
 
-from app.sports.soccer.features import SoccerMatchFeatures, SoccerFeatureBuilder
+from app.sports.soccer.features import SoccerFeatureBuilder, SoccerMatchFeatures
 
 
 class TestSoccerMatchFeatures:

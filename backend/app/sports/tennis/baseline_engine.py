@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import json
 import logging
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any
 
 import numpy as np
 from sklearn.linear_model import LogisticRegression
@@ -32,7 +32,7 @@ class TennisBaselineModel:
 
     def __init__(
         self,
-        feature_names: Optional[List[str]] = None,
+        feature_names: list[str] | None = None,
         C: float = 1.0,
         solver: str = "lbfgs",
         max_iter: int = 1000,
@@ -61,7 +61,7 @@ class TennisBaselineModel:
         self._trained_y = None
 
     @staticmethod
-    def _default_feature_names() -> List[str]:
+    def _default_feature_names() -> list[str]:
         """Return the default list of 35 feature names.
 
         These correspond to the features in TennisMatchFeatures.to_model_input()
@@ -124,7 +124,7 @@ class TennisBaselineModel:
 
     def predict_pre_match(
         self, features: TennisMatchFeatures
-    ) -> Dict[str, float]:
+    ) -> dict[str, float]:
         """Predict pre-match win probabilities for home and away players.
 
         Args:
@@ -159,10 +159,10 @@ class TennisBaselineModel:
             }
 
         # Prepare input for model
-        X = np.array([model_input])
+        x = np.array([model_input])
 
         # Predict probabilities
-        proba = self.model.predict_proba(X)[0]
+        proba = self.model.predict_proba(x)[0]
 
         # Assuming binary classification: [away_win, home_win] or [home_win, away_win]
         # Check model classes_
@@ -196,8 +196,8 @@ class TennisBaselineModel:
         }
 
     def predict_live(
-        self, features: TennisMatchFeatures, set_context: Optional[Dict[str, Any]] = None
-    ) -> Dict[str, float]:
+        self, features: TennisMatchFeatures, set_context: dict[str, Any] | None = None
+    ) -> dict[str, float]:
         """Predict live win probabilities during a match.
 
         Adjusts pre-match probabilities based on current set context
@@ -230,8 +230,8 @@ class TennisBaselineModel:
         away_win_prob = base_pred["away_win_prob"]
 
         if set_context:
-            current_set = set_context.get("current_set", features.current_set)
-            games_in_set = set_context.get("games_in_set", features.games_in_set)
+            set_context.get("current_set", features.current_set)
+            set_context.get("games_in_set", features.games_in_set)
             home_games_won = set_context.get(
                 "home_games_won_in_set", features.home_games_won_in_set
             )
@@ -286,8 +286,8 @@ class TennisBaselineModel:
         }
 
     def calibrate(
-        self, X: np.ndarray, y: np.ndarray, X_val: Optional[np.ndarray] = None, y_val: Optional[np.ndarray] = None
-    ) -> Dict[str, float]:
+        self, X: np.ndarray, y: np.ndarray, X_val: np.ndarray | None = None, y_val: np.ndarray | None = None
+    ) -> dict[str, float]:
         """Calibrate the model using validation data.
 
         Uses Brier score and log loss to assess and improve
@@ -303,16 +303,16 @@ class TennisBaselineModel:
             Dictionary with brier_score, log_loss, and calibration error.
         """
         # Split training data for calibration
-        X_train, X_cal, y_train, y_cal = train_test_split(
+        x_train, x_cal, y_train, y_cal = train_test_split(
             X, y, test_size=0.2, random_state=42, stratify=y
         )
 
         # Train on training split
-        self.model.fit(X_train, y_train)
+        self.model.fit(x_train, y_train)
         self.is_trained = True
 
         # Calculate calibration metrics on calibration set
-        y_cal_proba = self.model.predict_proba(X_cal)[:, 1]
+        y_cal_proba = self.model.predict_proba(x_cal)[:, 1]
         self.brier_score = brier_score_loss(y_cal, y_cal_proba)
         self.log_loss_score = log_loss(y_cal, y_cal_proba)
 
@@ -326,7 +326,7 @@ class TennisBaselineModel:
             val_log_loss = self.log_loss_score
 
         # Store training data for reference
-        self._trained_X = X
+        self._trained_x = X
         self._trained_y = y
 
         return {
@@ -366,13 +366,13 @@ class TennisBaselineModel:
         Args:
             path: File path to load the model from (JSON format).
         """
-        import os
         import json
+        import os
 
         if not os.path.exists(path):
             raise FileNotFoundError(f"Model file not found: {path}")
 
-        with open(path, "r") as f:
+        with open(path) as f:
             model_data = json.load(f)
 
         self.feature_names = model_data.get("feature_names", self._default_feature_names())
@@ -397,7 +397,7 @@ class TennisBaselineModel:
 
 def register_tennis_baseline_model(
     name: str = "tennis_baseline",
-    feature_names: Optional[List[str]] = None,
+    feature_names: list[str] | None = None,
     **model_kwargs,
 ) -> TennisBaselineModel:
     """Register and return a TennisBaselineModel instance.

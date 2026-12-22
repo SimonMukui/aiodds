@@ -52,7 +52,7 @@ class BasketballTeamRating(Base):
     losses: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     win_rate: Mapped[float] = mapped_column(Float, default=0.0, nullable=False)
 
-    team: Mapped["Team"] = relationship("Team", back_populates="basketball_ratings")  # noqa: F821
+    team: Mapped[Team] = relationship("Team", back_populates="basketball_ratings")  # noqa: F821
 
     __table_args__ = (
         {"extend_existing": True},
@@ -101,7 +101,7 @@ class BasketballMatchState(Base):
     shot_attempt: Mapped[str | None] = mapped_column(String(20), nullable=True)
     shot_result: Mapped[str | None] = mapped_column(String(10), nullable=True)
 
-    match: Mapped["Match"] = relationship("Match", back_populates="basketball_state")  # noqa: F821
+    match: Mapped[Match] = relationship("Match", back_populates="basketball_state")  # noqa: F821
 
     __table_args__ = (
         Index("ix_basketball_state_match_quarter", "match_id", "current_quarter", unique=True),
@@ -149,7 +149,7 @@ class BasketballSetStats(Base):
     assists: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     personal_fouls: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
 
-    match: Mapped["Match"] = relationship("Match", back_populates="basketball_set_stats")  # noqa: F821
+    match: Mapped[Match] = relationship("Match", back_populates="basketball_set_stats")  # noqa: F821
 
     __table_args__ = (
         Index("ix_basketball_stats_match_team_quarter", "match_id", "team_id", "quarter", unique=True),

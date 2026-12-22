@@ -5,8 +5,8 @@ from uuid import uuid4
 
 import pytest
 
+from app.models.cricket import CricketInningsBreakdown, CricketMatchState, CricketTeamRating
 from app.models.match import Match
-from app.models.cricket import CricketMatchState, CricketTeamRating, CricketInningsBreakdown
 from app.sports.cricket.features import CricketFeatureBuilder, CricketMatchFeatures
 
 
@@ -368,6 +368,5 @@ class TestCricketFeatureBuilder:
             match_state=sample_match_state,
         )
 
-        # run_rate_diff = current_run_rate - required_run_rate
         expected_diff = 8.33 - 6.5
         assert features.run_rate_diff == pytest.approx(expected_diff, abs=0.1)

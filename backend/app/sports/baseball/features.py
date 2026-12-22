@@ -7,8 +7,8 @@ the patterns established in other sports feature modules.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional
+from dataclasses import dataclass
+from typing import Any
 
 
 @dataclass
@@ -98,7 +98,7 @@ class BaseballMatchFeatures:
     home_on_third: bool = False
     away_on_third: bool = False
 
-    def to_model_input(self) -> List[float]:
+    def to_model_input(self) -> list[float]:
         """Convert the features to a flat list for model input.
 
         Returns:
@@ -273,8 +273,8 @@ class BaseballFeatureBuilder:
         """
         # Initialize default ratings
         if home_rating:
-            features_home_rating = home_rating.overall_rating if hasattr(home_rating, 'overall_rating') else 1500.0
-            features_away_rating = away_rating.overall_rating if hasattr(away_rating, 'overall_rating') else 1500.0
+            features_home_rating = home_rating.overall_rating if hasattr(home_rating, "overall_rating") else 1500.0
+            features_away_rating = away_rating.overall_rating if hasattr(away_rating, "overall_rating") else 1500.0
         else:
             features_home_rating = 1500.0
             features_away_rating = 1500.0
@@ -287,13 +287,13 @@ class BaseballFeatureBuilder:
         offensive_rating_diff = features_home_rating - features_away_rating
 
         # Set pitcher ERA
-        home_pitcher_era = home_pitcher.era if home_pitcher and hasattr(home_pitcher, 'era') else 4.00
-        away_pitcher_era = away_pitcher.era if away_pitcher and hasattr(away_pitcher, 'era') else 4.00
+        home_pitcher_era = home_pitcher.era if home_pitcher and hasattr(home_pitcher, "era") else 4.00
+        away_pitcher_era = away_pitcher.era if away_pitcher and hasattr(away_pitcher, "era") else 4.00
         era_diff = home_pitcher_era - away_pitcher_era
 
         # Bullpen ERA (use team defensive ERA as proxy)
-        home_bullpen_era = getattr(home_pitcher, 'bullpen_era', 3.80) if home_pitcher else 3.80
-        away_bullpen_era = getattr(away_pitcher, 'bullpen_era', 3.80) if away_pitcher else 3.80
+        home_bullpen_era = getattr(home_pitcher, "bullpen_era", 3.80) if home_pitcher else 3.80
+        away_bullpen_era = getattr(away_pitcher, "bullpen_era", 3.80) if away_pitcher else 3.80
 
         # Set recent form
         home_recent_win_rate = 0.500
@@ -304,59 +304,59 @@ class BaseballFeatureBuilder:
         away_recent_slugging_pct = 0.410
 
         if home_recent_stats:
-            home_recent_win_rate = getattr(home_recent_stats, 'win_rate', 0.500)
-            home_recent_on_base_pct = getattr(home_recent_stats, 'on_base_pct', 0.320)
-            home_recent_slugging_pct = getattr(home_recent_stats, 'slugging_pct', 0.410)
+            home_recent_win_rate = getattr(home_recent_stats, "win_rate", 0.500)
+            home_recent_on_base_pct = getattr(home_recent_stats, "on_base_pct", 0.320)
+            home_recent_slugging_pct = getattr(home_recent_stats, "slugging_pct", 0.410)
 
         if away_recent_stats:
-            away_recent_win_rate = getattr(away_recent_stats, 'win_rate', 0.500)
-            away_recent_on_base_pct = getattr(away_recent_stats, 'on_base_pct', 0.320)
-            away_recent_slugging_pct = getattr(away_recent_stats, 'slugging_pct', 0.410)
+            away_recent_win_rate = getattr(away_recent_stats, "win_rate", 0.500)
+            away_recent_on_base_pct = getattr(away_recent_stats, "on_base_pct", 0.320)
+            away_recent_slugging_pct = getattr(away_recent_stats, "slugging_pct", 0.410)
 
         # Set park factors
         home_park_factor = 1.0
         away_park_factor = 1.0
         if park_factors:
-            home_park_factor = getattr(park_factors, 'home_factor', 1.0) if hasattr(park_factors, 'home_factor') else 1.0
-            away_park_factor = getattr(park_factors, 'away_factor', 1.0) if hasattr(park_factors, 'away_factor') else 1.0
+            home_park_factor = getattr(park_factors, "home_factor", 1.0) if hasattr(park_factors, "home_factor") else 1.0
+            away_park_factor = getattr(park_factors, "away_factor", 1.0) if hasattr(park_factors, "away_factor") else 1.0
 
         # Set weather
         home_wind_speed = 0.0
         away_wind_speed = 0.0
         humidity = 50.0
         if weather:
-            home_wind_speed = getattr(weather, 'home_wind_speed', 0.0) if hasattr(weather, 'home_wind_speed') else 0.0
-            away_wind_speed = getattr(weather, 'away_wind_speed', 0.0) if hasattr(weather, 'away_wind_speed') else 0.0
-            humidity = getattr(weather, 'humidity', 50.0) if hasattr(weather, 'humidity') else 50.0
+            home_wind_speed = getattr(weather, "home_wind_speed", 0.0) if hasattr(weather, "home_wind_speed") else 0.0
+            away_wind_speed = getattr(weather, "away_wind_speed", 0.0) if hasattr(weather, "away_wind_speed") else 0.0
+            humidity = getattr(weather, "humidity", 50.0) if hasattr(weather, "humidity") else 50.0
 
         # Set rest days
         home_days_rest = 0
         away_days_rest = 0
         if rest_days:
-            home_days_rest = getattr(rest_days, 'home_rest', 0) if hasattr(rest_days, 'home_rest') else 0
-            away_days_rest = getattr(rest_days, 'away_rest', 0) if hasattr(rest_days, 'away_rest') else 0
+            home_days_rest = getattr(rest_days, "home_rest", 0) if hasattr(rest_days, "home_rest") else 0
+            away_days_rest = getattr(rest_days, "away_rest", 0) if hasattr(rest_days, "away_rest") else 0
         rest_days_diff = float(home_days_rest) - float(away_days_rest)
 
         # Set injury status
         home_key_injured = 0
         away_key_injured = 0
         if injuries:
-            home_key_injured = getattr(injuries, 'home_key_injured', 0) if hasattr(injuries, 'home_key_injured') else 0
-            away_key_injured = getattr(injuries, 'away_key_injured', 0) if hasattr(injuries, 'away_key_injured') else 0
+            home_key_injured = getattr(injuries, "home_key_injured", 0) if hasattr(injuries, "home_key_injured") else 0
+            away_key_injured = getattr(injuries, "away_key_injured", 0) if hasattr(injuries, "away_key_injured") else 0
 
         # Set umpire factors
         umpire_strike_zone_width = 25.0
         umpire_strike_zone_height = 35.0
         if umpire:
-            umpire_strike_zone_width = getattr(umpire, 'strike_zone_width', 25.0) if hasattr(umpire, 'strike_zone_width') else 25.0
-            umpire_strike_zone_height = getattr(umpire, 'strike_zone_height', 35.0) if hasattr(umpire, 'strike_zone_height') else 35.0
+            umpire_strike_zone_width = getattr(umpire, "strike_zone_width", 25.0) if hasattr(umpire, "strike_zone_width") else 25.0
+            umpire_strike_zone_height = getattr(umpire, "strike_zone_height", 35.0) if hasattr(umpire, "strike_zone_height") else 35.0
 
         # Set game context
         game_importance = 1.0
         day_night = "day"
         if game_context:
-            game_importance = getattr(game_context, 'importance', 1.0) if hasattr(game_context, 'importance') else 1.0
-            day_night = getattr(game_context, 'day_night', 'day') if hasattr(game_context, 'day_night') else 'day'
+            game_importance = getattr(game_context, "importance", 1.0) if hasattr(game_context, "importance") else 1.0
+            day_night = getattr(game_context, "day_night", "day") if hasattr(game_context, "day_night") else "day"
 
         # Set inning and game state
         # Use provided values or defaults
@@ -404,12 +404,12 @@ class BaseballFeatureBuilder:
             away_recent_slugging_pct=away_recent_slugging_pct,
 
             # Home/away splits
-            home_batting_avg=getattr(home_recent_stats, 'batting_avg', 0.250) if home_recent_stats else 0.250,
-            away_batting_avg=getattr(away_recent_stats, 'batting_avg', 0.250) if away_recent_stats else 0.250,
-            home_on_base_pct=getattr(home_recent_stats, 'on_base_pct', 0.320) if home_recent_stats else 0.320,
-            away_on_base_pct=getattr(away_recent_stats, 'on_base_pct', 0.320) if away_recent_stats else 0.320,
-            home_slugging_pct=getattr(home_recent_stats, 'slugging_pct', 0.410) if home_recent_stats else 0.410,
-            away_slugging_pct=getattr(away_recent_stats, 'slugging_pct', 0.410) if away_recent_stats else 0.410,
+            home_batting_avg=getattr(home_recent_stats, "batting_avg", 0.250) if home_recent_stats else 0.250,
+            away_batting_avg=getattr(away_recent_stats, "batting_avg", 0.250) if away_recent_stats else 0.250,
+            home_on_base_pct=getattr(home_recent_stats, "on_base_pct", 0.320) if home_recent_stats else 0.320,
+            away_on_base_pct=getattr(away_recent_stats, "on_base_pct", 0.320) if away_recent_stats else 0.320,
+            home_slugging_pct=getattr(home_recent_stats, "slugging_pct", 0.410) if home_recent_stats else 0.410,
+            away_slugging_pct=getattr(away_recent_stats, "slugging_pct", 0.410) if away_recent_stats else 0.410,
 
             # Park factors
             home_park_factor=home_park_factor,

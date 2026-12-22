@@ -7,19 +7,16 @@ Provides prediction endpoints for all supported sports:
 
 import time
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.database import get_db
-from app.core.model_loader import get_model_loader, Sport
-from app.core.prediction_metrics import record_prediction_request, PredictionStatus
-from app.core.sport_registry import get_registry
 from app.core.anomaly_detection import (
     get_anomaly_detector,
     record_prediction_anomaly,
-    PredictionAnomalyType,
-    PredictionAnomaly,
 )
+from app.core.database import get_db
+from app.core.model_loader import Sport, get_model_loader
+from app.core.prediction_metrics import PredictionStatus, record_prediction_request
 
 router = APIRouter(prefix="", tags=["Model Predictions"])
 

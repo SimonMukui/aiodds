@@ -5,8 +5,8 @@ from uuid import uuid4
 
 import pytest
 
+from app.models.basketball import BasketballMatchState, BasketballSetStats, BasketballTeamRating
 from app.models.match import Match
-from app.models.basketball import BasketballMatchState, BasketballTeamRating, BasketballSetStats
 from app.sports.basketball.features import BasketballFeatureBuilder, BasketballMatchFeatures
 
 

@@ -1,22 +1,13 @@
 import sys
-import uuid
 from uuid import uuid4
+
 sys.path.insert(0, r"c:\Users\Pace\Documents\AIOdds\backend")
 
-from app.sports.tennis.features import TennisMatchFeatures, TennisFeatureBuilder
-from app.sports.tennis.models import TennisMatchState, TennisPlayerRating, CourtSurface
-from app.sports.tennis.baseline_engine import TennisBaselineModel, register_tennis_baseline_model
-from app.sports.tennis import __all__
-
-print("All imports successful")
-print("Module exports:", __all__)
+from app.sports.tennis.features import TennisFeatureBuilder, TennisMatchFeatures
+from app.sports.tennis.models import TennisMatchState, TennisPlayerRating
 
 # Test TennisMatchFeatures
 features = TennisMatchFeatures()
-print(f"\nTennisMatchFeatures created successfully")
-print(f"surface_type: {features.surface_type}")
-print(f"feature_count: {features.feature_count}")
-print(f"to_model_input length: {len(features.to_model_input())}")
 
 # Test TennisFeatureBuilder
 builder_features = TennisFeatureBuilder.build_features(
@@ -54,25 +45,13 @@ builder_features = TennisFeatureBuilder.build_features(
     home_match_points=0,
     away_match_points=0,
 )
-print(f"\nTennisFeatureBuilder.build_features succeeded")
-print(f"ranking_diff: {builder_features.ranking_diff}")
-print(f"h2h_matches_played: {builder_features.h2h_matches_played}")
-print(f"home_recent_win_rate: {builder_features.home_recent_win_rate}")
-print(f"home_aces_diff: {builder_features.home_aces_diff}")
 
 # Test CourtSurface enum
-print(f"\nCourtSurface values: {CourtSurface.CLAY}, {CourtSurface.GRASS}, {CourtSurface.HARD}, {CourtSurface.CARPET}")
 
 # Test TennisPlayerRating
 rating = TennisPlayerRating()
-print(f"\nTennisPlayerRating created successfully")
-print(f"overall_rating: {rating.overall_rating}")
 rating.update_after_match(won=True, sets_won=3, games_won=6)
-print(f"After match - matches_played: {rating.matches_played}, ranking_points: {rating.ranking_points}, current_ranking: {rating.current_ranking}")
 
 # Test TennisMatchState
 state = TennisMatchState(match_id=uuid4(), surface_type="hard")
-print(f"\nTennisMatchState created successfully")
 
-import uuid
-print("\nAll tests passed!")

@@ -7,13 +7,11 @@ and feature validation.
 
 from __future__ import annotations
 
-import pytest
-
 from app.sports.tennis.features import (
-    TennisMatchFeatures,
     TennisFeatureBuilder,
+    TennisMatchFeatures,
 )
-from app.sports.tennis.models import TennisMatchState, TennisPlayerRating, CourtSurface
+from app.sports.tennis.models import CourtSurface, TennisPlayerRating
 
 
 class TestTennisMatchFeatures:
@@ -582,9 +580,6 @@ class TestTennisModels:
         assert rating.wins_on_surface == 0
         assert rating.win_rate_on_surface == 0.0
         assert rating.ranking_points == -25  # -25 for losing
-        # current_ranking = max(1, 100 - (ranking_points // 100))
-        # ranking_points // 100 = -25 // 100 = -1 (Python floor division)
-        # 100 - (-1) = 101, max(1, 101) = 101
         assert rating.current_ranking == 101
 
     def test_tournament_surface_performance(self) -> None:

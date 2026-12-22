@@ -8,7 +8,7 @@ the patterns established in tennis/features.py and basketball/features.py.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Dict, List
+from typing import Any
 
 
 @dataclass
@@ -37,7 +37,7 @@ class SoccerMatchFeatures:
         """
         # Strength difference - compute only if at default
         if self.strength_diff == 0.0:
-            object.__setattr__(self, 'strength_diff', self.home_strength_rating - self.away_strength_rating)
+            object.__setattr__(self, "strength_diff", self.home_strength_rating - self.away_strength_rating)
 
     # Home/away form (last 5 matches)
     home_form_last_5: float = 0.0  # Points per game (0-3)
@@ -98,7 +98,7 @@ class SoccerMatchFeatures:
     away_goals_scored: int = 0
     match_time_minutes: int = 0
 
-    def to_model_input(self) -> List[float]:
+    def to_model_input(self) -> list[float]:
         """Convert the 35 features to a flat list for model prediction.
 
         Returns:
@@ -132,7 +132,6 @@ class SoccerMatchFeatures:
             float(self.home_goal_diff_last_5),
             float(self.away_goal_diff_last_5),
 
-            # Head-to-head (6)
             float(self.h2h_home_wins),
             float(self.h2h_away_wins),
             float(self.h2h_draws),
@@ -151,7 +150,6 @@ class SoccerMatchFeatures:
             float(self.away_league_position),
             float(self.position_diff),
 
-            # Motivation/context (2)
             float(self.home_motivation_factor),
             float(self.away_motivation_factor),
 
@@ -177,10 +175,10 @@ class SoccerFeatureBuilder:
     def build_features(
         home_rating: float,
         away_rating: float,
-        h2h_data: Dict[str, Any],
-        home_form: Dict[str, Any],
-        away_form: Dict[str, Any],
-        match_context: Dict[str, Any],
+        h2h_data: dict[str, Any],
+        home_form: dict[str, Any],
+        away_form: dict[str, Any],
+        match_context: dict[str, Any],
         match_importance: float = 1.0,
     ) -> SoccerMatchFeatures:
         """Build a SoccerMatchFeatures dataclass from individual components.

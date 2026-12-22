@@ -39,11 +39,11 @@ async def list_alerts(
     query = select(Alert).join(Opportunity, Alert.opportunity_id == Opportunity.id).join(Match, Opportunity.match_id == Match.id)
 
     conditions = []
-    if filters.alert_type:
+    if filters and filters.alert_type:
         conditions.append(Alert.alert_type == filters.alert_type.value)
-    if filters.level:
+    if filters and filters.level:
         conditions.append(Alert.level == filters.level.value)
-    if filters.acknowledged is not None:
+    if filters and filters.acknowledged is not None:
         conditions.append(Alert.acknowledged == filters.acknowledged)
 
     if conditions:
@@ -147,7 +147,7 @@ async def get_unacknowledged_count(
     db: AsyncSession = Depends(get_db),
 ):
     """Get count of unacknowledged alerts."""
-    query = select(func.count()).where(Alert.acknowledged == False)
+    query = select(func.count()).where(not Alert.acknowledged)
     result = await db.execute(query)
     count = result.scalar() or 0
 

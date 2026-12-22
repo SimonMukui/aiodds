@@ -7,7 +7,7 @@ modules. This is the feature_builder.py counterpart to features.py.
 
 from __future__ import annotations
 
-from typing import Any, Dict, List, Optional
+from typing import Any
 
 from app.sports.tennis.features import TennisMatchFeatures
 
@@ -23,11 +23,11 @@ class TennisFeatureBuilder:
 
     @staticmethod
     def build_features(
-        match_data: Dict[str, Any],
-        home_player: Dict[str, Any],
-        away_player: Dict[str, Any],
-        h2h_history: Dict[str, Any],
-        current_set_state: Optional[Dict[str, Any]] = None,
+        match_data: dict[str, Any],
+        home_player: dict[str, Any],
+        away_player: dict[str, Any],
+        h2h_history: dict[str, Any],
+        current_set_state: dict[str, Any] | None = None,
     ) -> TennisMatchFeatures:
         """Build TennisMatchFeatures from structured match data.
 
@@ -43,7 +43,7 @@ class TennisFeatureBuilder:
             TennisMatchFeatures dataclass with all 35 features populated.
         """
         surface_type = match_data.get("surface", "hard")
-        tournament_tier = match_data.get("tier", "ATP")
+        match_data.get("tier", "ATP")
         match_importance = match_data.get("importance", 1.0)
 
         # Extract ranking and seeding info
@@ -93,11 +93,11 @@ class TennisFeatureBuilder:
         )
 
         # Extract head-to-head data
-        h2h_matches = h2h_history.get("matches_played", 0) if h2h_history else 0
-        h2h_home_wins = h2h_history.get("home_wins", 0) if h2h_history else 0
-        h2h_away_wins = h2h_history.get("away_wins", 0) if h2h_history else 0
-        h2h_sets_home = h2h_history.get("sets_home", 0) if h2h_history else 0
-        h2h_last_5 = h2h_history.get("last_5", [0, 0, 0, 0, 0]) if h2h_history else [0, 0, 0, 0, 0]
+        h2h_history.get("matches_played", 0) if h2h_history else 0
+        h2h_history.get("home_wins", 0) if h2h_history else 0
+        h2h_history.get("away_wins", 0) if h2h_history else 0
+        h2h_history.get("sets_home", 0) if h2h_history else 0
+        h2h_history.get("last_5", [0, 0, 0, 0, 0]) if h2h_history else [0, 0, 0, 0, 0]
 
         # Extract tournament info
         home_tournament_experience = home_player.get(
@@ -190,9 +190,9 @@ class TennisFeatureBuilder:
         away_ranking: int,
         home_seed: int,
         away_seed: int,
-        h2h_data: Optional[Dict[str, Any]],
-        home_recent_form: List[int],
-        away_recent_form: List[int],
+        h2h_data: dict[str, Any] | None,
+        home_recent_form: list[int],
+        away_recent_form: list[int],
         home_aces_per_match: float,
         away_aces_per_match: float,
         home_double_faults_per_match: float,
@@ -283,10 +283,7 @@ class TennisFeatureBuilder:
         # Pressure index
         total_bp_faced = home_break_points_faced + away_break_points_faced
         total_bp_converted = home_break_points_converted + away_break_points_converted
-        if total_bp_faced > 0:
-            pressure = total_bp_converted / total_bp_faced
-        else:
-            pressure = 0.0
+        pressure = total_bp_converted / total_bp_faced if total_bp_faced > 0 else 0.0
         home_pressure = pressure * home_momentum
         away_pressure = pressure * away_momentum
 
@@ -294,7 +291,7 @@ class TennisFeatureBuilder:
             # Court and match context
             surface_type=surface_type,
             match_format="best_of_3",
-            tournament_tier=tournament_tier if "tournament_tier" in [surface_type] else "ATP",
+            tournament_tier="ATP",
 
             # Ranking and seeding
             home_ranking=home_ranking,
@@ -389,7 +386,7 @@ class TennisFeatureBuilder:
         )
 
     @staticmethod
-    def _calculate_recent_form_pct(form: List[int]) -> float:
+    def _calculate_recent_form_pct(form: list[int]) -> float:
         """Calculate win percentage from recent form list."""
         if not form:
             return 0.0

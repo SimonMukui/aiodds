@@ -1,14 +1,10 @@
 """API v1 router with all endpoints."""
 
-from fastapi import APIRouter, Depends, HTTPException, Query
-from sqlalchemy.ext.asyncio import AsyncSession
+from fastapi import APIRouter
 
 from app.api import websocket
 from app.api.v1 import alerts, health, matches, model_predictions, odds, opportunities
 from app.core.config import get_settings
-from app.core.database import get_db
-from app.core.model_loader import get_model_loader, Sport
-from app.core.sport_registry import get_registry
 
 api_router = APIRouter()
 

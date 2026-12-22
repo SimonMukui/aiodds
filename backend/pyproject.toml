@@ -2,7 +2,6 @@
 name = "ai-odds-backend"
 version = "0.1.0"
 description = "AI Live Betting Intelligence Platform - Backend"
-readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
     # Core
@@ -48,6 +47,11 @@ dependencies = [
     "phonenumbers>=8.13.0",
 ]
 
+[tool.setuptools.packages.find]
+include = ["app*"]
+exclude = ["logs*", "memory*", "output*", "data*", "orchestration*", "alembic*"]
+
+
 [project.optional-dependencies]
 dev = [
     "pytest>=7.4.0",
@@ -76,13 +80,13 @@ select = [
 ignore = ["E501", "ANN201", "ANN202", "ANN204", "ARG001", "ARG002", "PTH118", "PTH123"]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/*" = ["S101", "SLF001", "PLR0913", "PLR0917", "ANN001", "PLR2004", "PLC0415", "F811"]
-"migrations/*" = ["ERA001", "E501"]
-"app/main.py" = ["PLC0415"]
-"app/core/providers/mock_provider.py" = ["PLC0415"]
-"app/core/providers/unified_provider.py" = ["PLC0415"]
-"app/data/ingestion/odds.py" = ["PLC0415"]
-"app/analysis/providers/base.py" = ["C901", "PLR0912", "TRY301"]
+"tests/*" = ["S101", "SLF001", "PLR0913", "PLR0917", "ANN001", "PLR2004", "PLC0415", "F811", "B008"]
+"migrations/*" = ["ERA001", "E501", "B008"]
+"app/main.py" = ["PLC0415", "B008"]
+"app/core/providers/mock_provider.py" = ["PLC0415", "B008"]
+"app/core/providers/unified_provider.py" = ["PLC0415", "B008"]
+"app/data/ingestion/odds.py" = ["PLC0415", "B008"]
+"app/analysis/providers/base.py" = ["C901", "PLR0912", "TRY301", "B008"]
 
 [tool.ruff.format]
 quote-style = "double"

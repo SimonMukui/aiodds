@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import json
 import logging
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any
 
 import numpy as np
 from sklearn.linear_model import LogisticRegression
@@ -31,7 +31,7 @@ class BaseballBaselineModel:
 
     def __init__(
         self,
-        feature_names: Optional[List[str]] = None,
+        feature_names: list[str] | None = None,
         C: float = 1.0,
         solver: str = "lbfgs",
         max_iter: int = 1000,
@@ -60,7 +60,7 @@ class BaseballBaselineModel:
         self._trained_y = None
 
     @staticmethod
-    def _default_feature_names() -> List[str]:
+    def _default_feature_names() -> list[str]:
         """Return the default list of baseball feature names.
 
         These correspond to the features in BaseballMatchFeatures.to_model_input()
@@ -149,7 +149,7 @@ class BaseballBaselineModel:
 
     def predict_pre_match(
         self, features: BaseballMatchFeatures
-    ) -> Dict[str, float]:
+    ) -> dict[str, float]:
         """Predict pre-match win probabilities for home and away teams.
 
         Args:
@@ -184,10 +184,10 @@ class BaseballBaselineModel:
             }
 
         # Prepare input for model
-        X = np.array([model_input])
+        x = np.array([model_input])
 
         # Predict probabilities
-        proba = self.model.predict_proba(X)[0]
+        proba = self.model.predict_proba(x)[0]
 
         # Assuming binary classification: [away_win, home_win] order by convention
         # Check model classes_
@@ -221,8 +221,8 @@ class BaseballBaselineModel:
         }
 
     def predict_live(
-        self, features: BaseballMatchFeatures, inning_context: Optional[Dict[str, Any]] = None
-    ) -> Dict[str, float]:
+        self, features: BaseballMatchFeatures, inning_context: dict[str, Any] | None = None
+    ) -> dict[str, float]:
         """Predict live win probabilities during a game.
 
         Adjusts pre-match probabilities based on current game context
@@ -255,14 +255,14 @@ class BaseballBaselineModel:
         away_win_prob = base_pred["away_win_prob"]
 
         if inning_context:
-            current_inning = inning_context.get("current_inning", features.current_inning if hasattr(features, 'current_inning') else 1)
+            current_inning = inning_context.get("current_inning", features.current_inning if hasattr(features, "current_inning") else 1)
             outs = inning_context.get("outs", 0)
-            home_runs = inning_context.get("home_runs", features.home_runs if hasattr(features, 'home_runs') else 0)
-            away_runs = inning_context.get("away_runs", features.away_runs if hasattr(features, 'away_runs') else 0)
-            home_hits = inning_context.get("home_hits", features.home_hits if hasattr(features, 'home_hits') else 0)
-            away_hits = inning_context.get("away_hits", features.away_hits if hasattr(features, 'away_hits') else 0)
-            home_errors = inning_context.get("home_errors", features.home_errors if hasattr(features, 'home_errors') else 0)
-            away_errors = inning_context.get("away_errors", features.away_errors if hasattr(features, 'away_errors') else 0)
+            home_runs = inning_context.get("home_runs", features.home_runs if hasattr(features, "home_runs") else 0)
+            away_runs = inning_context.get("away_runs", features.away_runs if hasattr(features, "away_runs") else 0)
+            home_hits = inning_context.get("home_hits", features.home_hits if hasattr(features, "home_hits") else 0)
+            away_hits = inning_context.get("away_hits", features.away_hits if hasattr(features, "away_hits") else 0)
+            home_errors = inning_context.get("home_errors", features.home_errors if hasattr(features, "home_errors") else 0)
+            away_errors = inning_context.get("away_errors", features.away_errors if hasattr(features, "away_errors") else 0)
             home_on_first = inning_context.get("home_on_first", False)
             away_on_first = inning_context.get("away_on_first", False)
             home_on_second = inning_context.get("home_on_second", False)
@@ -348,8 +348,8 @@ class BaseballBaselineModel:
         }
 
     def calibrate(
-        self, X: np.ndarray, y: np.ndarray, X_val: Optional[np.ndarray] = None, y_val: Optional[np.ndarray] = None
-    ) -> Dict[str, float]:
+        self, X: np.ndarray, y: np.ndarray, X_val: np.ndarray | None = None, y_val: np.ndarray | None = None
+    ) -> dict[str, float]:
         """Calibrate the model using validation data.
 
         Uses Brier score and log loss to assess and improve
@@ -365,16 +365,16 @@ class BaseballBaselineModel:
             Dictionary with brier_score, log_loss, and calibration error.
         """
         # Split training data for calibration
-        X_train, X_cal, y_train, y_cal = train_test_split(
+        x_train, x_cal, y_train, y_cal = train_test_split(
             X, y, test_size=0.2, random_state=42, stratify=y
         )
 
         # Train on training split
-        self.model.fit(X_train, y_train)
+        self.model.fit(x_train, y_train)
         self.is_trained = True
 
         # Calculate calibration metrics on calibration set
-        y_cal_proba = self.model.predict_proba(X_cal)[:, 1]
+        y_cal_proba = self.model.predict_proba(x_cal)[:, 1]
         self.brier_score = brier_score_loss(y_cal, y_cal_proba)
         self.log_loss_score = log_loss(y_cal, y_cal_proba)
 
@@ -388,7 +388,7 @@ class BaseballBaselineModel:
             val_log_loss = self.log_loss_score
 
         # Store training data for reference
-        self._trained_X = X
+        self._trained_x = X
         self._trained_y = y
 
         return {
@@ -428,13 +428,13 @@ class BaseballBaselineModel:
         Args:
             path: File path to load the model from (JSON format).
         """
-        import os
         import json
+        import os
 
         if not os.path.exists(path):
             raise FileNotFoundError(f"Model file not found: {path}")
 
-        with open(path, "r") as f:
+        with open(path) as f:
             model_data = json.load(f)
 
         self.feature_names = model_data.get("feature_names", self._default_feature_names())
@@ -460,7 +460,7 @@ class BaseballBaselineModel:
 
 def register_baseball_baseline_model(
     name: str = "baseball_baseline",
-    feature_names: Optional[List[str]] = None,
+    feature_names: list[str] | None = None,
     **model_kwargs,
 ) -> BaseballBaselineModel:
     """Register and return a BaseballBaselineModel instance.

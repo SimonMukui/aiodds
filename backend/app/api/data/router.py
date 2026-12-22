@@ -14,6 +14,8 @@ from app.data.ingestion.odds import OddsIngestionPipeline
 router = APIRouter(prefix="/data", tags=["data"])
 
 
+MAX_DATE_RANGE_DAYS = 365
+
 class HistoricalIngestionRequest(BaseModel):
     """Request body for historical ingestion."""
     start_date: datetime
@@ -26,9 +28,8 @@ class HistoricalIngestionRequest(BaseModel):
     def validate_date_range(cls, v: datetime, info: ValidationInfo) -> datetime:
         if "start_date" in info.data and v < info.data["start_date"]:
             raise ValueError("end_date must be after start_date")
-        # Limit to 365 days
-        if (v - info.data.get("start_date", v)).days > 365:
-            raise ValueError("Date range cannot exceed 365 days")
+        if (v - info.data.get("start_date", v)).days > MAX_DATE_RANGE_DAYS:
+            raise ValueError(f"Date range cannot exceed {MAX_DATE_RANGE_DAYS} days")
         return v
 
 
@@ -123,8 +124,8 @@ async def run_odds_ingestion(
 )
 async def start_live_ingestion(
     sport: SportCode,
-    match_ids: list[str] | None = Query(None, description="Specific match IDs to monitor"),
-    interval_seconds: int = Query(default=5, ge=1, le=60, description="Update interval in seconds"),
+    match_ids: list[str] | None = None,
+    interval_seconds: int = 5,
 ):
     """Start live data ingestion for a sport."""
     pipeline = LiveIngestionPipeline(sport)

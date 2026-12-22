@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import json
 import logging
-from typing import Any, Dict, List, Optional
+from typing import Any
 
 import numpy as np
 from sklearn.linear_model import LogisticRegression
@@ -32,7 +32,7 @@ class SoccerBaselineModel:
 
     def __init__(
         self,
-        feature_names: Optional[List[str]] = None,
+        feature_names: list[str] | None = None,
         C: float = 1.0,
         solver: str = "lbfgs",
         max_iter: int = 1000,
@@ -62,7 +62,7 @@ class SoccerBaselineModel:
         self._trained_y = None
 
     @staticmethod
-    def _default_feature_names() -> List[str]:
+    def _default_feature_names() -> list[str]:
         """Return the default list of 35 feature names.
 
         These correspond to the features in SoccerMatchFeatures.to_model_input()
@@ -96,7 +96,6 @@ class SoccerBaselineModel:
             "home_goal_diff_last_5",
             "away_goal_diff_last_5",
 
-            # Head-to-head (6)
             "h2h_home_wins",
             "h2h_away_wins",
             "h2h_draws",
@@ -114,8 +113,6 @@ class SoccerBaselineModel:
             "home_league_position",
             "away_league_position",
             "position_diff",
-
-            # Motivation/context (2)
             "home_motivation_factor",
             "away_motivation_factor",
 
@@ -125,7 +122,7 @@ class SoccerBaselineModel:
 
     def predict_pre_match(
         self, features: SoccerMatchFeatures
-    ) -> Dict[str, float]:
+    ) -> dict[str, float]:
         """Predict pre-match win/draw/loss probabilities for home and away teams.
 
         Args:
@@ -162,10 +159,10 @@ class SoccerBaselineModel:
             }
 
         # Prepare input for model
-        X = np.array([model_input])
+        x = np.array([model_input])
 
         # Predict probabilities
-        proba = self.model.predict_proba(X)[0]
+        proba = self.model.predict_proba(x)[0]
 
         # Assuming 3-class classification: [away_win, draw, home_win]
         # or check model classes_
@@ -190,17 +187,15 @@ class SoccerBaselineModel:
                 draw_idx = 1 if len(proba) > 1 else 0
             if away_idx is None:
                 away_idx = 0 if len(proba) > 0 else 0
+        elif len(proba) == 3:
+            away_idx, draw_idx, home_idx = 0, 1, 2
+        elif len(proba) == 2:
+            # Binary - assume home win vs not home
+            home_idx = 1
+            away_idx = 0
+            draw_idx = 0
         else:
-            # Default: assume [away, draw, home]
-            if len(proba) == 3:
-                away_idx, draw_idx, home_idx = 0, 1, 2
-            elif len(proba) == 2:
-                # Binary - assume home win vs not home
-                home_idx = 1
-                away_idx = 0
-                draw_idx = 0
-            else:
-                away_idx, draw_idx, home_idx = 0, 1, 2
+            away_idx, draw_idx, home_idx = 0, 1, 2
 
         home_win_prob = float(proba[home_idx])
         draw_prob = float(proba[draw_idx])
@@ -220,8 +215,8 @@ class SoccerBaselineModel:
         }
 
     def predict_live(
-        self, features: SoccerMatchFeatures, set_context: Optional[Dict[str, Any]] = None
-    ) -> Dict[str, float]:
+        self, features: SoccerMatchFeatures, set_context: dict[str, Any] | None = None
+    ) -> dict[str, float]:
         """Predict live win/draw/loss probabilities during a match.
 
         Adjusts pre-match probabilities based on current match context
@@ -298,8 +293,8 @@ class SoccerBaselineModel:
         }
 
     def calibrate(
-        self, X: np.ndarray, y: np.ndarray, X_val: Optional[np.ndarray] = None, y_val: Optional[np.ndarray] = None
-    ) -> Dict[str, float]:
+        self, X: np.ndarray, y: np.ndarray, X_val: np.ndarray | None = None, y_val: np.ndarray | None = None
+    ) -> dict[str, float]:
         """Calibrate the model using validation data.
 
         Uses Brier score and log loss to assess and improve
@@ -315,16 +310,16 @@ class SoccerBaselineModel:
             Dictionary with brier_score, log_loss, and calibration metrics.
         """
         # Split training data for calibration
-        X_train, X_cal, y_train, y_cal = train_test_split(
+        x_train, x_cal, y_train, y_cal = train_test_split(
             X, y, test_size=0.2, random_state=42, stratify=y
         )
 
         # Train on training split
-        self.model.fit(X_train, y_train)
+        self.model.fit(x_train, y_train)
         self.is_trained = True
 
         # Calculate calibration metrics on calibration set
-        proba = self.model.predict_proba(X_cal)
+        proba = self.model.predict_proba(x_cal)
         # Handle binary vs multi-class for Brier score
         if proba.shape[1] == 3:
             # Multi-class - simplified Brier score
@@ -356,7 +351,7 @@ class SoccerBaselineModel:
             val_log_loss = self.log_loss_score
 
         # Store training data for reference
-        self._trained_X = X
+        self._trained_x = X
         self._trained_y = y
 
         return {
@@ -396,13 +391,13 @@ class SoccerBaselineModel:
         Args:
             path: File path to load the model from (JSON format).
         """
-        import os
         import json
+        import os
 
         if not os.path.exists(path):
             raise FileNotFoundError(f"Model file not found: {path}")
 
-        with open(path, "r") as f:
+        with open(path) as f:
             model_data = json.load(f)
 
         self.feature_names = model_data.get("feature_names", self._default_feature_names())
@@ -428,7 +423,7 @@ class SoccerBaselineModel:
 
 def register_soccer_baseline_model(
     name: str = "soccer_baseline",
-    feature_names: Optional[List[str]] = None,
+    feature_names: list[str] | None = None,
     **model_kwargs,
 ) -> SoccerBaselineModel:
     """Register and return a SoccerBaselineModel instance.

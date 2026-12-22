@@ -11,7 +11,7 @@ from app.core.config import get_settings
 from app.core.database import close_db, init_db
 from app.core.logging import setup_logging
 from app.core.model_loader import get_model_loader
-from app.core.monitoring import record_api_request, get_monitoring_stats
+from app.core.monitoring import record_api_request
 
 settings = get_settings()
 
@@ -21,13 +21,13 @@ setup_logging()
 
 async def register_sport_models() -> None:
     """Register sport-specific models during application startup."""
+    from app.analysis.baseball.baseline_engine import register_baseball_baseline_model
+    from app.analysis.soccer.baseline_engine import register_soccer_baseline_model
+
     from app.analysis.basketball.baseline_engine import register_basketball_baseline_model
     from app.analysis.cricket.baseline_engine import register_cricket_baseline_model
     from app.analysis.volleyball.engine_wrapper import register_volleyball_model
-    from app.analysis.soccer.baseline_engine import register_soccer_baseline_model
-    from app.analysis.baseball.baseline_engine import register_baseball_baseline_model
     from app.core.database import async_session_maker
-    from app.core.model_loader import get_model_loader
     from app.core.sport_registry import get_registry
 
     # Create model loader instance for baseline models

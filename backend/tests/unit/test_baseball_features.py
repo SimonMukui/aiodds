@@ -1,9 +1,11 @@
 """Tests for baseball feature engineering and baseline model."""
 
 import unittest
+
 import numpy as np
-from app.sports.baseball.features import BaseballMatchFeatures, BaseballFeatureBuilder
+
 from app.sports.baseball.baseline_engine import BaseballBaselineModel
+from app.sports.baseball.features import BaseballMatchFeatures
 
 
 class TestBaseballBaseline(unittest.TestCase):
@@ -81,14 +83,15 @@ class TestBaseballBaseline(unittest.TestCase):
         model = BaseballBaselineModel()
 
         # Create synthetic training data
+        rng = np.random.default_rng(42)
         n_samples = 100
         n_features = BaseballMatchFeatures().feature_count
-        X = np.random.rand(n_samples, n_features)
+        x = rng.standard_normal((n_samples, n_features))
         # Random target: 1 for home win, 0 for away win
-        y = np.random.randint(0, 2, size=n_samples)
+        y = rng.integers(0, 2, size=n_samples)
 
         # Calibrate
-        result = model.calibrate(X, y)
+        result = model.calibrate(x, y)
 
         self.assertTrue(model.is_trained)
         self.assertIn("brier_score", result)
@@ -109,11 +112,12 @@ class TestBaseballBaseline(unittest.TestCase):
         model = BaseballBaselineModel()
 
         # Create synthetic training data and train
+        rng = np.random.default_rng(42)
         n_samples = 100
         n_features = BaseballMatchFeatures().feature_count
-        X = np.random.rand(n_samples, n_features)
-        y = np.random.randint(0, 2, size=n_samples)
-        model.calibrate(X, y)
+        x = rng.standard_normal((n_samples, n_features))
+        y = rng.integers(0, 2, size=n_samples)
+        model.calibrate(x, y)
 
         features = BaseballMatchFeatures()
 
