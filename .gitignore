@@ -43,6 +43,7 @@ docker-compose.yml
 .vitest/
 node_modules/.vitest-cache/
 frontend/node_modules/.vite/vitest/
+frontend/node_modules/.vite/vitest/results.json
 
 # Vite
 .vite/
