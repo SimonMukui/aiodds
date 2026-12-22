@@ -67,7 +67,7 @@ export function Alerts() {
         </div>
       </div>
 
-      <div className="card">
+      <div className="card" data-testid="alerts-card">
         <div className="flex flex-wrap gap-4">
           <div className="min-w-[180px]">
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
@@ -77,6 +77,7 @@ export function Alerts() {
               value={filters.classification}
               onChange={(e) => handleFilterChange({ classification: e.target.value })}
               className="input"
+              aria-label="Classification"
             >
               <option value="">All Types</option>
               <option value="value">Value</option>
@@ -96,6 +97,7 @@ export function Alerts() {
               value={filters.severity}
               onChange={(e) => handleFilterChange({ severity: e.target.value })}
               className="input"
+              aria-label="Severity"
             >
               <option value="">All</option>
               <option value="low">Low</option>
@@ -113,6 +115,7 @@ export function Alerts() {
               value={filters.acknowledged}
               onChange={(e) => handleFilterChange({ acknowledged: e.target.value })}
               className="input"
+              aria-label="Acknowledged"
             >
               <option value="">All</option>
               <option value="true">Yes</option>
