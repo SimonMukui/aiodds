@@ -1,0 +1,22 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(command: git)",
+      "Bash(command: grep)",
+      "Bash(command: head)",
+      "Bash(command: tail)",
+      "Bash(command: wc)",
+      "Bash(command: cat)",
+      "Grep",
+      "Read",
+      "Edit",
+      "Write",
+      "Glob",
+      "Artifact",
+      "Monitor",
+      "Workflow"
+    ],
+    "deny": []
+  },
+  "readOnlyMode": false
+}
