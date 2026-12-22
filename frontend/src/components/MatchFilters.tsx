@@ -17,7 +17,7 @@ export function MatchFilters({ filters, onChange }: MatchFiltersProps) {
   }
 
   return (
-    <div className="card">
+    <div className="card" aria-label="card" data-testid="match-filters-card">
       <div className="flex flex-wrap gap-4">
         <div className="flex-1 min-w-[200px]">
           <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
@@ -28,7 +28,8 @@ export function MatchFilters({ filters, onChange }: MatchFiltersProps) {
             value={filters.search}
             onChange={(e) => handleChange('search', e.target.value)}
             placeholder="Team, competition..."
-            className="input"
+              aria-label="Search"
+              className="input"
           />
         </div>
 
@@ -40,6 +41,7 @@ export function MatchFilters({ filters, onChange }: MatchFiltersProps) {
             value={filters.sport}
             onChange={(e) => handleChange('sport', e.target.value)}
             className="input"
+            aria-label="Sport"
           >
             <option value="">All Sports</option>
             <option value="volleyball">Volleyball</option>
@@ -56,6 +58,7 @@ export function MatchFilters({ filters, onChange }: MatchFiltersProps) {
             value={filters.status}
             onChange={(e) => handleChange('status', e.target.value)}
             className="input"
+            aria-label="Status"
           >
             <option value="">All Status</option>
             <option value="scheduled">Scheduled</option>

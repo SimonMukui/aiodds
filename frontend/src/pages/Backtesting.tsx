@@ -103,6 +103,7 @@ export function Backtesting() {
               value={filters.sport}
               onChange={(e) => handleFilterChange({ sport: e.target.value })}
               className="input"
+              aria-label="Sport"
             >
               <option value="">All Sports</option>
               <option value="volleyball">Volleyball</option>
@@ -119,6 +120,7 @@ export function Backtesting() {
               value={filters.status}
               onChange={(e) => handleFilterChange({ status: e.target.value })}
               className="input"
+              aria-label="Status"
             >
               <option value="">All</option>
               <option value="pending">Pending</option>
@@ -241,6 +243,7 @@ export function Backtesting() {
                   value={runForm.sport}
                   onChange={(e) => setRunForm({ ...runForm, sport: e.target.value })}
                   className="input"
+                  aria-label="Sport for backtest"
                 >
                   <option value="volleyball">Volleyball</option>
                   <option value="basketball">Basketball</option>

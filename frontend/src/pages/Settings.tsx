@@ -73,6 +73,7 @@ export function Settings() {
                 value={user?.name || ''}
                 onChange={(e) => handleChange('name', e.target.value)}
                 className="input"
+                aria-label="Name"
               />
             </div>
             <div>
@@ -84,6 +85,7 @@ export function Settings() {
                 value={user?.email || ''}
                 onChange={(e) => handleChange('email', e.target.value)}
                 className="input"
+                aria-label="Email"
               />
             </div>
           </div>
@@ -100,6 +102,7 @@ export function Settings() {
               value={formData.theme}
               onChange={(e) => handleChange('theme', e.target.value)}
               className="input max-w-xs"
+              aria-label="Theme"
             >
               <option value="system">System</option>
               <option value="light">Light</option>
@@ -163,6 +166,7 @@ export function Settings() {
                 value={formData.defaultSport}
                 onChange={(e) => handleChange('defaultSport', e.target.value)}
                 className="input"
+                aria-label="Default Sport"
               >
                 <option value="volleyball">Volleyball</option>
                 <option value="basketball">Basketball</option>
@@ -181,6 +185,7 @@ export function Settings() {
                 min="5000"
                 max="300000"
                 step="5000"
+                aria-label="Auto Refresh Interval"
               />
             </div>
           </div>

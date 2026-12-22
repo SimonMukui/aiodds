@@ -37,6 +37,7 @@ export function Opportunities() {
     wicket_shock: 'badge-info',
     set_shock: 'badge-warning',
     game_shock: 'badge-warning',
+    momentum: 'badge-secondary',
   }
 
   const statusColors: Record<string, string> = {
@@ -60,7 +61,7 @@ export function Opportunities() {
         </div>
       </div>
 
-      <div className="card">
+      <div className="card" role="article" aria-label="Card">
         <div className="flex flex-wrap gap-4">
           <div className="min-w-[150px]">
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
@@ -70,7 +71,9 @@ export function Opportunities() {
               value={filters.status}
               onChange={(e) => handleFilterChange({ status: e.target.value })}
               className="input"
+              aria-label="Status"
             >
+              <option value=""></option>
               <option value="active">Active</option>
               <option value="detected">Detected</option>
               <option value="strengthening">Strengthening</option>
@@ -78,7 +81,6 @@ export function Opportunities() {
               <option value="expired">Expired</option>
               <option value="invalidated">Invalidated</option>
               <option value="resolved">Resolved</option>
-              <option value="">All</option>
             </select>
           </div>
 
@@ -90,11 +92,13 @@ export function Opportunities() {
               value={filters.sport}
               onChange={(e) => handleFilterChange({ sport: e.target.value })}
               className="input"
+              aria-label="Sport"
             >
-              <option value="">All Sports</option>
+              <option value=""></option>
               <option value="volleyball">Volleyball</option>
               <option value="basketball">Basketball</option>
               <option value="cricket">Cricket</option>
+              <option value="soccer">Soccer</option>
             </select>
           </div>
 
@@ -106,14 +110,16 @@ export function Opportunities() {
               value={filters.classification}
               onChange={(e) => handleFilterChange({ classification: e.target.value })}
               className="input"
+              aria-label="Classification"
             >
-              <option value="">All Types</option>
+              <option value=""></option>
               <option value="value">Value</option>
               <option value="danger">Danger</option>
               <option value="sharp_movement">Sharp Movement</option>
               <option value="wicket_shock">Wicket Shock</option>
               <option value="set_shock">Set Shock</option>
               <option value="game_shock">Game Shock</option>
+              <option value="momentum">Momentum</option>
             </select>
           </div>
 
