@@ -20,18 +20,17 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from orchestration.dataset_prep import (
     chronologic_split,
-    stratified_split_by_format,
-    ingest_all_basketball_matches,
     ingest_all_baseball_matches,
+    ingest_all_basketball_matches,
     ingest_all_cricket_matches,
     ingest_all_soccer_matches,
     ingest_all_volleyball_matches,
+    stratified_split_by_format,
 )
 from orchestration.training_config import (  # type: ignore[no-redef]
-    BASKETBALL_CONFIG,
     BASEBALL_CONFIG,
+    BASKETBALL_CONFIG,
     CRICKET_CONFIG,
-    SOCCER_CONFIG,
     VOLLEYBALL_CONFIG,
     default_config,
     set_seed,
@@ -200,7 +199,6 @@ def _compute_roc_auc_manual(y_true: list[int], y_prob: list[float]) -> float:
                 tied += 1
 
     total_pairs = pos_count * neg_count
-    # AUC = (concordant + 0.5 * tied) / total_pairs
     if total_pairs == 0:
         return 0.5
     auc = (concordant + 0.5 * tied) / total_pairs
@@ -371,9 +369,8 @@ def _prob_for_class(prob: float, n_classes: int, true_class_idx: int, eps: float
         return prob
     # prob is the model's confidence in the true class
     # distribute (1 - prob) equally among other classes
-    mass_to_true = max(min(prob, 1.0 - eps), eps)
+    return max(min(prob, 1.0 - eps), eps)
     # Return the probability allocated to the true class for log loss computation
-    return mass_to_true
 
 
 def _compute_multi_brier_score(y_true: list[int], y_prob: list[float], classes: list[int]) -> float:
@@ -568,7 +565,7 @@ def extract_labels_and_features(
         Feature vectors.
     """
     y_true: list[int] = []
-    X: list[list[float]] = []
+    x: list[list[float]] = []
 
     for record in records:
         label = record.get("label")
@@ -581,9 +578,9 @@ def extract_labels_and_features(
 
         features = record.get("features", [])
         if features is not None:
-            X.append([float(f) for f in features])
+            x.append([float(f) for f in features])
 
-    return y_true, X
+    return y_true, x
 
 
 # ---------------------------------------------------------------------------
@@ -664,7 +661,7 @@ def run_baseline_evaluation(
         }
 
     # Extract labels and features from test set
-    y_true, X = extract_labels_and_features(test, sport)
+    y_true, x = extract_labels_and_features(test, sport)
 
     if len(y_true) == 0:
         return {
@@ -792,7 +789,7 @@ def run_baseline_evaluation(
         "metrics_summary": all_metrics,
         "per_strategy": per_strategy,
         "test_labels": y_true,  # For potential downstream use
-        "test_features": X,  # For potential downstream use
+        "test_features": x,  # For potential downstream use
         "note": "All baselines use the same held-out test records and ground-truth labels. "
                 "SOFTWARE_VERIFICATION_ONLY — 15 records (5 per sport) = mock-provider generated, "
                 "not production-ready. Do NOT claim production model readiness based on these records.",

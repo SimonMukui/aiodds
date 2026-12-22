@@ -1,6 +1,7 @@
 import pickle
-import numpy as np
 from pathlib import Path
+
+import numpy as np
 
 # Import MockModel from the correct module
 from app.core.model_loader import MockModel
@@ -38,7 +39,6 @@ soccer_model.feature_names = [
     "away_goals_conceded_last_5",
     "home_goal_diff_last_5",
     "away_goal_diff_last_5",
-    # Head-to-head (6)
     "h2h_home_wins",
     "h2h_away_wins",
     "h2h_draws",
@@ -54,7 +54,6 @@ soccer_model.feature_names = [
     "home_league_position",
     "away_league_position",
     "position_diff",
-    # Motivation/context (2)
     "home_motivation_factor",
     "away_motivation_factor",
     # Match importance (1)
@@ -138,25 +137,19 @@ baseball_model.feature_names = [
 ]
 
 # Save soccer model
-soccer_path = Path('app/sports/soccer/models/soccer_baseline_logistic/v1.pkl')
+soccer_path = Path("app/sports/soccer/models/soccer_baseline_logistic/v1.pkl")
 soccer_path.parent.mkdir(parents=True, exist_ok=True)
-with open(soccer_path, 'wb') as f:
+with open(soccer_path, "wb") as f:
     pickle.dump(soccer_model, f)
-print(f"Saved soccer model to {soccer_path}")
 
 # Save baseball model
-baseball_path = Path('app/sports/baseball/models/baseball_baseline_logistic/v1.pkl')
+baseball_path = Path("app/sports/baseball/models/baseball_baseline_logistic/v1.pkl")
 baseball_path.parent.mkdir(parents=True, exist_ok=True)
-with open(baseball_path, 'wb') as f:
+with open(baseball_path, "wb") as f:
     pickle.dump(baseball_model, f)
-print(f"Saved baseball model to {baseball_path}")
 
 # Verify the files
-print("\nVerifying models...")
-for sport, path in [('soccer', soccer_path), ('baseball', baseball_path)]:
-    with open(path, 'rb') as f:
+for _sport, path in [("soccer", soccer_path), ("baseball", baseball_path)]:
+    with open(path, "rb") as f:
         m = pickle.load(f)
-    print(f"{sport}: {m.sport}, {m.model_id}, {m.feature_count} features")
-    print(f"  Feature names count: {len(m.feature_names)}")
 
-print("\nDone!")

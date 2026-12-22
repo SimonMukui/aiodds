@@ -469,7 +469,6 @@ def _sigmoid_calibration_fallback(
 
     # Estimate slope (b) and intercept (a) via weighted least squares
     # or use a simple method-of-moments approach
-    # p_cal = 1 / (1 + exp(a + b * p_original))
 
     # Simple approach: compute using the relationship between
     # log-odds and the actual outcomes
@@ -507,10 +506,6 @@ def _sigmoid_calibration_fallback(
     log_mean_neg = math.log(mean_neg / (1.0 - mean_neg))
 
     # slope b and intercept a such that:
-    # calibrated_logit = a + b * original_logit
-    # We want: a + b * log_mean_pos = log_mean_pos_calibrated (ideally = logit of true frequency)
-    #          a + b * log_mean_neg = log_mean_neg_calibrated
-
     # Simple: set b = 1 and adjust a
     # Or compute b from the two points
     if abs(log_mean_pos - log_mean_neg) > 1e-10:

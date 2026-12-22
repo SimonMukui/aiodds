@@ -8,6 +8,9 @@ from uuid import uuid4
 
 from app.core.providers.mock_provider import MockHistoricalProvider
 from app.core.sport_registry import SportCode
+from app.sports.baseball.features import (
+    BaseballFeatureBuilder,
+)
 from app.sports.basketball.features import (
     BasketballFeatureBuilder,
 )
@@ -19,9 +22,6 @@ from app.sports.soccer.features import (
 )
 from app.sports.volleyball.features import (
     VolleyballFeatureBuilder,
-)
-from app.sports.baseball.features import (
-    BaseballFeatureBuilder,
 )
 
 # ---------------------------------------------------------------------------
@@ -191,7 +191,7 @@ def soccer_feature_vector(match_data: dict[str, Any]) -> tuple[list[float], floa
         (features: List[float] of length 35, label: float in [0,1])
     """
 
-    match = _make_mock_match(match_data)
+    _make_mock_match(match_data)
 
     builder = SoccerFeatureBuilder()
     features = builder.build_features(
@@ -219,12 +219,12 @@ def baseball_feature_vector(match_data: dict[str, Any]) -> tuple[list[float], fl
         (features: List[float] of length 51, label: float in [0,1])
     """
 
-    match = _make_mock_match(match_data)
+    _make_mock_match(match_data)
 
     # Build match state object — avoids SQLAlchemy model __init__
     # which triggers relationship conflicts. The feature builder only needs
     # attribute access, not SQLAlchemy model semantics.
-    match_state = type("BaseballMatchState", (), {
+    type("BaseballMatchState", (), {
         "match_id": match_data.get("match_id", ""),
         "home_team_id": match_data.get("home_team_id", ""),
         "away_team_id": match_data.get("away_team_id", ""),

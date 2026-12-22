@@ -15,8 +15,8 @@ import numpy as np
 
 from orchestration.dataset_prep import (
     chronologic_split,
-    ingest_all_basketball_matches,
     ingest_all_baseball_matches,
+    ingest_all_basketball_matches,
     ingest_all_cricket_matches,
     ingest_all_soccer_matches,
     ingest_all_volleyball_matches,
@@ -24,8 +24,8 @@ from orchestration.dataset_prep import (
     verify_feature_counts,
 )
 from orchestration.training_config import (
-    BASKETBALL_CONFIG,
     BASEBALL_CONFIG,
+    BASKETBALL_CONFIG,
     CRICKET_CONFIG,
     SOCCER_CONFIG,
     VOLLEYBALL_CONFIG,
@@ -36,7 +36,7 @@ def set_seed(seed: int = None) -> None:
     """Set random seeds for reproducibility."""
     if seed is not None:
         random.seed(seed)
-        np.random.seed(seed)
+        np.random.seed(seed)  # noqa: NPY002 - used for backward compatibility in legacy code
 
 
 def validate_feature_counts(records: list[dict]) -> bool:

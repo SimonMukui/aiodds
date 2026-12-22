@@ -21,6 +21,11 @@ from typing import Any
 # Add project root to path
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
+from orchestration.model_validation import (
+    BASKETBALL_CONFIG,
+    CRICKET_CONFIG,
+    VOLLEYBALL_CONFIG,
+)
 from orchestration.reporting.report_schema import (
     EXPECTED_FEATURE_COUNTS,
     MOCK_DATA_DISCLAIMER,
@@ -30,11 +35,6 @@ from orchestration.reporting.report_schema import (
     ModelLifecycleStatus,
     SportSeparation,
     VerificationStatus,
-)
-from orchestration.model_validation import (
-    BASKETBALL_CONFIG,
-    CRICKET_CONFIG,
-    VOLLEYBALL_CONFIG,
 )
 
 # ---------------------------------------------------------------------------
